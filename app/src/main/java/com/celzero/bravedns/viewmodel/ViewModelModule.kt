@@ -60,6 +60,8 @@ object ViewModelModule {
         viewModel { RethinkBlocklistViewModel(get(), get()) }
         viewModel { SponsorViewModel(androidApplication(), get(), get()) }
         viewModel { RemoteServiceLogsViewModel(get()) }
+        // Fork (白い熊 考直): Snooping panel.
+        viewModel { SnoopViewModel(get()) }
     }
 
     val modules = listOf(modelModules)
