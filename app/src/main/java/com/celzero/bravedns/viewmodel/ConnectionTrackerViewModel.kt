@@ -29,6 +29,7 @@ import com.celzero.bravedns.database.ConnectionTracker
 import com.celzero.bravedns.database.ConnectionTrackerDAO
 import com.celzero.bravedns.database.MergedConnectionLog
 import com.celzero.bravedns.ui.fragment.ConnectionTrackerFragment
+import com.celzero.bravedns.util.Constants.Companion.INVALID_UID
 import com.celzero.bravedns.util.Constants.Companion.LIVEDATA_PAGE_SIZE
 
 class ConnectionTrackerViewModel(private val connectionTrackerDAO: ConnectionTrackerDAO) :
@@ -39,6 +40,8 @@ class ConnectionTrackerViewModel(private val connectionTrackerDAO: ConnectionTra
     private val filterRules: MutableSet<String> = mutableSetOf()
     private var filterType: TopLevelFilter = TopLevelFilter.ALL
     private var proxyIdFilter: String? = null
+    // Fork (白い熊 考直): tap-an-app-icon filter — restrict to one uid (INVALID_UID = off).
+    private var filterUid: Int = INVALID_UID
 
     enum class TopLevelFilter(val id: Int) {
         ALL(0),
@@ -78,6 +81,8 @@ class ConnectionTrackerViewModel(private val connectionTrackerDAO: ConnectionTra
 
     fun setFilter(searchString: String, filter: Set<String>, type: TopLevelFilter) {
         proxyIdFilter = null
+        // any manual search / rule / type change cancels the tap-an-app-icon filter
+        filterUid = INVALID_UID
         filterRules.clear()
 
         filterRules.addAll(filter)
@@ -89,12 +94,30 @@ class ConnectionTrackerViewModel(private val connectionTrackerDAO: ConnectionTra
     fun setProxyFilter(proxyId: String) {
         val cleanId = proxyId.trim()
         proxyIdFilter = cleanId
+        filterUid = INVALID_UID
         filterRules.clear()
         filterType = TopLevelFilter.ALL
         _filterString.value = cleanId
     }
 
+    /** Fork (白い熊 考直): tap an app's icon → show every connection for that uid, dropping any
+     *  active search / rule / state filter. Triggers immediately (no debounce). */
+    fun setUidFilter(uid: Int) {
+        filterUid = uid
+        proxyIdFilter = null
+        filterRules.clear()
+        filterType = TopLevelFilter.ALL
+        debounceJob?.cancel()
+        _filterString.value = "" // re-run the query (content ignored while a uid filter is set)
+    }
+
     private fun fetchNetworkLogs(input: String): LiveData<PagingData<ConnectionTracker>> {
+        // app-icon filter active → everything for this uid, regardless of search/rules/type
+        if (filterUid != INVALID_UID) {
+            return Pager(pagingConfig) { connectionTrackerDAO.getConnectionsByUid(filterUid) }
+                .liveData
+                .cachedIn(viewModelScope)
+        }
         val pid = proxyIdFilter
         if (!pid.isNullOrBlank()) {
             return Pager(pagingConfig) {

@@ -28,6 +28,7 @@ import androidx.paging.liveData
 import com.celzero.bravedns.database.DnsLog
 import com.celzero.bravedns.database.DnsLogDAO
 import com.celzero.bravedns.ui.fragment.DnsLogFragment
+import com.celzero.bravedns.util.Constants.Companion.INVALID_UID
 import com.celzero.bravedns.util.Constants.Companion.LIVEDATA_PAGE_SIZE
 import com.celzero.bravedns.util.ResourceRecordTypes.Companion.getHandledTypes
 
@@ -42,6 +43,8 @@ class DnsLogViewModel(private val dnsLogDAO: DnsLogDAO) : ViewModel() {
     private var wgDnsId: String = ""
     private var rpnDnsId: String = ""
     private var proxyDnsId: String = ""
+    // Fork (白い熊 考直): tap-an-app-icon filter — restrict to one uid (INVALID_UID = off).
+    private var filterUid: Int = INVALID_UID
 
     init {
         filteredList.value = ""
@@ -59,6 +62,12 @@ class DnsLogViewModel(private val dnsLogDAO: DnsLogDAO) : ViewModel() {
     val dnsLogsList = filteredList.switchMap { input -> fetchDnsLogs(input) }
 
     private fun fetchDnsLogs(filter: String): LiveData<PagingData<DnsLog>> {
+        // app-icon filter active → every DNS query for this uid, regardless of search/filter
+        if (filterUid != INVALID_UID) {
+            return Pager(pagingConfig) { dnsLogDAO.getDnsLogsByUid(filterUid) }
+                .liveData
+                .cachedIn(viewModelScope)
+        }
         if (isWireGuardLogs) {
             // WireGuard DNS logs are not handled currently
             return getWgDnsLogs(wgDnsId)
@@ -172,10 +181,21 @@ class DnsLogViewModel(private val dnsLogDAO: DnsLogDAO) : ViewModel() {
     }
 
     fun setFilter(searchString: String, type: DnsLogFragment.DnsLogFilter) {
+        // any manual search / filter change cancels the tap-an-app-icon filter
+        filterUid = INVALID_UID
         filterType = type
 
         if (searchString.isNotBlank()) filteredList.value = searchString
         else filteredList.value = ""
+    }
+
+    /** Fork (白い熊 考直): tap an app's icon → show every DNS query for that uid, dropping any active
+     *  search / filter. */
+    fun setUidFilter(uid: Int) {
+        filterUid = uid
+        isWireGuardLogs = false
+        filterType = DnsLogFragment.DnsLogFilter.ALL
+        filteredList.value = "" // re-run the query (content ignored while a uid filter is set)
     }
 
     fun setIsWireGuardLogs(isWgLogs: Boolean, wgId: String) {
