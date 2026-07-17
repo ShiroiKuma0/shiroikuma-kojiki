@@ -3488,6 +3488,16 @@ class BraveVPNService : VpnService(), ConnectionMonitor.NetworkListener, Network
             Logger.i(LOG_TAG_VPN, "stop vpn adapter")
         }
 
+    // Fork (白い熊 考直): the DNS watchdog needs a FULL Go-tunnel recycle — a plain link update
+    // keeps the engine's wedged DoH transports and dead ICMP netstack endpoints alive. This flag
+    // makes the next restart take the restartTunnel path regardless of policy/lockdown.
+    private val kojikiRecycleFlag = AtomicBoolean(false)
+
+    fun kojikiForceEngineRestart(reason: String) {
+        kojikiRecycleFlag.set(true)
+        vpnRestartTrigger.value = reason
+    }
+
     @VisibleForTesting
     internal suspend fun restartVpnWithNewAppConfig(reason: String) {
         val ctx = this
@@ -3924,6 +3934,19 @@ class BraveVPNService : VpnService(), ConnectionMonitor.NetworkListener, Network
                         return@withContext noTun
                     }
                     Logger.i(LOG_TAG_VPN, "vpn-adapter exists, tunFd: ${tunFd.fd}, policy: ${restartPolicy.name}, lockdown: $lockdown, protos: $protos, mtu: $mtu, nwMtu: $nwMtu")
+                    // Fork (白い熊 考直): DNS-watchdog recycle — see kojikiForceEngineRestart
+                    if (kojikiRecycleFlag.getAndSet(false)) {
+                        Logger.i(LOG_TAG_VPN, "kojiki-recycle: recreate vpn-adapter (dns watchdog)")
+                        if (!currentAdapter.restartTunnel(mtu, nwMtu, protos, cause = why, takeTunFd = takeFd)) {
+                            Logger.e(LOG_TAG_VPN, "kojiki-recycle: err recreate vpn-adapter")
+                            lastAdapterError =
+                                "${currentAdapter.lastTunnelError ?: "restartTunnel returned false"} (kojiki-recycle)"
+                            return@withContext noTun
+                        }
+                        lastAdapterAction = "restartTunnel"
+                        setTunMode("restartVpn:$why", logSuccess = false)
+                        return@withContext ok
+                    }
                     when (restartPolicy) {
                         VpnBuilderPolicy.GoVpnAdapterBehaviour.NEVER_RESTART -> {
                             // in case, if vpn-adapter exists, update the existing vpn-adapter
