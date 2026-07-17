@@ -855,14 +855,21 @@ object TunFlowManager : KoinComponent {
                 else -> matchesV4
             }
         } else {
+            // Fork (白い熊 考直): the real fallback resolver counts as a "vpn dns" too, so IN-TUNNEL
+            // queries to it are trapped (trapVpnDns) and answered via firestack's DoH instead of
+            // leaking straight out to the real resolver. See BraveVPNService.FORK_FALLBACK_DNS4.
+            val fb4 = canonicalizeDnsIp(BraveVPNService.FORK_FALLBACK_DNS4)
+            val fb6 = canonicalizeDnsIp(BraveVPNService.FORK_FALLBACK_DNS6)
             val fakeDnsIpv4 = canonicalizeDnsIp(LanIp.DNS.make(IPV4_TEMPLATE))
             val fakeDnsIpv6 = canonicalizeDnsIp(LanIp.DNS.make(IPV6_TEMPLATE))
+            val v4 = normalizedIp == fakeDnsIpv4 || normalizedIp == fb4
+            val v6 = normalizedIp == fakeDnsIpv6 || normalizedIp == fb6
             return when (persistentState.internetProtocolType) {
-                InternetProtocol.IPv4.id -> normalizedIp == fakeDnsIpv4
-                InternetProtocol.IPv6.id -> normalizedIp == fakeDnsIpv6
-                InternetProtocol.IPv46.id -> normalizedIp == fakeDnsIpv4 || normalizedIp == fakeDnsIpv6
-                InternetProtocol.ALWAYSv46.id -> normalizedIp == fakeDnsIpv4 || normalizedIp == fakeDnsIpv6
-                else -> normalizedIp == fakeDnsIpv4
+                InternetProtocol.IPv4.id -> v4
+                InternetProtocol.IPv6.id -> v6
+                InternetProtocol.IPv46.id -> v4 || v6
+                InternetProtocol.ALWAYSv46.id -> v4 || v6
+                else -> v4
             }
         }
     }
