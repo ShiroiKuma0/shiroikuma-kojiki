@@ -3933,6 +3933,10 @@ class BraveVPNService : VpnService(), ConnectionMonitor.NetworkListener, Network
                     }
                     Logger.d(LOG_TAG_VPN, "vpn-adapter created with ifaddr: $ifaceAddresses, protos: $protos")
                     lastAdapterAction = "createAdapter"
+                    // Fork (白い熊 考直): a brand-new tunnel always sees a burst of DNS failures while
+                    // it dials its first upstream — restart the watchdog's warm-up so that burst
+                    // isn't reported as a wedge.
+                    KojikiDnsWatchdog.onTunnelUp()
                     io("tunInit") {
                         vpnAdapter?.initResolverProxiesPcap(opts, cause = why)
                         setNetworkAndDefaultDnsIfNeeded(forceUpdate = true, cause = "createAdapter:$why")
@@ -3958,6 +3962,7 @@ class BraveVPNService : VpnService(), ConnectionMonitor.NetworkListener, Network
                         }
                         lastAdapterAction = "restartTunnel"
                         setTunMode("restartVpn:$why", logSuccess = false)
+                        KojikiDnsWatchdog.onTunnelUp()
                         return@withContext ok
                     }
                     when (restartPolicy) {
