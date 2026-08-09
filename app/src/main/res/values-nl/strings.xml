@@ -106,7 +106,7 @@
     <string name="status_protected_with_socks5">beschermd met socks proxy</string>
     <string name="status_protected_with_http">beschermd met http proxy</string>
     <string name="status_exposed" description="This is a large message in a scary color.  It indicates that DNS queries can be surveilled or modified in transit.">niet beschermd</string>
-    <string name="dns_explanation_dns_connected">Verbonden met RethinkDNS</string>
+    <string name="dns_explanation_dns_connected">Verbonden met 白い熊 考直</string>
     <string name="dns_explanation_firewall_connected">Verbonden met Firewall</string>
     <string name="notification_action_dns_firewall_mode">DNS + Firewall</string>
     <string name="dns_mode_info_title">DNS</string>
@@ -219,7 +219,7 @@
     <string name="always_on_dialog_stop_message">Always-on VPN is ingeschakeld voor Rethink. Weet u zeker dat u Rethink toch wilt stoppen?</string>
     <string name="app_mode_dns_low_battery">DNS (batterijbesparing)</string>
     <string name="info_dialog_copy_toast_msg">IP adres gekopieerd.</string>
-    <string name="status_strict" description="This is similar to dns_on, but the protection is being provided by the operating system, not by Rethink.  It is not color-highlighted.">private dns is ingeschakeld</string>
+    <string name="status_strict" description="This is similar to dns_on, but the protection is being provided by the operating system, not by 白い熊 考直.  It is not color-highlighted.">private dns is ingeschakeld</string>
     <string name="brave_dns_connect_mode_change_dns">Kies de modus.</string>
     <string name="conn_track_clear_logs_message">Dit verwijdert alleen netwerklogs, maar geen firewallregels. Deze operatie is niet omkeerbaar. Wilt u doorgaan?</string>
     <string name="bsct_conn_rule_explanation">&lt;u&gt;#1&lt;/u&gt;: Blokkeert een app om verbinding te maken met het internet. \n &lt;u&gt;#2&lt;/u&gt;: Blokkeert een app om verbinding te maken met een bepaald IP-adres. \n &lt;u&gt;#3&lt;/u&gt;: Blokkeert alle verbindingen wanneer het apparaat is vergrendeld (Universal Firewall). \n &lt;u&gt;#4&lt;/u&gt;: Blokkeert elke app die niet in gebruik is (Universal Firewall). \n &lt;u&gt;#5&lt;/u&gt;: Blokkeert verbindingen wanneer bron app onbekend is (Universal Firewall). \n &lt;u&gt;#6&lt;/u&gt;: Blokkeert alle UDP verkeer behalve DNS (Universal Firewall). \n &lt;u&gt;#7&lt;/u&gt;: Blokkeert verbindingen wanneer DNS wordt omzeild (Universal Firewall).</string>
@@ -569,7 +569,7 @@
     <string name="settings_locale_heading" translatable="true">Taal Wijzigen</string>
     <string name="settings_locale_desc" translatable="true">Kies uw voorkeurstaal</string>
     <string name="settings_biometric_desc" translatable="true">Beveilig deze app met uw schermvergrendeling</string>
-    <string name="hs_biometeric_title" translatable="true">Ontgrendel Rethink</string>
+    <string name="hs_biometeric_title" translatable="true">Ontgrendel 白い熊 考直</string>
     <string name="lbl_battery_optimization" translatable="true">Batterij optimalisatie</string>
     <string name="about_sponsor_link_text" translatable="true">Sponsor</string>
     <string name="cd_dns_crypt_relay_name" translatable="true">DNSRelay %1$s</string>
