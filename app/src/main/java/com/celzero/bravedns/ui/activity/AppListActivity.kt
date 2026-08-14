@@ -61,7 +61,7 @@ import com.celzero.bravedns.util.handleFrostEffectIfNeeded
 import com.celzero.bravedns.util.SnackbarHelper.applyTopInsetOnly
 import com.celzero.bravedns.viewmodel.AppInfoViewModel
 import com.google.android.material.chip.Chip
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.celzero.bravedns.customui.KojikiAlertDialogBuilder
 import dev.androidbroadcast.vbpd.viewBinding
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
@@ -576,7 +576,7 @@ class AppListActivity :
 
     private fun showBulkRulesUpdateDialog(title: String, message: String, type: BlockType) {
         val builder =
-            MaterialAlertDialogBuilder(this, R.style.App_Dialog_NoDim)
+            KojikiAlertDialogBuilder(this, R.style.App_Dialog_NoDim)
                 .setTitle(title)
                 .setMessage(message)
                 .setPositiveButton(getString(R.string.lbl_apply)) { _, _ -> updateBulkRules(type) }
@@ -612,7 +612,7 @@ class AppListActivity :
     private fun showInfoDialog() {
         val li = getSystemService(LAYOUT_INFLATER_SERVICE) as LayoutInflater
         val view: View = li.inflate(R.layout.dialog_info_firewall_rules, null)
-        val builder = MaterialAlertDialogBuilder(this, R.style.App_Dialog_NoDim).setView(view)
+        val builder = KojikiAlertDialogBuilder(this, R.style.App_Dialog_NoDim).setView(view)
         builder.setPositiveButton(getString(R.string.fapps_info_dialog_positive_btn)) { dialog, _ ->
             dialog.dismiss()
         }
@@ -1005,7 +1005,7 @@ class AppListActivity :
         val appName =
             if (Utilities.isAlphaBuild()) getString(R.string.app_name_alpha)
             else getString(R.string.app_name)
-        val builder = MaterialAlertDialogBuilder(this, R.style.App_Dialog_NoDim)
+        val builder = KojikiAlertDialogBuilder(this, R.style.App_Dialog_NoDim)
         builder.setTitle(R.string.category_name_installed)
         builder.setMessage(getString(R.string.fapps_installed_apps_perm_dialog_msg, appName))
         builder.setPositiveButton(R.string.always_on_dialog_positive_btn) { _, _ ->

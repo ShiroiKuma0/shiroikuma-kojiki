@@ -50,7 +50,7 @@ import com.celzero.bravedns.util.UIUtils
 import com.celzero.bravedns.util.UIUtils.clipboardCopy
 import com.celzero.bravedns.util.Utilities
 import com.celzero.firestack.backend.Backend
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.celzero.bravedns.customui.KojikiAlertDialogBuilder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -293,7 +293,7 @@ class RethinkEndpointAdapter(private val context: Context, private val appConfig
         }
 
         private fun showDohMetadataDialog(endpoint: RethinkDnsEndpoint) {
-            val builder = MaterialAlertDialogBuilder(context, R.style.App_Dialog_NoDim)
+            val builder = KojikiAlertDialogBuilder(context, R.style.App_Dialog_NoDim)
             builder.setTitle(endpoint.name)
             val globalScope = allGlobalEndpoints.ifEmpty { snapshot().items }
             val automationId = if (endpoint.uid == Constants.MISSING_UID) {

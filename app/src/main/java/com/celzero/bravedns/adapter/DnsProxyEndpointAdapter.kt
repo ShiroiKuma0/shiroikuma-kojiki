@@ -42,7 +42,7 @@ import com.celzero.bravedns.service.VpnController
 import com.celzero.bravedns.util.UIUtils.clipboardCopy
 import com.celzero.bravedns.util.Utilities
 import com.celzero.firestack.backend.Backend
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.celzero.bravedns.customui.KojikiAlertDialogBuilder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -212,7 +212,7 @@ class DnsProxyEndpointAdapter(
     }
 
     private fun showDetailsDialog(id: Int, title: String, ip: String?, port: String, app: String?) {
-        val builder = MaterialAlertDialogBuilder(context)
+        val builder = KojikiAlertDialogBuilder(context)
         builder.setTitle(title)
 
         val base = if (!app.isNullOrEmpty()) {
@@ -247,7 +247,7 @@ class DnsProxyEndpointAdapter(
     }
 
     private fun showDeleteDialog(dnsProxyEndpoint: DnsProxyEndpoint) {
-        val builder = MaterialAlertDialogBuilder(context)
+        val builder = KojikiAlertDialogBuilder(context)
         builder.setTitle(R.string.dns_proxy_remove_dialog_title)
         builder.setMessage(R.string.dns_proxy_remove_dialog_message)
 
@@ -281,7 +281,7 @@ class DnsProxyEndpointAdapter(
                     ?: endpoint.proxyAppName
                     ?: context.getString(R.string.cd_custom_dns_proxy_default_app)
             uiCtx {
-                MaterialAlertDialogBuilder(context)
+                KojikiAlertDialogBuilder(context)
                     .setTitle(R.string.lockdown_check_dialog_title)
                     .setMessage(
                         context.getString(R.string.dns_proxy_lockdown_conflict_message, appName)

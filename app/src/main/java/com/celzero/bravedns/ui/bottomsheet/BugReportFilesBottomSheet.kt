@@ -40,7 +40,7 @@ import com.celzero.bravedns.util.Themes
 import com.celzero.bravedns.util.TraceLogExporter
 import com.celzero.bravedns.util.Utilities.isAtleastO
 import com.celzero.bravedns.util.Utilities.showToastUiCentered
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.celzero.bravedns.customui.KojikiAlertDialogBuilder
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
@@ -601,7 +601,7 @@ class BugReportFilesBottomSheet : BaseBottomSheetDialogFragment() {
 
     private fun showDeleteConfirmationDialog(fileItem: BugReportFile) {
         val ctx = context ?: return
-        val dialog = MaterialAlertDialogBuilder(ctx)
+        val dialog = KojikiAlertDialogBuilder(ctx)
             .setTitle(ctx.getString(R.string.lbl_delete))
             .setMessage(ctx.getString(R.string.bug_report_delete_confirmation, fileItem.name))
             .setPositiveButton(ctx.getString(R.string.lbl_delete)) { _, _ ->
