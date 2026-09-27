@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="blocklist_update_check_not_required">Bloklijsten zijn al op de laatste versie.</string>
-    <string name="alert_firewall_accessibility_explanation">Rethink gebruikt de toegankelijkheidsdienst om bij te houden welke apps in gebruik zijn (voorgrond) versus die welke niet in gebruik zijn (achtergrond). \n \nRethink verzamelt geen informatie en bespioneert u op geen enkele manier.</string>
+    <string name="alert_firewall_accessibility_explanation">白い熊 考直 gebruikt de toegankelijkheidsdienst om bij te houden welke apps in gebruik zijn (voorgrond) versus die welke niet in gebruik zijn (achtergrond). \n \n白い熊 考直 verzamelt geen informatie en bespioneert u op geen enkele manier.</string>
     <string name="status_no_internet">geen internet</string>
     <string name="status_protected_with_private_dns">beschermd met privé dns</string>
     <string name="dns_explanation_connected" description="The message will be shown when the DNS is connected">Verbonden met RethinkDNS en Firewall</string>
@@ -61,7 +61,7 @@
     <string name="firewall_status_excluded">uitgesloten van dns en firewall</string>
     <string name="firewall_status_block_unmetered">geblokkeerd op (wifi-) netwerken zonder datalimiet</string>
     <string name="orbot_both">TCP + HTTP-proxy</string>
-    <string name="orbot_stop_dialog_message">Rethink is gestopt met het doorsturen van verbindingen naar Orbot, maar Orbot draait misschien op de achtergrond.</string>
+    <string name="orbot_stop_dialog_message">白い熊 考直 is gestopt met het doorsturen van verbindingen naar Orbot, maar Orbot draait misschien op de achtergrond.</string>
     <string name="settings_http_proxy_error_text2">Ongeldige poort</string>
     <string name="settings_dns_proxy_dialog_header">SOCKS5 Proxy instellen</string>
     <string name="settings_vpn_heading">vpn</string>
@@ -89,8 +89,7 @@
     <string name="info_dialog_rethink_toast_msg">Gekopieerd als RDNS+ DNS-over-HTTPS URL</string>
     <string name="settings_enable_logs_desc">Sla DNS- en firewall-logs lokaal op het apparaat op.</string>
     <string name="app_mode_choose">Kies de modus</string>
-    <string name="app_name" translatable="false">RethinkDNS</string>
-    <string name="app_name_small_case" translatable="false">rethink</string>
+    <string name="app_name_small_case" translatable="false">白い熊 考直</string>
     <string name="title_settings">Instellingen</string>
     <string name="pause_title_desc">een dutje doen…</string>
     <string name="about_title_desc">Netwerkbeveiligingsbedreigingen opsporen en blokkeren</string>
@@ -175,8 +174,8 @@
     <string name="settings_ip_network_desc">Kies tussen Internet Protocol versies.</string>
     <string name="slide_2_title">Welkom</string>
     <string name="rdns_plus" translatable="false">RDNS Plus</string>
-    <string name="slide_2_desc">Rethink is de eenvoudigste manier om netwerkactiviteiten te controleren, internetcensuur te omzeilen en apps op uw Android-toestel te firewallen.</string>
-    <string name="warning_title" description="Status indicator text shown in a warning notification.">Waarschuwing: Rethink is gedeactiveerd</string>
+    <string name="slide_2_desc">白い熊 考直 is de eenvoudigste manier om netwerkactiviteiten te controleren, internetcensuur te omzeilen en apps op uw Android-toestel te firewallen.</string>
+    <string name="warning_title" description="Status indicator text shown in a warning notification.">Waarschuwing: 白い熊 考直 is gedeactiveerd</string>
     <string name="notification_content" description="Indicates what will happen if the user taps the notification.">Tik om de beveiligingsinstelling te wijzigen</string>
     <string name="brave_dns_connect_mode_change_firewall">Kies de modus.</string>
     <string name="search_firewall_all_apps"><font size="12">Apps zoeken op uid, naam</font></string>
@@ -679,7 +678,7 @@
     <string name="lbl_include" translatable="true">Bijvoegen</string>
     <string name="lbl_persistent_keepalive" translatable="true">Persistente keepalive</string>
     <string name="lbl_notification" translatable="true">Melding</string>
-    <string name="memory_notification_text">Rethink heeft weinig geheugen beschikbaar. Systeemacties kunnen beperkt zijn.</string>
+    <string name="memory_notification_text">白い熊 考直 heeft weinig geheugen beschikbaar. Systeemacties kunnen beperkt zijn.</string>
     <string name="http_proxy_dialog_desc" translatable="true">URL van formulier instellen, &lt;protocol&gt;://&lt;gebruikersnaam&gt;:&lt;wachtwoord&gt;@&lt;domein-of-ip&gt;:&lt;poort&gt;&lt;pad&gt;. Voorbeeld: http://proxy.example.com:8080/</string>
     <string name="settings_exclude_proxy_apps_heading" translatable="true">Loopback proxy-forwarder-apps</string>
     <string name="whats_new_version_update" translatable="false"><![CDATA[<b>Don\'t Panic 2</b><br/><br/> 1. New: Capture network engine errors in user bug reports.<br/> 2. New: use System DNS for undelegated domain names iff Prevent DNS leaks is ON.<br/> 3. Improvement: Dual-stack (IPv4 + IPv6) WireGuard connectivity.<br/> 4. Improvement: Avoid blocking the UI elements when the network engine is unresponsive.<br/> 5. Fix: Connection timeouts with Advanced DNS filtering turned ON.<br/> 6. Fix: WireGuard peer endpoints with domain names hang on network changes.<br/><br/> <a href=https://svc.rethinkdns.com/r/translate>Help translate this app</a>]]></string>
