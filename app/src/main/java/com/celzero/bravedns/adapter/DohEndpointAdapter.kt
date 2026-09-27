@@ -262,7 +262,7 @@ class DohEndpointAdapter(private val context: Context, private val appConfig: Ap
         }
 
         private fun showDohMetadataDialog(id: Int, title: String, url: String, ips: String?, message: String?) {
-            val builder = MaterialAlertDialogBuilder(context, R.style.App_Dialog_NoDim)
+            val builder = KojikiAlertDialogBuilder(context, R.style.App_Dialog_NoDim)
             builder.setTitle(title)
             val msg = buildString {
                 append(url)

@@ -51,7 +51,7 @@ import com.celzero.bravedns.util.Utilities.isAtleastQ
 import com.celzero.bravedns.util.handleFrostEffectIfNeeded
 import com.celzero.bravedns.util.SnackbarHelper.applySystemBarEdgeInsets
 import com.google.android.material.chip.Chip
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.celzero.bravedns.customui.KojikiAlertDialogBuilder
 import dev.androidbroadcast.vbpd.viewBinding
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -330,7 +330,7 @@ class RpnBypassAppsActivity : BaseActivity(R.layout.activity_rpn_bypass_apps),
     }
 
     private fun confirmBulkAction(include: Boolean) {
-        val builder = MaterialAlertDialogBuilder(this, R.style.App_Dialog_NoDim)
+        val builder = KojikiAlertDialogBuilder(this, R.style.App_Dialog_NoDim)
         if (include) {
             builder.setTitle(getString(R.string.rpn_bypass_all_dialog_title))
             builder.setMessage(getString(R.string.rpn_bypass_all_dialog_desc))

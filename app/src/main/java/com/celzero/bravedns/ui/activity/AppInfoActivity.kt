@@ -137,6 +137,12 @@ class AppInfoActivity : BaseActivity(R.layout.activity_app_details) {
     private var requestedPackageName: String? = null
     private lateinit var appInfo: AppInfo
 
+    // Fork (白い熊 考直): upstream dropped this field at v0.5.7 along with its platform
+
+    // tooltip; Feature 8 still uses it to explain the rule once before the first enable.
+
+    private var showBypassToolTip: Boolean = true
+
     private var appStatus = FirewallManager.FirewallStatus.NONE
     private var connStatus = FirewallManager.ConnectionStatus.ALLOW
     private var isWarningAcknowledged: Boolean = false
@@ -2053,7 +2059,7 @@ class AppInfoActivity : BaseActivity(R.layout.activity_app_details) {
 
         notesEditText = editText
 
-        val dialog = MaterialAlertDialogBuilder(this, R.style.App_Dialog_NoDim)
+        val dialog = KojikiAlertDialogBuilder(this, R.style.App_Dialog_NoDim)
             .setTitle(R.string.lbl_notes)
             .setView(container)
             .setPositiveButton(R.string.lbl_save) { _, _ ->
