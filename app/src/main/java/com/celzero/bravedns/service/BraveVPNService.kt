@@ -157,6 +157,7 @@ import com.google.common.collect.Sets
 import inet.ipaddr.HostName
 import inet.ipaddr.IPAddressString
 import kotlinx.coroutines.CompletableDeferred
+import com.celzero.bravedns.customui.KojikiThreadDump
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineName
 import kotlinx.coroutines.CoroutineScope
@@ -543,6 +544,10 @@ class BraveVPNService : VpnService(), ConnectionMonitor.NetworkListener, Network
         // office LAN away from it — leaves via the underlying interface as intended.
         private const val FORK_WG_OVERLAY4: String = "10.9.0.0"
         private const val FORK_WG_OVERLAY4_PREFIX: Int = 24
+        // Fork (白い熊 考直): how long STOP waits for the queued tun close before closing it itself.
+        private const val KOJIKI_STOP_BACKSTOP_MS: Long = 3_000L
+        // Fork (白い熊 考直): a service still alive this long after STOP gets its threads dumped.
+        private const val KOJIKI_SLOW_STOP_MS: Long = 5_000L
 
         // IPv6 vpn constants
         // Randomly generated unique local IPv6 unicast subnet prefix, as defined by RFC 4193
@@ -2327,6 +2332,16 @@ class BraveVPNService : VpnService(), ConnectionMonitor.NetworkListener, Network
 
         isForegroundPromoted.set(true)
 
+        if (kojikiStopping) {
+            // Fork (白い熊 考直): a START reached the instance that is still stopping. Building the
+            // tunnel here is what brought the VPN back after STOP; instead the start is replayed
+            // from onDestroy, on a fresh service, once this one is gone.
+            kojikiStartAfterStop = true
+            KojikiNetDiag.onEvent("start while stopping: replayed once the service is gone")
+            return START_NOT_STICKY
+        }
+
+
         // swap in the rich notification; the foreground contract is already satisfied
         try {
             notificationManager.notifySafely(SERVICE_ID, updateNotificationBuilder())
@@ -2778,6 +2793,7 @@ class BraveVPNService : VpnService(), ConnectionMonitor.NetworkListener, Network
                 return@withContext false
             }
             Logger.i(LOG_TAG_VPN, "update-tun ($cause) with new pre-set tunnel options")
+            if (kojikiStopping) return@withContext false // fork: see signalStopService
             if (!persistentState.getVpnEnabled()) {
                 // when persistent-state "thinks" vpn is disabled, stop the service, especially when
                 // we could be here via onStartCommand -> updateTun -> handleVpnAdapterChange while
@@ -3415,19 +3431,33 @@ class BraveVPNService : VpnService(), ConnectionMonitor.NetworkListener, Network
 
     fun signalStopService(reason: String, userInitiated: Boolean = true) {
         KojikiNetDiag.onEvent("vpn stop: $reason (user? $userInitiated)")
+        // Fork (白い熊 考直): the service is going away — say so now, not in onDestroy. Upstream
+        // clears "VPN wanted" only once the service is destroyed, and until then everything that
+        // restarts the VPN still believes it is wanted: a network change rebuilt a whole new engine
+        // in the stopping service (2026-11-07 08:27:37, three seconds after STOP), and every return
+        // to the home screen auto-started it again ("noTunnel" at 07:38:58, 07:39:08, 07:39:14,
+        // 07:40:07, each to the second on a resume). With the flag cleared here, upstream's own
+        // guards in restartVpn / updateTun / maybeAutoStartVpn hold; kojikiStopping covers a start
+        // command that re-sets the flag before the service is gone.
+        kojikiStopping = true
+        persistentState.setVpnEnabled(false)
         if (!userInitiated) notifyUserOnVpnFailure()
         val stopGen = startGeneration.get()
         val stopStartId = latestStartId
         vpnStopRequested.set(true)
         activeStartJob.getAndSet(null)?.cancel()
+        val adapter = vpnAdapter
         val coroutineTag = reason.substringBefore(':').trim().take(40).ifEmpty { "stopVpn" }
         io(coroutineTag) {
             stopVpnAndService(reason, userInitiated, stopGen, stopStartId)
         }
+        kojikiStopBackstop(adapter, reason)
     }
 
     // suspending variant for callers that must not race the teardown (restore)
     suspend fun signalStopServiceAwait(reason: String, userInitiated: Boolean = true) {
+        kojikiStopping = true // fork: see signalStopService
+        persistentState.setVpnEnabled(false)
         if (!userInitiated) notifyUserOnVpnFailure()
         val stopGen = startGeneration.get()
         val stopStartId = latestStartId
@@ -3486,6 +3516,45 @@ class BraveVPNService : VpnService(), ConnectionMonitor.NetworkListener, Network
             }
         }
     }
+
+    // Fork (白い熊 考直): the queued close above runs in vpnScope, which onDestroy cancels right
+    // after stopSelf(). When the serializer is busy at that moment the close is cancelled before it
+    // runs, and the tun stays open with the Kotlin callbacks gone — every flow fails ("missing
+    // proxyid … from kt") and the phone has no network until the fd is reclaimed (~4 min,
+    // 2026-11-06). This closes it from outside vpnScope if it is still open after a few seconds.
+    //
+    // 2026-11-07: a STOP that took ~90 s, with the tun already closed — the service itself lived on
+    // (three more "noTunnel" stops from network changes) — and no way to see what held it. So if the
+    // service is still not destroyed KOJIKI_SLOW_STOP_MS after the request, every thread is dumped
+    // (Diagnostics → Thread dumps).
+    private fun kojikiStopBackstop(adapter: GoVpnAdapter?, reason: String) {
+        Thread({
+            try {
+                Thread.sleep(KOJIKI_STOP_BACKSTOP_MS)
+                if (adapter != null && adapter.kojikiTunConnected()) {
+                    KojikiNetDiag.onEvent("vpn stop: queued close did not run, closing tun ($reason)")
+                    Logger.w(LOG_TAG_VPN, "stop backstop: tun still open, closing ($reason)")
+                    runBlocking { adapter.closeTun() }
+                }
+                Thread.sleep(KOJIKI_SLOW_STOP_MS - KOJIKI_STOP_BACKSTOP_MS)
+                if (!kojikiDestroyed) {
+                    KojikiNetDiag.onEvent("vpn stop: service still running ${KOJIKI_SLOW_STOP_MS / 1000} s after stop ($reason)")
+                    KojikiThreadDump.auto("slow stop: service still running ${KOJIKI_SLOW_STOP_MS / 1000} s after stop ($reason)")
+                }
+            } catch (e: Exception) {
+                Logger.e(LOG_TAG_VPN, "stop backstop: ${e.message}", e)
+            }
+        }, "kojiki-stop").start()
+    }
+
+    // Fork (白い熊 考直): set at the top of onDestroy, read by the stop backstop above.
+    @Volatile private var kojikiDestroyed = false
+    // Fork (白い熊 考直): set by signalStopService; nothing may rebuild the tunnel after it.
+    @Volatile private var kojikiStopping = false
+    fun kojikiIsStopping(): Boolean = kojikiStopping
+
+    // Fork (白い熊 考直): a START that arrived while stopping, replayed by onDestroy.
+    @Volatile private var kojikiStartAfterStop = false
 
     private suspend fun stopVpnAdapter(
         expectedGen: Long? = null,
@@ -3656,6 +3725,11 @@ class BraveVPNService : VpnService(), ConnectionMonitor.NetworkListener, Network
     ) =
         withContext(CoroutineName(why) + serializer) {
             val restartStartMs = elapsedRealtime()
+            if (kojikiStopping) {
+                // fork: a stop is under way; rebuilding now would bring the VPN back after STOP
+                KojikiNetDiag.onEvent("restart ignored while stopping: $why")
+                return@withContext
+            }
             if (vpnStopRequested.get()) {
                 Logger.i(LOG_TAG_VPN, "$why, skipping restart because service stop is pending")
                 eventLogger.logLow(
@@ -5050,6 +5124,7 @@ class BraveVPNService : VpnService(), ConnectionMonitor.NetworkListener, Network
     }
 
     override fun onDestroy() {
+        kojikiDestroyed = true
         // Dismiss the firewall bubble and tear down its observer.
         //
         // Lifecycle note: onDestroy() is called ONLY when the VPN is truly stopping
@@ -5167,6 +5242,11 @@ class BraveVPNService : VpnService(), ConnectionMonitor.NetworkListener, Network
         // stopped the VPN, until the user manually swipes it away or the service is
         // re-created. REMOVE is the right semantics for "we're done, clean up."
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+
+        if (kojikiStartAfterStop) {
+            KojikiNetDiag.onEvent("vpn start: replaying the start that arrived while stopping")
+            VpnController.start(applicationContext)
+        }
     }
 
     private fun startPauseTimer() {
@@ -5848,6 +5928,7 @@ class BraveVPNService : VpnService(), ConnectionMonitor.NetworkListener, Network
         withContext(CoroutineName(s) + Dispatchers.Main) { f() }
 
     override fun onQuery(origin: String, fid: String, uidGostr: String, fqdn: String, qtype: Long): DNSOpts {
+        KojikiDnsWatchdog.onAsked() // fork: stall watch — counted before anything here can block
         return go2kt(dnsQueryDispatcher) {
             Logger.vv(LOG_TAG_VPN, "onQuery: fid: $fid, origin: $origin, uid: $uidGostr, fqdn: $fqdn, qtype: $qtype")
             val active = activeNonVpnNetwork()
@@ -5901,6 +5982,7 @@ class BraveVPNService : VpnService(), ConnectionMonitor.NetworkListener, Network
     }
 
     override fun onResponse(summary: DNSSummary?) {
+        KojikiDnsWatchdog.onAnswered() // fork: stall watch
         TunDnsManager.handleOnResponse(summary) { region ->
             if (region != null && regionLiveData.value != region) {
                 regionLiveData.postValue(region)
