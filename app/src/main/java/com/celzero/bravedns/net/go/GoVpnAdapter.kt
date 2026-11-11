@@ -2634,6 +2634,9 @@ class GoVpnAdapter : KoinComponent {
         }
     }
 
+    // Fork (白い熊 考直): why the engine last refused a link update or restart, for the VPN-restarts
+    // trace and the stop record — upstream logs it only at ERROR level, which logcat soon drops.
+
     suspend fun updateLinkAndRoutes(
         tunFd: Long,
         mtu: Int,
