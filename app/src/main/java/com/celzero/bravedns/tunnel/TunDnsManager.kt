@@ -10,6 +10,7 @@ import com.celzero.bravedns.rpnproxy.RpnProxyManager
 import com.celzero.bravedns.service.ConnectionMonitor
 import com.celzero.bravedns.service.DomainRulesManager
 import com.celzero.bravedns.service.FirewallManager
+import com.celzero.bravedns.service.KojikiRoaming
 import com.celzero.bravedns.service.FirewallRuleset
 import com.celzero.bravedns.service.IpRulesManager
 import com.celzero.bravedns.service.LogActivityAggregator
@@ -66,6 +67,9 @@ object TunDnsManager: KoinComponent {
     internal const val BRANCH_NO_UID_DEFAULT = "no-uid-default"
     internal const val BRANCH_TEMP_ALLOWED = "temp-allowed"
     internal const val BRANCH_CONN_BLOCKED = "conn-blocked"
+    // fork (白い熊 考直): roaming off, and blocked on the network in use
+    internal const val BRANCH_ROAMING_BLOCKED = "roaming-blocked"
+    internal const val BRANCH_CONN_BLOCKED_HERE = "conn-blocked-on-this-network"
     internal const val BRANCH_BYPASS_DNS = "bypass-dns-firewall"
     internal const val BRANCH_APP_TRUSTED_DF = "app-trusted-df"
     internal const val BRANCH_APP_BLOCKED_DF = "app-blocked-df"
@@ -112,7 +116,9 @@ object TunDnsManager: KoinComponent {
         val isCaptivePortal: Boolean = false,
         val fid: String = "",
         val isWifiActive: Boolean = !isIfaceCellular,
-        val hasActiveNetwork: Boolean = true
+        val hasActiveNetwork: Boolean = true,
+        // fork: the network in use counts as metered, as the firewall reckons it
+        val isMetered: Boolean = false
     )
 
     // structured result of the dns-stage decision: transport id(s) and the local-blocklist
@@ -257,7 +263,7 @@ object TunDnsManager: KoinComponent {
         }
 
         if (appMode.isDnsFirewallMode()) {
-            val r = getTransportIdForDnsFirewallMode(uid, d.fqdn, d.origin, rinr = rinr, isLockdown = d.isLockdown, isIfaceCellular = d.isIfaceCellular, ssid = d.ssid, fid = d.fid, isWifiActive = d.isWifiActive, hasActiveNetwork = d.hasActiveNetwork)
+            val r = getTransportIdForDnsFirewallMode(uid, d.fqdn, d.origin, rinr = rinr, isLockdown = d.isLockdown, isIfaceCellular = d.isIfaceCellular, ssid = d.ssid, fid = d.fid, isWifiActive = d.isWifiActive, hasActiveNetwork = d.hasActiveNetwork, isMetered = d.isMetered)
             logd("onQuery: fid: ${d.fid}, getTransportIdForDnsFirewallMode for ${d.fqdn}, decision: $r")
             return checkUserAllowedDnsQtypes(r, d.qtype, d.fid)
         }
@@ -338,7 +344,7 @@ object TunDnsManager: KoinComponent {
     // done for that particular query in onUpstreamAnswer based on the fqdn and uid, so that we can
     // avoid the possibility of dns leak for the trusted queries / app which is set to bypass
     // dns + firewall rule
-    private suspend fun getTransportIdForDnsFirewallMode(uid: Int, fqdn: String, origin: String?, rinr: Boolean, isLockdown: Boolean, isIfaceCellular: Boolean, ssid: String?, fid: String, isWifiActive: Boolean = !isIfaceCellular, hasActiveNetwork: Boolean = true): DnsDecision {
+    private suspend fun getTransportIdForDnsFirewallMode(uid: Int, fqdn: String, origin: String?, rinr: Boolean, isLockdown: Boolean, isIfaceCellular: Boolean, ssid: String?, fid: String, isWifiActive: Boolean = !isIfaceCellular, hasActiveNetwork: Boolean = true, isMetered: Boolean = false): DnsDecision {
         val tid = determineDnsTransportIdForDFMode(uid, fqdn, origin, isLockdown, isIfaceCellular, ssid, fid, isWifiActive, hasActiveNetwork)
         val forceBypassLocalBlocklists = VpnController.isAppPaused() && isLockdown
 
@@ -400,6 +406,14 @@ object TunDnsManager: KoinComponent {
                 isUidPresentInAnyDnsRequest = true
                 logv("onQuery: fid: $fid, uid present in dns request")
             }
+            // Fork (白い熊 考直): a roaming-blocked app gets no DNS either, exactly as an app
+            // blocked on both networks gets none below — and ahead of temp-allow and the
+            // bypasses, since the Roaming toggle holds under every status (KojikiRoaming).
+            if (KojikiRoaming.blocksNow(uid)) {
+                val opts = makeDecision(uid, Pair(Backend.BlockAll, ""), fqdn, false, isIfaceCellular, ssid, BRANCH_ROAMING_BLOCKED, isWifiActive, hasActiveNetwork, rule = FirewallRuleset.RULE1R)
+                logd("onQuery: fid: $fid, makeDecision(roaming-blocked) for $fqdn")
+                return opts
+            }
             val isTempAllowed = FirewallManager.isTempAllowed(uid)
             logd("onQuery: fid: $fid, FirewallManager.isTempAllowed for $fqdn")
             if (isTempAllowed) {
@@ -412,6 +426,15 @@ object TunDnsManager: KoinComponent {
             if (connectionStatus.blocked()) {
                 val opts = makeDecision(uid, Pair(Backend.BlockAll, ""), fqdn, false, isIfaceCellular, ssid, BRANCH_CONN_BLOCKED, isWifiActive, hasActiveNetwork, rule = FirewallRuleset.RULE1)
                 logd("onQuery: fid: $fid, makeDecision(conn-blocked) for $fqdn")
+                return opts
+            }
+            // Fork (白い熊 考直): an app blocked on the network in use gets no DNS on it either —
+            // upstream refuses lookups only when both networks are blocked, so an app blocked on
+            // mobile data alone still resolved names there (and leaked them to the resolver).
+            // Same test as TunFirewallManager.appBlocked, which also runs before the bypasses.
+            if ((connectionStatus.mobileData() && isMetered) || (connectionStatus.wifi() && !isMetered)) {
+                val opts = makeDecision(uid, Pair(Backend.BlockAll, ""), fqdn, false, isIfaceCellular, ssid, BRANCH_CONN_BLOCKED_HERE, isWifiActive, hasActiveNetwork, rule = FirewallRuleset.RULE1)
+                logd("onQuery: fid: $fid, makeDecision(conn-blocked-on-this-network) for $fqdn")
                 return opts
             }
 
