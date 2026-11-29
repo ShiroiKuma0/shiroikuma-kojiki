@@ -2,6 +2,28 @@
 
 Everything built on top of stock [RethinkDNS](https://github.com/celzero/rethink-app). Current base: the **`v0.5.8`** upstream tag with its pinned firestack engine (`d3d530ea3e`) plus the fork’s DoH idle-pool, ALG stale-mapping, orphaned-ALG, IPv4-fallback, DoT-refusal and DNS64-question patches, and a Go runtime that counts the time the phone slept.
 
+## 0.5.8+056
+
+**The base rules of a new phone cover Huawei phones, the phone uid, the media server and the apps that hold a connection in the background.**
+
+Built on upstream `v0.5.8`. Covers build +056. No engine change.
+
+### Base rules for a new phone
+The list was checked against the export of a Huawei phone (334 rows), on top of the Samsung export it was first agreed from.
+
+- **Huawei’s counterparts of the Google parts**, with Bypass Universal: HMS Core (`com.huawei.hwid`) — push for every app, account sign-in, location; Huawei Services Framework (`com.huawei.android.hsf`) — registers the phone for push; Huawei location services (`com.huawei.lbs`) — network location and satellite assistance data; Huawei Cloud (`com.huawei.hicloud`) — cloud sync and Find Device. On a phone without them the rows read “not on this phone”.
+- **The phone uid** (`com.android.phone`, all of uid 1001), with Bypass Universal: picture messages, Wi-Fi calling and the carrier’s settings. It had been left out of the list; it is never “in use”, so a plain allow is cut on a locked phone.
+- **The media server** (`no_package_1013`), with Bypass Universal: it plays the streams that apps hand to the system player, also while the screen is locked.
+- **The network-stack entry finds two more names**, `com.google.android.networkstack.permissionconfig` and `com.android.networkstack.permissionconfig`. On a Huawei the stack itself runs inside uid 1000 and only that package carries uid 1073, so the entry read “not on this phone” there.
+- **Android Auto** (`com.google.android.projection.gearhead`), with Exclude: wireless Android Auto runs over the car’s own Wi-Fi, which has no internet, and reaches the car only outside the tunnel.
+- **Apps that hold a connection in the background**: 白い熊 輪電話 (`shiroikuma.rindenwa`), 白い熊 ArcaneChat (`shiroikuma.arcanechat`) and KDE Connect (`org.kde.kdeconnect_tp`) with Exclude; 白い熊 SimpleX (`shiroikuma.simplex`) and 白い熊 FairEmail (`shiroikuma.fairemail`) with Bypass Universal.
+- Android Auto and the five apps are saved by package name where they are not installed yet, and their rule lands on install.
+- Each new entry has its reason line in English and in Japanese.
+- As before, nothing is set until the shield glyph in the apps view is tapped and “Apply” is chosen.
+
+### Note for a phone that already has rules
+- “Apply” keeps an Exclude, Isolate or Bypass DNS & Firewall set by hand on a Bypass Universal entry — so the four Huawei parts above stay excluded where they are excluded already.
+
 ## 0.5.8+055
 
 **Termux, 白い熊 自由作業盤 and 白い熊 Jami join the base rules of a new phone.**
