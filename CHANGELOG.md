@@ -2,6 +2,23 @@
 
 Everything built on top of stock [RethinkDNS](https://github.com/celzero/rethink-app). Current base: the **`v0.5.8`** upstream tag with its pinned firestack engine (`d3d530ea3e`) plus the fork’s DoH idle-pool, ALG stale-mapping, orphaned-ALG, IPv4-fallback, DoT-refusal and DNS64-question patches, and a Go runtime that counts the time the phone slept.
 
+## 0.5.8+055
+
+**Termux, 白い熊 自由作業盤 and 白い熊 Jami join the base rules of a new phone.**
+
+Built on upstream `v0.5.8`. Covers build +055. No engine change.
+
+### Base rules for a new phone
+- Termux (`com.termux`) and 白い熊 自由作業盤 (`shiroikuma.jiyusagyoban`) are in the list, with Bypass Universal. An app that holds a connection in the background — an ssh tunnel, a scheduled task — is never “in use”, and on a locked phone it is cut by “Block all apps when device is locked” as well. After an update to 0.5.8+054 the ssh tunnel of a phone that is reached only through it stayed cut for three hours.
+- 白い熊 Jami (`shiroikuma.jami`) is in the list, with **Exclude**: its calls and messages arrive peer to peer and reach the phone outside the tunnel.
+- Exclude is a third kind of rule in the dialog, beside Bypass Universal and Allow. The Exclude entry replaces a Bypass Universal or a plain rule on that app; an Isolate or a Bypass DNS & Firewall set by hand is kept.
+- Where one of the three is not installed yet, its rule is saved by package name and lands when the app is installed.
+- Each entry has its reason line in English and in Japanese; the “Exclude” label reads 除外.
+- As before, nothing is set until the shield glyph in the apps view is tapped and “Apply” is chosen.
+
+### Note for an install updated from 0.5.8+049 or older
+- Since 0.5.8+050 five Universal rules are on by default: device locked, unknown source app, bypassed DNS, newly installed apps and port 80. A switch that was never touched has no stored value, so on an updated install these rules go on with the update. Apply the base rules, or give Bypass Universal to the apps that must keep a connection in the background, before relying on such a phone.
+
 ## 0.5.8+054
 
 **白い熊 応用管理 joins the base rules of a new phone.**
