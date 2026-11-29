@@ -10,7 +10,7 @@ A fork of [RethinkDNS](https://github.com/celzero/rethink-app) with **major addi
 
 Installs **side-by-side** with RethinkDNS (app id `shiroikuma.kojiki`).
 
-**📥 Latest release: [`0.5.8+049`](https://github.com/ShiroiKuma0/shiroikuma-kojiki/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-kojiki/releases)
+**📥 Latest release: [`0.5.8+052`](https://github.com/ShiroiKuma0/shiroikuma-kojiki/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-kojiki/releases)
 
 </div>
 
@@ -52,6 +52,16 @@ While a phone dozes, the stock engine's clock stands still. After the sleep it t
 
 ## 🇯🇵 All of it in Japanese
 Upstream's Japanese translation covers less than half of the app. The fork translates the rest — 739 upstream strings — and every string of its own, colour roles, help dialog and notifications included, in one wording that prefers kanji terms to katakana: 規則, 遮断, 記録, 端末, 書き出し.
+
+---
+
+## 🎯 One WireGuard profile, one app, one network
+Binding an app to a full-tunnel profile sends everything it does through the tunnel — and with Lockdown on, cuts it off whenever the tunnel is down. In the fork a binding can carry a list of destinations: “this app uses this profile only for `10.9.0.0/24`”. Connections to those addresses go through WireGuard; everything else of the app, its DNS included, leaves as if it were not bound at all, tunnel up or down. One profile and one key can then be a full tunnel for one app and a private line to a single network for another.
+
+---
+
+## 🆕 A new phone that works with everything blocked
+A fresh install starts strict: nothing passes while the device is locked, from an unknown source, past the DNS, from a newly installed app, or over port 80. So that the phone still works, a shield in the apps view lists the handful of system parts a phone cannot do without — push, the network stack, the download manager, the store, location, the system itself — each with the rule it gets and the reason, and sets them in one tap. Apps that are not installed yet get their rule the moment they are. And if “Block any app not in use” is wanted but its accessibility permission is missing, the app says so when opened and takes you to the setting.
 
 ---
 
