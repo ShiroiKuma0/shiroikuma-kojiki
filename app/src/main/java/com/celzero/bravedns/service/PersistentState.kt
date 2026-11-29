@@ -297,9 +297,17 @@ class PersistentState(context: Context) : SimpleKrate(context), KoinComponent {
         stringPref("local_block_list_stamp")
             .withDefault<String>("")
 
+    // Fork (白い熊 考直): the Universal rules a fresh install starts with (白い熊, 2026-11-29) — block
+    // when the device is locked, any app not in use, an unknown source app, a bypassed DNS, newly
+    // installed apps and port 80. Stored choices are not touched. They belong together with the
+    // base set of a new phone (customui/KojikiBaseSet): without it nothing would pass while the
+    // screen is locked. "Not in use" is the exception: it works only with the accessibility
+    // service, so its stored default stays off and customui/KojikiNotInUse holds the intent
+    // (on for a fresh install), asks for the service and switches the rule on once it is
+    // granted. Re-check after every rebase.
     // whether to drop packets when the source app originating the reqs couldn't be determined
     private var _blockUnknownConnections by
-        booleanPref("block_unknown_connections").withDefault<Boolean>(false)
+        booleanPref("block_unknown_connections").withDefault<Boolean>(true)
 
     // whether user has enable on-device blocklists
     var blocklistEnabled by
@@ -332,7 +340,7 @@ class PersistentState(context: Context) : SimpleKrate(context), KoinComponent {
     var prefAutoStartBootUp by booleanPref("auto_start_on_boot").withDefault<Boolean>(true)
 
     // user set preference whether firewall should block all connections when device is locked
-    private var _blockWhenDeviceLocked by booleanPref("screen_state").withDefault<Boolean>(false)
+    private var _blockWhenDeviceLocked by booleanPref("screen_state").withDefault<Boolean>(true)
 
     // whether to block connections from apps not in the foreground
     private var _blockAppWhenBackground by
@@ -377,14 +385,14 @@ class PersistentState(context: Context) : SimpleKrate(context), KoinComponent {
     var showWhatsNewChip by booleanPref("show_whats_new_chip").withDefault<Boolean>(true)
 
     // block dns which are not resolved by app
-    private var _disallowDnsBypass by booleanPref("disallow_dns_bypass").withDefault<Boolean>(false)
+    private var _disallowDnsBypass by booleanPref("disallow_dns_bypass").withDefault<Boolean>(true)
 
     // trap all packets on port 53 to be sent to a dns endpoint or just the packets sent to vpn's
     // dns-ip
     var preventDnsLeaks by booleanPref("prevent_dns_leaks").withDefault<Boolean>(true)
 
     // block all newly installed apps
-    private var _blockNewlyInstalledApp by booleanPref("block_new_app").withDefault<Boolean>(false)
+    private var _blockNewlyInstalledApp by booleanPref("block_new_app").withDefault<Boolean>(true)
 
     // user setting to use custom download manager or android's default download manager
     // default: true, i.e., use in-build download manager, as we see lot of failures with
@@ -429,7 +437,7 @@ class PersistentState(context: Context) : SimpleKrate(context), KoinComponent {
 
     // universal firewall settings to block all http connections
     private var _blockHttpConnections by
-        booleanPref("block_http_connections").withDefault<Boolean>(false)
+        booleanPref("block_http_connections").withDefault<Boolean>(true)
 
     // universal firewall settings to block all metered connections
     private var _blockMeteredConnections by

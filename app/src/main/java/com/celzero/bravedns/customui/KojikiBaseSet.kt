@@ -1,0 +1,217 @@
+/*
+ * Copyright 2026 RethinkDNS and its authors
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.celzero.bravedns.customui
+
+import android.graphics.Typeface
+import android.util.TypedValue
+import android.view.ViewGroup
+import android.widget.LinearLayout
+import android.widget.TextView
+import android.widget.Toast
+import androidx.annotation.StringRes
+import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
+import com.celzero.bravedns.R
+import com.celzero.bravedns.database.AppInfo
+import com.celzero.bravedns.service.FirewallManager
+import com.celzero.bravedns.service.FirewallManager.ConnectionStatus
+import com.celzero.bravedns.service.FirewallManager.FirewallStatus
+import com.celzero.bravedns.service.KojikiPendingFw
+import com.celzero.bravedns.util.Utilities
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/**
+ * Fork (白い熊 考直): the base rules of a new phone (白い熊, 2026-11-29). A fresh install blocks
+ * everything — the Universal defaults block a locked device, any app not in use, a bypassed DNS,
+ * newly installed apps and port 80 — so the few system parts a phone needs must be let through,
+ * or push, downloads, updates and location stop the moment the screen locks.
+ *
+ * The list was agreed with 白い熊 from the export of a Samsung Galaxy (543 rows). Rules are per
+ * uid, so one entry sets every package sharing its uid ("android" = all of uid 1000). An entry
+ * that is not installed yet is parked by package name ([KojikiPendingFw]) and lands on install.
+ * A stronger rule 白い熊 set by hand (Exclude, Isolate, Bypass DNS & Firewall) is never replaced,
+ * and nothing outside the list is touched.
+ */
+object KojikiBaseSet {
+
+    /** [packages]: the first one installed is the entry (AOSP and Google builds name some differently). */
+    private class Entry(
+        val packages: List<String>,
+        val name: String,
+        val bypass: Boolean,
+        @StringRes val why: Int,
+        val parkable: Boolean = false
+    )
+
+    private val ENTRIES =
+        listOf(
+            Entry(listOf("com.google.android.gms"), "Google Play services", true, R.string.kojiki_base_why_gms),
+            Entry(listOf("com.google.android.gsf"), "Google Services Framework", true, R.string.kojiki_base_why_gsf),
+            Entry(
+                listOf("com.google.android.networkstack", "com.android.networkstack"),
+                "Network stack", true, R.string.kojiki_base_why_networkstack),
+            Entry(listOf("com.android.providers.downloads"), "Download manager", true, R.string.kojiki_base_why_downloads),
+            Entry(listOf("com.android.vending"), "Google Play Store", true, R.string.kojiki_base_why_vending),
+            Entry(
+                listOf("com.google.android.rkpdapp", "com.android.rkpdapp"),
+                "Remote key provisioning", true, R.string.kojiki_base_why_rkpd),
+            Entry(listOf("no_package_1021"), "GPS", true, R.string.kojiki_base_why_gps),
+            Entry(listOf("com.qualcomm.location"), "Qualcomm location", true, R.string.kojiki_base_why_gps),
+            Entry(
+                listOf("com.google.android.captiveportallogin", "com.android.captiveportallogin"),
+                "Captive portal login", true, R.string.kojiki_base_why_captive),
+            Entry(listOf("android"), "Android system (uid 1000)", true, R.string.kojiki_base_why_system),
+            Entry(
+                listOf("com.microsoft.windowsintune.companyportal"),
+                "Intune Company Portal", true, R.string.kojiki_base_why_intune, parkable = true),
+            Entry(
+                listOf("prod.com.pingidentity.pingid"),
+                "PingID", false, R.string.kojiki_base_why_pingid, parkable = true),
+            Entry(listOf("shiroikuma.kako"), "白い熊 火狐", false, R.string.kojiki_base_why_browser, parkable = true),
+        )
+
+    private enum class State { SET, APPLY, PARK, ABSENT, KEPT }
+
+    private class Plan(val entry: Entry, val app: AppInfo?, val state: State)
+
+    private fun wanted(e: Entry) = if (e.bypass) FirewallStatus.BYPASS_UNIVERSAL else FirewallStatus.NONE
+
+    private suspend fun plan(): List<Plan> =
+        ENTRIES.map { e ->
+            var app: AppInfo? = null
+            for (p in e.packages) {
+                app = FirewallManager.getAppInfoByPackage(p)
+                if (app != null) break
+            }
+            val state =
+                if (app == null) {
+                    if (e.parkable) State.PARK else State.ABSENT
+                } else {
+                    val fw = app.firewallStatus
+                    val allowed = app.connectionStatus == ConnectionStatus.ALLOW.id
+                    when {
+                        fw == FirewallStatus.EXCLUDE.id || fw == FirewallStatus.ISOLATE.id ||
+                            fw == FirewallStatus.BYPASS_DNS_FIREWALL.id -> State.KEPT
+                        // a plain "Allow" entry never takes a bypass away
+                        fw == FirewallStatus.BYPASS_UNIVERSAL.id && allowed -> State.SET
+                        fw == wanted(e).id && allowed -> State.SET
+                        else -> State.APPLY
+                    }
+                }
+            Plan(e, app, state)
+        }
+
+    fun show(activity: AppCompatActivity) {
+        activity.lifecycleScope.launch {
+            val plans = withContext(Dispatchers.IO) { plan() }
+            if (activity.isFinishing || activity.isDestroyed) return@launch
+            dialog(activity, plans)
+        }
+    }
+
+    private fun dialog(activity: AppCompatActivity, plans: List<Plan>) {
+        val d = activity.resources.displayMetrics.density
+        fun dp(v: Int) = (v * d).toInt()
+        val text = KojikiDialog.textOf(activity)
+        val dim = CustomUiConfig(activity).noteColor
+        val todo = plans.count { it.state == State.APPLY || it.state == State.PARK }
+        KojikiDialog.show(
+            activity,
+            activity.getString(R.string.kojiki_base_title),
+            listOf(
+                KojikiDialog.Action(activity.getString(R.string.lbl_cancel), leading = true),
+                KojikiDialog.Action(activity.getString(R.string.kojiki_base_apply), main = true) {
+                    if (todo > 0) apply(activity, plans)
+                }),
+            maxContentFraction = 0.72f
+        ) { box, _ ->
+            box.addView(TextView(activity).apply {
+                this.text = activity.getString(R.string.kojiki_base_intro)
+                setTextColor(dim)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+                setPaddingRelative(0, 0, 0, dp(8))
+            })
+            for (p in plans) {
+                val rule =
+                    activity.getString(
+                        if (p.entry.bypass) R.string.kojiki_base_rule_bypass else R.string.kojiki_base_rule_allow)
+                val state =
+                    activity.getString(
+                        when (p.state) {
+                            State.SET -> R.string.kojiki_base_state_set
+                            State.APPLY -> R.string.kojiki_base_state_apply
+                            State.PARK -> R.string.kojiki_base_state_park
+                            State.ABSENT -> R.string.kojiki_base_state_absent
+                            State.KEPT -> R.string.kojiki_base_state_kept
+                        })
+                val block = LinearLayout(activity).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPaddingRelative(0, dp(5), 0, dp(5))
+                    alpha = if (p.state == State.ABSENT) 0.5f else 1f
+                }
+                block.addView(TextView(activity).apply {
+                    this.text = (p.app?.appName?.takeIf { it.isNotBlank() } ?: p.entry.name) + "  —  " + rule
+                    setTextColor(text)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+                    typeface = Typeface.DEFAULT_BOLD
+                })
+                block.addView(TextView(activity).apply {
+                    this.text = (p.app?.packageName ?: p.entry.packages.first()) + "  ·  " + state
+                    setTextColor(text)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                    typeface = Typeface.MONOSPACE
+                })
+                block.addView(TextView(activity).apply {
+                    this.text = activity.getString(p.entry.why)
+                    setTextColor(dim)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+                })
+                box.addView(block, LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            }
+        }
+    }
+
+    private fun apply(activity: AppCompatActivity, plans: List<Plan>) {
+        val app = activity.applicationContext
+        activity.lifecycleScope.launch {
+            var set = 0
+            var parked = 0
+            withContext(Dispatchers.IO) {
+                for (p in plans) {
+                    when (p.state) {
+                        State.APPLY -> {
+                            val info = p.app ?: continue
+                            FirewallManager.updateFirewallStatus(info.uid, wanted(p.entry), ConnectionStatus.ALLOW)
+                            set++
+                        }
+                        State.PARK -> {
+                            KojikiPendingFw.put(
+                                app, p.entry.packages.first(), wanted(p.entry).id, ConnectionStatus.ALLOW.id,
+                                screenOffAllowed = false, backgroundAllowed = false, isProxyExcluded = false)
+                            parked++
+                        }
+                        else -> Unit
+                    }
+                }
+            }
+            Utilities.showToastUiCentered(
+                app, app.getString(R.string.kojiki_base_done, set, parked), Toast.LENGTH_LONG)
+        }
+    }
+}

@@ -38,17 +38,8 @@ object KojikiRowIcons {
     private class Spec(val icon: Int, val role: String)
 
     private val ROWS: Map<String, Spec> = mapOf(
-        // universal firewall
-        "firewall_screen_ll" to Spec(R.drawable.ic_device_lock, "icon_block"),
-        "firewall_background_ll" to Spec(R.drawable.ic_pause, "icon_block"),
-        "firewall_unknown_connection_ll" to Spec(R.drawable.ic_unknown_app, "icon_block"),
-        "firewall_udp_connection_ll" to Spec(R.drawable.ic_udp, "icon_block"),
-        "firewall_disallow_dns_bypass_ll" to Spec(R.drawable.ic_prevent_dns_leaks, "icon_block"),
-        "firewall_block_new_app_ll" to Spec(R.drawable.ic_app_info, "icon_block"),
-        "firewall_check_ipv4_ll" to Spec(R.drawable.ic_ip_address, "icon_block"),
-        "firewall_block_metered_ll" to Spec(R.drawable.ic_univ_metered, "icon_block"),
-        "firewall_block_http_ll" to Spec(R.drawable.ic_http, "icon_block"),
-        "firewall_univ_lockdown_ll" to Spec(R.drawable.ic_global_lockdown, "icon_block"),
+        // The Universal firewall rows are NOT here: upstream's labels carry their own start icon
+        // (drawableStartCompat), so an overlay icon drew every one twice (白い熊, 2026-11-29).
         // WireGuard / RPN tunnel settings
         "hop_rl" to Spec(R.drawable.ic_hop, "icon_connect"),
         "lockdown_rl" to Spec(R.drawable.ic_global_lockdown, "icon_block"),

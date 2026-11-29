@@ -457,6 +457,9 @@ object KojikiExport : KoinComponent {
                     // Bind apps BY PACKAGE NAME (uid is install-specific). boundAppUids kept for old imports.
                     .put("boundApps", JSONArray(mappings.map { it.packageName }.filter { it.isNotBlank() }.distinct()))
                     .put("boundAppUids", JSONArray(mappings.map { it.uid }.distinct()))
+                    // per-app destination lists of this profile, by package name
+                    .put("destinations", com.celzero.bravedns.service.KojikiWgDestinations.exportFor(
+                        context, ProxyManager.ID_WG_BASE + m.id))
             )
         }
         return arr.toString(2)
@@ -594,7 +597,7 @@ object KojikiExport : KoinComponent {
                     Cat.FIREWALL_APPS -> importFwApps(context, json)
                     Cat.FIREWALL_DOMAINS -> importDomains(json)
                     Cat.FIREWALL_IPS -> importIps(json)
-                    Cat.WIREGUARD -> importWireGuard(json)
+                    Cat.WIREGUARD -> importWireGuard(context, json)
                     Cat.BLOCKLISTS -> importBlocklists(context, json)
                     Cat.DNS -> importDns(json)
                     Cat.PROXIES -> importProxies(json)
@@ -712,7 +715,7 @@ object KojikiExport : KoinComponent {
         return rules.size
     }
 
-    private suspend fun importWireGuard(json: String): Int {
+    private suspend fun importWireGuard(context: Context, json: String): Int {
         val arr = JSONArray(json)
         // Replace-all: clear EVERY existing WG tunnel + its app bindings first, then add exactly what's
         // in the backup. So the WG set after import is precisely the backup's — no duplicates, and no
@@ -763,6 +766,8 @@ object KojikiExport : KoinComponent {
                     ProxyManager.addProxyToApp(uid, app.packageName, proxyId, name)
                 }
             }
+            com.celzero.bravedns.service.KojikiWgDestinations.importFor(
+                context, proxyId, o.optJSONObject("destinations"))
             // Report the REAL bound count (not just attempts) so the dialog reflects what actually bound.
             val bound = runCatching { ProxyManager.getAppsCountForProxy(proxyId) }.getOrDefault(0)
             wgImportDetail = "$name (lockdown=$lock, $bound app${if (bound == 1) "" else "s"})"

@@ -96,6 +96,13 @@
     <string name="kojiki_role_label_icon_share">Icon of a row that copies, shares, exports</string>
     <string name="kojiki_role_label_icon_block">Icon of a row that blocks, pauses, stops</string>
     <string name="kojiki_role_label_icon_delete">Icon of a row that deletes or resets</string>
+    <string name="kojiki_role_label_section_base">Section icon: the base — what the app is, its settings</string>
+    <string name="kojiki_role_label_section_controls">Section icon: controls — what you operate</string>
+    <string name="kojiki_role_label_section_words">Section icon: words, written and read</string>
+    <string name="kojiki_role_label_section_frame">Section icon: the frame and its boxes</string>
+    <string name="kojiki_role_label_section_reach">Section icon: the app reaches out — asks, offers, hands over</string>
+    <string name="kojiki_role_label_section_warning">Section icon: warning — resets, diagnostics</string>
+    <string name="kojiki_role_label_section_flash">Section icon: a brief flash</string>
     <string name="kojiki_role_label_button_frame">Frame of a button</string>
     <string name="kojiki_role_label_button_label">Label and icon of a button</string>
     <string name="kojiki_role_label_button_ground">Ground of a button</string>

@@ -228,6 +228,8 @@ class UniversalFirewallSettingsActivity :
     }
 
     private fun recheckFirewallBackgroundMode(isChecked: Boolean) {
+        // Fork (白い熊 考直): the switch states the intent, whether or not the service is granted yet
+        com.celzero.bravedns.customui.KojikiNotInUse.setWanted(this, isChecked)
         if (!isChecked) {
             b.firewallBackgroundModeCheck.isChecked = false
             persistentState.setBlockAppWhenBackground(false)
@@ -266,6 +268,8 @@ class UniversalFirewallSettingsActivity :
     }
 
     private fun updateUniversalFirewallPreferences() {
+        // Fork (白い熊 考直): wanted and the service granted meanwhile -> the rule goes on by itself
+        com.celzero.bravedns.customui.KojikiNotInUse.reconcile(this, persistentState)
         b.firewallAllAppsCheck.isChecked = persistentState.getBlockWhenDeviceLocked()
         b.firewallBackgroundModeCheck.isChecked = persistentState.getBlockAppWhenBackground()
         b.firewallUdpConnectionModeCheck.isChecked = persistentState.getUdpBlocked()

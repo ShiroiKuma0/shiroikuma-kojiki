@@ -35,7 +35,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_gravity="start"
-                        android:layout_weight="0.7"
+                        android:layout_weight="0.6"
                         android:fontFamily="sans-serif"
                         android:focusable="false"
                         android:isScrollContainer="true"
@@ -64,6 +64,18 @@
                         android:contentDescription="@string/kojiki_sort_content_desc"
                         android:padding="7dp"
                         android:src="@drawable/ic_kojiki_sort" />
+
+                    <!-- Fork (白い熊 考直): the base rules of a new phone (customui/KojikiBaseSet). The
+                         search field gives up the 0.1 weight this takes. -->
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:id="@+id/ffa_base_icon"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_gravity="center"
+                        android:layout_weight="0.1"
+                        android:contentDescription="@string/kojiki_base_title"
+                        android:padding="7dp"
+                        android:src="@drawable/ic_kojiki_base" />
 
                     <androidx.appcompat.widget.AppCompatImageView
                         android:id="@+id/ffa_filter_icon"

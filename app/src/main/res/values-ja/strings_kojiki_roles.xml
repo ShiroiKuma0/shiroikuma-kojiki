@@ -96,6 +96,13 @@
     <string name="kojiki_role_label_icon_share">コピー・共有・書き出す行のアイコン</string>
     <string name="kojiki_role_label_icon_block">遮断・一時停止・停止する行のアイコン</string>
     <string name="kojiki_role_label_icon_delete">削除する・元に戻す行のアイコン</string>
+    <string name="kojiki_role_label_section_base">セクションのアイコン: 基本 — アプリそのものと設定</string>
+    <string name="kojiki_role_label_section_controls">セクションのアイコン: 操作するもの</string>
+    <string name="kojiki_role_label_section_words">セクションのアイコン: 言葉 — 書くもの、読むもの</string>
+    <string name="kojiki_role_label_section_frame">セクションのアイコン: 枠とその中の箱</string>
+    <string name="kojiki_role_label_section_reach">セクションのアイコン: アプリからの働きかけ — 尋ねる、差し出す、渡す</string>
+    <string name="kojiki_role_label_section_warning">セクションのアイコン: 警告 — 初期化、診断</string>
+    <string name="kojiki_role_label_section_flash">セクションのアイコン: 一瞬の表示</string>
     <string name="kojiki_role_label_button_frame">ボタンの枠</string>
     <string name="kojiki_role_label_button_label">ボタンの文字とアイコン</string>
     <string name="kojiki_role_label_button_ground">ボタンの地</string>

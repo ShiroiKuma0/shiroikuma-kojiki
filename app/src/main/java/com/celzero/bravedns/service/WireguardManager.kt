@@ -618,7 +618,14 @@ object WireguardManager : KoinComponent {
 
         // collect all proxy-ids for this uid and keep only WireGuard ones (wgX)
         val allProxyIdsForApp = ProxyManager.getProxyIdsForApp(uid)
-        val wgProxyIdsForApp = allProxyIdsForApp.filter { isWgProxyId(it) }
+        // Fork (白い熊 考直): a binding that carries a destination list (KojikiWgDestinations) counts
+        // only for those destinations; for any other, and for a DNS lookup (no ip), the app is
+        // treated as not bound to that profile — so its Lockdown below does not count either.
+        val kojikiPkgs =
+            if (KojikiWgDestinations.hasAny()) FirewallManager.getPackageNamesByUid(uid) else emptyList()
+        val wgProxyIdsForApp =
+            allProxyIdsForApp.filter { isWgProxyId(it) }
+                .filter { kojikiPkgs.isEmpty() || !KojikiWgDestinations.leavesOut(it, kojikiPkgs, ip) }
 
         // app-specific configs may be empty if the app is not configured
         if (wgProxyIdsForApp.isNotEmpty()) {
@@ -878,6 +885,7 @@ object WireguardManager : KoinComponent {
             db.deleteConfig(id)
             val proxyId = ID_WG_BASE + id
             ProxyManager.removeProxyId(proxyId)
+            KojikiWgDestinations.forget(applicationContext, proxyId) // fork: its destination lists go with it
             mappings.remove(mappings.find { it.id == id })
             if (config != null) configs.remove(config)
             WgHopManager.handleWgDelete(id)

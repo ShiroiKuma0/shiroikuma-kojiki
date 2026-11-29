@@ -803,7 +803,7 @@ object CustomUi {
         styleFontOnly(context, b.snoopState, cfg.styleOf(CustomUiConfig.P_SNOOP_STATE, 0), g)
         // inter-item spacing: the row's own vertical padding (0 dp = icons nearly touch)
         val rowPad = (cfg.snoopRowPadding * context.resources.displayMetrics.density).toInt()
-        b.snoopRow.setPadding(b.snoopRow.paddingLeft, rowPad, b.snoopRow.paddingRight, rowPad)
+        b.snoopRow.setPaddingRelative(b.snoopRow.paddingLeft, rowPad, b.snoopRow.paddingRight, rowPad)
     }
 
     /** Whether a log row was blocked / maybe-blocked / allowed — drives the status bar + text tag. */
@@ -919,7 +919,7 @@ object CustomUi {
     private fun applyLogSpacing(box: View, line1: View, rowPadding: Int, lineSpacing: Int, density: Float) {
         val pad = ((if (rowPadding >= 0) LOG_ROW_PAD_BASE_DP + rowPadding else LOG_ROW_PAD_DEFAULT_DP) * density).toInt()
         if (box.paddingTop != pad || box.paddingBottom != pad) {
-            box.setPadding(box.paddingLeft, pad, box.paddingRight, pad)
+            box.setPaddingRelative(box.paddingLeft, pad, box.paddingRight, pad)
         }
         val gap = ((if (lineSpacing >= 0) lineSpacing else LOG_LINE_GAP_DEFAULT_DP) * density).toInt()
         setVPaddingBottom(line1, gap)
@@ -948,7 +948,7 @@ object CustomUi {
             it.cornerRadius = 100 * d
             it.setColor(0)
             v.background = it
-            v.setPadding((6 * d).toInt(), (1 * d).toInt(), (6 * d).toInt(), (1 * d).toInt())
+            v.setPaddingRelative((6 * d).toInt(), (1 * d).toInt(), (6 * d).toInt(), (1 * d).toInt())
         }
         bg.setStroke(maxOf(1, (1.25f * d).toInt()), cfg.noteColor)
     }
@@ -988,11 +988,11 @@ object CustomUi {
     // Vertical-padding / vertical-margin setters used to collapse a log row's fixed spacing (so the
     // inter-item-spacing slider can reach a truly tight 0). Equality-guarded against relayout churn.
     private fun setVPaddingTop(v: View, top: Int) {
-        if (v.paddingTop != top) v.setPadding(v.paddingLeft, top, v.paddingRight, v.paddingBottom)
+        if (v.paddingTop != top) v.setPaddingRelative(v.paddingLeft, top, v.paddingRight, v.paddingBottom)
     }
 
     private fun setVPaddingBottom(v: View, bottom: Int) {
-        if (v.paddingBottom != bottom) v.setPadding(v.paddingLeft, v.paddingTop, v.paddingRight, bottom)
+        if (v.paddingBottom != bottom) v.setPaddingRelative(v.paddingLeft, v.paddingTop, v.paddingRight, bottom)
     }
 
     private fun setVMargin(v: View, m: Int) {
@@ -1008,7 +1008,7 @@ object CustomUi {
     // whose vertical padding inflates the line).
     private fun setVPaddingBoth(v: View, vpad: Int) {
         if (v.paddingTop != vpad || v.paddingBottom != vpad) {
-            v.setPadding(v.paddingLeft, vpad, v.paddingRight, vpad)
+            v.setPaddingRelative(v.paddingLeft, vpad, v.paddingRight, vpad)
         }
     }
 
@@ -1171,7 +1171,7 @@ object CustomUi {
 
         val column = android.widget.LinearLayout(ctx).apply {
             orientation = android.widget.LinearLayout.VERTICAL
-            setPadding(0, dp(5f), 0, dp(5f))
+            setPaddingRelative(0, dp(5f), 0, dp(5f))
         }
         val scroll = android.widget.ScrollView(ctx).apply { addView(column) }
         val popup = android.widget.PopupWindow(ctx)
@@ -1200,7 +1200,7 @@ object CustomUi {
             }
             if (actions) {
                 row.minimumHeight = dp(42f)
-                row.setPadding(dp(14f), dp(6f), dp(14f), dp(6f))
+                row.setPaddingRelative(dp(14f), dp(6f), dp(14f), dp(6f))
                 val frame = GradientDrawable().apply {
                     cornerRadius = 100 * d
                     setColor(0x00000000)
@@ -1237,7 +1237,7 @@ object CustomUi {
                             setTextColor(color)
                             textSize = 20f
                             includeFontPadding = false
-                            setPadding(dp(10f), 0, 0, 0)
+                            setPaddingRelative(dp(10f), 0, 0, 0)
                         })
                 }
                 column.addView(
@@ -1247,7 +1247,7 @@ object CustomUi {
                         it.setMargins(dp(8f), dp(3f), dp(8f), dp(3f))
                     })
             } else {
-                row.setPadding(dp(16f), dp(10f), dp(16f), dp(10f))
+                row.setPaddingRelative(dp(16f), dp(10f), dp(16f), dp(10f))
                 row.addView(
                     TextView(ctx).apply {
                         text = if (item.checked) "\u2713" else ""

@@ -200,7 +200,7 @@ class SnoopEventAdapter(
                 )
             val padH = (PILL_PAD_H_DP * density).toInt()
             val padV = (PILL_PAD_V_DP * density).toInt()
-            b.snoopSeverityBadge.setPadding(padH, padV, padH, padV)
+            b.snoopSeverityBadge.setPaddingRelative(padH, padV, padH, padV)
             b.snoopSeverityBadge.minimumWidth = ((cfg?.snoopPillWidth ?: 0) * density).toInt()
         }
 
@@ -277,7 +277,7 @@ class SnoopEventAdapter(
                             CustomUi.snoopPillBackground(
                                 activity, 0x00000000, TAG_CHIP_RADIUS_DP, cfg.snoopTagBorderWidth, border
                             )
-                        setPadding(ph, pv, ph, pv)
+                        setPaddingRelative(ph, pv, ph, pv)
                         setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
                         setOnLongClickListener { showTagChipMenu(this, event, t); true }
                     }

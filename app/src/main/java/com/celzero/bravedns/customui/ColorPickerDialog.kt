@@ -47,7 +47,7 @@ object ColorPickerDialog {
 
         val container = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(16), dp(20), dp(4))
+            setPaddingRelative(dp(20), dp(16), dp(20), dp(4))
         }
 
         val preview = View(context).apply {
@@ -55,7 +55,7 @@ object ColorPickerDialog {
         }
         val hex = TextView(context).apply {
             gravity = Gravity.CENTER
-            setPadding(0, dp(8), 0, dp(12))
+            setPaddingRelative(0, dp(8), 0, dp(12))
         }
         container.addView(preview)
         container.addView(hex)

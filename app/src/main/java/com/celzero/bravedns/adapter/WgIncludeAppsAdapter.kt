@@ -45,6 +45,10 @@ import com.celzero.bravedns.util.Utilities.getDefaultIcon
 import com.celzero.bravedns.util.Utilities.getIcon
 import com.celzero.bravedns.util.Utilities.showToastUiCentered
 import com.celzero.bravedns.customui.KojikiAlertDialogBuilder
+import com.celzero.bravedns.customui.KojikiDialog
+import com.celzero.bravedns.service.KojikiWgDestinations
+import com.celzero.bravedns.service.WireguardManager
+import android.view.View
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -167,6 +171,8 @@ class WgIncludeAppsAdapter(
                     // description text logic: show only other proxies (exclude current proxyId)
                     setupClickListeners(mapping, isProxyExcluded)
                     displayIcon(iconDrawable)
+                    // Fork (白い熊 考直): the destinations pill of a bound app (KojikiWgDestinations)
+                    bindDestinations(mapping, isIncludedInCurrent && !isProxyExcluded)
                 }
             }
         }
@@ -190,6 +196,72 @@ class WgIncludeAppsAdapter(
                     "wgIncludeAppListCheckbox- ${mapping.appName}, $isIncluded"
                 )
                 updateInterfaceDetails(mapping, isIncluded && !isProxyExcluded)
+            }
+        }
+
+        /**
+         * Fork (白い熊 考直): under a bound app's name, a small pill that shows the binding's
+         * destination list ("only 10.9.0.0/24") or "all destinations", and opens the dialog that
+         * edits it. It reuses upstream's description line, which upstream leaves hidden.
+         */
+        private fun bindDestinations(mapping: ProxyApplicationMapping, bound: Boolean) {
+            val tv = b.wgIncludeAppAppDescTv
+            if (!bound || !WireguardManager.isWgProxyId(proxyId)) {
+                tv.visibility = View.GONE
+                tv.setOnClickListener(null)
+                return
+            }
+            val d = context.resources.displayMetrics.density
+            val summary = KojikiWgDestinations.summary(context, proxyId, mapping.packageName)
+            val restricted = summary.isNotEmpty()
+            tv.text =
+                (if (restricted) context.getString(R.string.kojiki_wgdest_only, summary)
+                else context.getString(R.string.kojiki_wgdest_all)) + "  \u203A"
+            tv.visibility = View.VISIBLE
+            tv.alpha = 1f
+            tv.tag = com.celzero.bravedns.customui.CustomUi.NO_RESTYLE_TAG
+            val accent = KojikiDialog.accentOf(context)
+            tv.setTextColor(accent)
+            tv.layoutParams = tv.layoutParams.also { it.width = ViewGroup.LayoutParams.WRAP_CONTENT }
+            tv.background = android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = 100 * d
+                setStroke(((if (restricted) 3f else 1.25f) * d).toInt().coerceAtLeast(1), accent)
+            }
+            tv.setPaddingRelative((12 * d).toInt(), (4 * d).toInt(), (12 * d).toInt(), (4 * d).toInt())
+            tv.setOnClickListener { showDestinationsDialog(mapping, null) }
+        }
+
+        private fun showDestinationsDialog(mapping: ProxyApplicationMapping, retryText: String?) {
+            val field =
+                KojikiDialog.input(
+                    context,
+                    retryText ?: KojikiWgDestinations.text(context, proxyId, mapping.packageName),
+                    "10.9.0.0/24", multiLine = true)
+            field.inputType =
+                android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE or
+                    android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            field.typeface = android.graphics.Typeface.MONOSPACE
+            KojikiDialog.show(
+                context,
+                context.getString(R.string.kojiki_wgdest_title, mapping.appName),
+                listOf(
+                    KojikiDialog.Action(context.getString(R.string.lbl_cancel), leading = true),
+                    KojikiDialog.Action(context.getString(R.string.kojiki_wgdest_save), main = true) {
+                        val text = field.text?.toString().orEmpty()
+                        val bad = KojikiWgDestinations.firstInvalid(text)
+                        if (bad != null) {
+                            // nothing is stored: a typing error must never turn into "the whole profile"
+                            showToastUiCentered(
+                                context, context.getString(R.string.kojiki_wgdest_invalid, bad), Toast.LENGTH_LONG)
+                            showDestinationsDialog(mapping, text)
+                        } else {
+                            KojikiWgDestinations.set(context, proxyId, mapping.packageName, text)
+                            bindDestinations(mapping, true)
+                        }
+                    })
+            ) { box, _ ->
+                box.addView(field)
+                box.addView(KojikiDialog.helper(context, context.getString(R.string.kojiki_wgdest_help, proxyName)))
             }
         }
 

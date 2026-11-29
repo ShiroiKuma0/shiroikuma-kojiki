@@ -2862,6 +2862,8 @@ class HomeScreenFragment : Fragment(R.layout.fragment_home_screen) {
         updateMainButtonUi()
         handleShimmer()
         maybeAutoStartVpn()
+        // Fork (白い熊 考直): "Block any app not in use" wanted but the accessibility service missing
+        activity?.let { com.celzero.bravedns.customui.KojikiNotInUse.check(it, persistentState) }
         updateCardsUi()
         refreshTopAppsHistogram(force = true)
         syncDnsStatus()

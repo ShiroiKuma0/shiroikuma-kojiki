@@ -418,6 +418,22 @@ class AppListActivity :
 
         // Fork (白い熊 考直): pick the list's sort order.
         b.ffaSortIcon.setOnClickListener { openSortDialog() }
+        // Fork (白い熊 考直): the header glyphs get a size of their own. Upstream draws each as tall
+        // as the row less 7 dp, so a taller search field (One UI on Android 16: about 56 dp against
+        // 45 dp) blew them up to 45 dp. 28 dp, centred, whatever the row's height.
+        val glyphPx = (28 * resources.displayMetrics.density).toInt()
+        for (glyph in listOf(b.ffaRefreshList, b.ffaSortIcon, b.ffaBaseIcon, b.ffaFilterIcon)) {
+            glyph.addOnLayoutChangeListener { v, l, t, r, btm, _, _, _, _ ->
+                val padV = ((btm - t) - glyphPx).coerceAtLeast(0) / 2
+                val padH = ((r - l) - glyphPx).coerceAtLeast(0) / 2
+                if (v.paddingTop != padV || v.paddingStart != padH) {
+                    v.post { v.setPaddingRelative(padH, padV, padH, padV) }
+                }
+            }
+        }
+        // Fork (白い熊 考直): the base rules of a new phone
+        b.ffaBaseIcon.setOnClickListener { com.celzero.bravedns.customui.KojikiBaseSet.show(this) }
+        TooltipCompat.setTooltipText(b.ffaBaseIcon, getString(R.string.kojiki_base_title))
         updateSortTooltip()
 
         b.ffaRefreshList.setOnClickListener {

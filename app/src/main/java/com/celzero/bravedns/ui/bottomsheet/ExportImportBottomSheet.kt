@@ -142,34 +142,36 @@ class ExportImportBottomSheet : BottomSheetDialogFragment() {
 
         val root = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(16), dp(20), dp(20))
             // The bordered box itself — inset from the sheet edges (below) so all sides show.
             background = GradientDrawable().apply {
                 cornerRadius = 16 * d
                 setColor(cfg.backgroundColor)
                 setStroke((2f * d).toInt(), cfg.accentColor)
             }
+            // padding after the background, as start/end: a background set later drops it on Android 16
+            setPaddingRelative(dp(20), dp(16), dp(20), dp(20))
         }
 
         root.addView(text(ctx, getString(R.string.kojiki_eim_title), 18f, cfg.accentColor, bold = true).apply {
             gravity = Gravity.CENTER
-            setPadding(0, dp(2), 0, dp(6))
+            setPaddingRelative(0, dp(2), 0, dp(6))
         })
         root.addView(text(ctx, getString(R.string.kojiki_eim_desc), 13f, cfg.textColor).apply {
             alpha = 0.85f
-            setPadding(0, 0, 0, dp(10))
+            setPaddingRelative(0, 0, 0, dp(10))
         })
 
         // Persisted export directory — a bordered, clearly-tappable box that stands out when unset.
         val dirBox = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
             isClickable = true
-            setPadding(dp(12), dp(10), dp(12), dp(10))
             background = GradientDrawable().apply {
                 cornerRadius = 10 * d
                 setColor(cfg.backgroundColor)
                 setStroke((2f * d).toInt(), cfg.accentColor)
             }
+            // padding after the background, as start/end: a background set later drops it on Android 16
+            setPaddingRelative(dp(12), dp(10), dp(12), dp(10))
             setOnClickListener { dirPickerLauncher.launch(dirUri()) }
         }
         dirBox.addView(text(ctx, getString(R.string.kojiki_eim_dir), 12f, cfg.accentColor))
@@ -180,7 +182,7 @@ class ExportImportBottomSheet : BottomSheetDialogFragment() {
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
                 .also { it.topMargin = dp(6); it.bottomMargin = dp(6) }
         )
-        statusTv = text(ctx, "", 14f, cfg.textColor).apply { setPadding(dp(2), 0, 0, dp(8)) }
+        statusTv = text(ctx, "", 14f, cfg.textColor).apply { setPaddingRelative(dp(2), 0, 0, dp(8)) }
         root.addView(statusTv)
 
         root.addView(divider(ctx, cfg, dp(1)))
@@ -207,7 +209,7 @@ class ExportImportBottomSheet : BottomSheetDialogFragment() {
         val buttons = LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, dp(14), 0, 0)
+            setPaddingRelative(0, dp(14), 0, 0)
         }
         buttons.addView(outlineButton(ctx, getString(R.string.lbl_cancel), cfg).apply {
             setOnClickListener { dismiss() }
@@ -219,7 +221,7 @@ class ExportImportBottomSheet : BottomSheetDialogFragment() {
             ).also { it.marginEnd = dp(8) }
             setOnClickListener { onImportClicked() }
         })
-        buttons.addView(outlineButton(ctx, getString(R.string.kojiki_eim_export), cfg).apply {
+        buttons.addView(outlineButton(ctx, getString(R.string.kojiki_eim_export), cfg, main = true).apply {
             setOnClickListener { onExportClicked() }
         })
         root.addView(buttons)
@@ -400,16 +402,17 @@ class ExportImportBottomSheet : BottomSheetDialogFragment() {
         fun dp(v: Int) = (v * d).toInt()
         val box = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(22), dp(20), dp(22), dp(16))
             background = GradientDrawable().apply {
                 cornerRadius = 16 * d
                 setColor(cfg.backgroundColor)
                 setStroke((2f * d).toInt(), cfg.accentColor)
             }
+            // padding after the background, as start/end: a background set later drops it on Android 16
+            setPaddingRelative(dp(22), dp(20), dp(22), dp(16))
         }
         box.addView(text(ctx, getString(R.string.kojiki_eim_bl_warn_title), 19f, cfg.accentColor, bold = true))
         box.addView(text(ctx, getString(R.string.kojiki_eim_bl_warn_body), 14f, cfg.accentColor).apply {
-            setPadding(0, dp(10), 0, 0)
+            setPaddingRelative(0, dp(10), 0, 0)
         })
         val dialog = KojikiAlertDialogBuilder(ctx, R.style.App_Dialog_NoDim)
             .setView(NestedScrollView(ctx).apply { addView(box) })
@@ -418,17 +421,17 @@ class ExportImportBottomSheet : BottomSheetDialogFragment() {
         val btns = LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.END
-            setPadding(0, dp(16), 0, 0)
+            setPaddingRelative(0, dp(16), 0, 0)
         }
         btns.addView(outlineButton(ctx, getString(R.string.kojiki_eim_bl_warn_download_first), cfg).apply {
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
             ).also { it.marginEnd = dp(10) }
-            setPadding(dp(18), dp(8), dp(18), dp(8))
+            setPaddingRelative(dp(18), dp(8), dp(18), dp(8))
             setOnClickListener { dialog.dismiss() } // cancel: user goes to download the blocklist first
         })
         btns.addView(outlineButton(ctx, getString(R.string.kojiki_eim_bl_warn_restore_anyway), cfg).apply {
-            setPadding(dp(18), dp(8), dp(18), dp(8))
+            setPaddingRelative(dp(18), dp(8), dp(18), dp(8))
             setOnClickListener { dialog.dismiss(); onProceed() }
         })
         box.addView(btns)
@@ -445,16 +448,17 @@ class ExportImportBottomSheet : BottomSheetDialogFragment() {
         // don't render the way we need, so we own the whole surface and make the window transparent.
         val box = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(22), dp(20), dp(22), dp(16))
             background = GradientDrawable().apply {
                 cornerRadius = 16 * d
                 setColor(cfg.backgroundColor)
                 setStroke((2f * d).toInt(), cfg.accentColor)
             }
+            // padding after the background, as start/end: a background set later drops it on Android 16
+            setPaddingRelative(dp(22), dp(20), dp(22), dp(16))
         }
         box.addView(text(ctx, getString(R.string.kojiki_eim_import_done_title), 19f, cfg.accentColor, bold = true))
         box.addView(text(ctx, getString(R.string.kojiki_eim_import_done_body, summary), 14f, cfg.accentColor).apply {
-            setPadding(0, dp(10), 0, 0)
+            setPaddingRelative(0, dp(10), 0, 0)
         })
         val dialog = KojikiAlertDialogBuilder(ctx, R.style.App_Dialog_NoDim)
             .setView(NestedScrollView(ctx).apply { addView(box) })
@@ -463,17 +467,17 @@ class ExportImportBottomSheet : BottomSheetDialogFragment() {
         val btns = LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.END
-            setPadding(0, dp(16), 0, 0)
+            setPaddingRelative(0, dp(16), 0, 0)
         }
         btns.addView(outlineButton(ctx, getString(R.string.kojiki_eim_restart_later), cfg).apply {
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
             ).also { it.marginEnd = dp(10) }
-            setPadding(dp(18), dp(8), dp(18), dp(8))
+            setPaddingRelative(dp(18), dp(8), dp(18), dp(8))
             setOnClickListener { dialog.dismiss(); dismiss() }
         })
-        btns.addView(outlineButton(ctx, getString(R.string.kojiki_eim_restart_now), cfg).apply {
-            setPadding(dp(18), dp(8), dp(18), dp(8))
+        btns.addView(outlineButton(ctx, getString(R.string.kojiki_eim_restart_now), cfg, main = true).apply {
+            setPaddingRelative(dp(18), dp(8), dp(18), dp(8))
             setOnClickListener { restartApp(requireContext().applicationContext) }
         })
         box.addView(btns)
@@ -507,7 +511,7 @@ class ExportImportBottomSheet : BottomSheetDialogFragment() {
             if (bold) typeface = Typeface.DEFAULT_BOLD
             buttonTintList = ColorStateList.valueOf(cfg.accentColor)
             val dd = resources.displayMetrics.density
-            setPadding((8 * dd).toInt(), (7 * dd).toInt(), 0, (7 * dd).toInt())
+            setPaddingRelative((8 * dd).toInt(), (7 * dd).toInt(), 0, (7 * dd).toInt())
         }
 
     private fun divider(ctx: Context, cfg: CustomUiConfig, h: Int): View =
@@ -517,26 +521,16 @@ class ExportImportBottomSheet : BottomSheetDialogFragment() {
             alpha = 0.4f
         }
 
-    // A round-pill outline button (ArcaneChat-style dialog action): fully rounded ends,
-    // wrap-content width with side padding.
-    private fun outlineButton(ctx: Context, label: String, cfg: CustomUiConfig): Button {
-        val dd = resources.displayMetrics.density
-        val bg = GradientDrawable().apply {
-            cornerRadius = 100 * dd // > half the height → a pill
-            setColor(cfg.backgroundColor)
-            setStroke((1.5f * dd).toInt(), cfg.accentColor)
-        }
-        return Button(ctx).apply {
+    // A dialog action as the black-yellow pill (KojikiDialog.stylePill): 1.25 dp, or 3 dp and bold
+    // for the main one; as wide as its label plus its padding.
+    @Suppress("UNUSED_PARAMETER")
+    private fun outlineButton(ctx: Context, label: String, cfg: CustomUiConfig, main: Boolean = false): Button =
+        Button(ctx).apply {
             text = label
-            isAllCaps = false
-            setTextColor(cfg.accentColor)
-            background = bg
-            stateListAnimator = null
-            minWidth = 0
-            minimumWidth = 0
-            setPadding((20 * dd).toInt(), (10 * dd).toInt(), (20 * dd).toInt(), (10 * dd).toInt())
+            minHeight = 0
+            minimumHeight = 0
+            com.celzero.bravedns.customui.KojikiDialog.stylePill(this, main)
         }
-    }
 
     private fun toast(msg: String, long: Boolean = false) {
         val ctx = context ?: return

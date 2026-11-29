@@ -57,6 +57,7 @@ import com.celzero.bravedns.customui.KojikiDiag
 import com.celzero.bravedns.customui.KojikiThreadDump
 import com.celzero.bravedns.customui.KojikiArea
 import com.celzero.bravedns.customui.KojikiDialog
+import com.celzero.bravedns.customui.KojikiLanguage
 import com.celzero.bravedns.customui.KojikiPageState
 import com.celzero.bravedns.customui.KojikiPills
 import com.celzero.bravedns.customui.KojikiRoles
@@ -185,22 +186,27 @@ class KojikiUiActivity : AppCompatActivity(R.layout.activity_kojiki_ui) {
 
         val built = sections()
         val byKey = built.associateBy { it.key }
+        // "App language" is first also in an order stored before it existed (black-yellow, 2026-11-24)
+        KojikiPageState.putFirstOnce(this, "language")
         val order = KojikiPageState.order(this, built.map { it.key })
         val chip = KojikiRoles.color(this, "section_chip")
         val index = KojikiSectionIndex.build(
             this,
-            order.mapNotNull { k -> byKey[k]?.let { KojikiSectionIndex.Item(k, it.label) } },
+            order.mapNotNull { k ->
+                byKey[k]?.let { KojikiSectionIndex.Item(k, it.label, it.icon, KojikiRoles.color(this, it.role)) }
+            },
             chip, chip,
             onJump = { jumpTo(it) },
             onReordered = { KojikiPageState.setOrder(this, it); buildRows() }
         )
-        index.setPadding(dp(18), dp(6), dp(16), dp(8))
+        index.setPaddingRelative(dp(18), dp(6), dp(16), dp(8))
         holder.addView(index)
         for (key in order) byKey[key]?.let { addSection(it) }
     }
 
     private fun sections(): List<Section> = listOf(
-        Section("export", getString(R.string.settings_import_export_heading), R.drawable.ic_backup_restore, "icon_share") {
+        Section("language", getString(R.string.kojiki_lang_section), R.drawable.ic_website, "section_words") { addLanguageRows() },
+        Section("export", getString(R.string.settings_import_export_heading), R.drawable.ic_backup_restore, "section_reach") {
             addActionRow(
                 R.string.settings_import_export_heading,
                 getString(R.string.settings_import_export_desc),
@@ -212,7 +218,7 @@ class KojikiUiActivity : AppCompatActivity(R.layout.activity_kojiki_ui) {
 
             // --- Colours ---
         },
-        Section("colors", getString(R.string.kojiki_ui_section_colors), R.drawable.ic_appearance, "icon_view") {
+        Section("colors", getString(R.string.kojiki_ui_section_colors), R.drawable.ic_appearance, "section_base") {
             addColorRow(R.string.kojiki_ui_color_background, cfg.backgroundColor) { cfg.backgroundColor = it; recreate() }
             addColorRow(R.string.kojiki_ui_color_surface, cfg.surfaceColor) { cfg.surfaceColor = it; recreate() }
             addColorRow(R.string.kojiki_ui_color_accent, cfg.accentColor) { cfg.accentColor = it; recreate() }
@@ -221,7 +227,7 @@ class KojikiUiActivity : AppCompatActivity(R.layout.activity_kojiki_ui) {
 
             // --- Global font (family / weight / italic / size; applies to all text not overridden below) ---
         },
-        Section("font", getString(R.string.kojiki_ui_section_font), R.drawable.ic_translate, "icon_view") {
+        Section("font", getString(R.string.kojiki_ui_section_font), R.drawable.ic_translate, "section_words") {
             addFontControls(1,
                 { cfg.fontFamily }, { cfg.fontFamily = it },
                 { cfg.fontWeight }, { cfg.fontWeight = it },
@@ -232,7 +238,7 @@ class KojikiUiActivity : AppCompatActivity(R.layout.activity_kojiki_ui) {
 
             // --- Firewall list: per-item colour + full font (family / weight / italic) + size ---
         },
-        Section("fw", getString(R.string.kojiki_ui_section_fw), R.drawable.ic_firewall_shield, "icon_view") {
+        Section("fw", getString(R.string.kojiki_ui_section_fw), R.drawable.ic_firewall_shield, "section_frame") {
             addFontGroup(R.string.kojiki_ui_fw_name_user, CustomUiConfig.P_FW_NAME_USER)
             addFontGroup(R.string.kojiki_ui_fw_name_system, CustomUiConfig.P_FW_NAME_SYSTEM)
             // The package id that trails the app name. Unset, it tracks the app name (dimmed, a touch
@@ -250,14 +256,14 @@ class KojikiUiActivity : AppCompatActivity(R.layout.activity_kojiki_ui) {
 
             // --- Icons (firewall app list) — with a live preview ---
         },
-        Section("icon", getString(R.string.kojiki_ui_section_icon), R.drawable.ic_android_icon, "icon_contact") {
+        Section("icon", getString(R.string.kojiki_ui_section_icon), R.drawable.ic_android_icon, "section_base") {
             addIconSection(R.string.kojiki_ui_section_icon,
                 { cfg.iconSize }, { cfg.iconSize = it },
                 { cfg.iconRoundness }, { cfg.iconRoundness = it })
 
             // --- Snooping panel: icon (preview) + severity pill + status text (live preview) ---
         },
-        Section("snoop", getString(R.string.kojiki_ui_section_snoop_icon), R.drawable.ic_visibility, "icon_view") {
+        Section("snoop", getString(R.string.kojiki_ui_section_snoop_icon), R.drawable.ic_visibility, "section_frame") {
             addIconSection(R.string.kojiki_ui_section_snoop_icon,
                 { cfg.snoopIconSize }, { cfg.snoopIconSize = it },
                 { cfg.snoopIconRoundness }, { cfg.snoopIconRoundness = it })
@@ -265,7 +271,7 @@ class KojikiUiActivity : AppCompatActivity(R.layout.activity_kojiki_ui) {
 
             // --- Snooping tags: default chip style + manage created tags ---
         },
-        Section("snoop_tags", getString(R.string.kojiki_ui_section_snoop_tags), R.drawable.ic_event_note, "icon_view") {
+        Section("snoop_tags", getString(R.string.kojiki_ui_section_snoop_tags), R.drawable.ic_event_note, "section_words") {
             addColorRow(R.string.kojiki_ui_snoop_tag_text, cfg.snoopTagTextColor) { cfg.snoopTagTextColor = it; recreate() }
             addColorRow(R.string.kojiki_ui_snoop_tag_border, cfg.snoopTagBorderColor) { cfg.snoopTagBorderColor = it; recreate() }
             addSliderRow(R.string.kojiki_ui_snoop_tag_border_width, cfg.snoopTagBorderWidth, CustomUiConfig.MAX_BORDER_DP, ::dpLabel) {
@@ -285,7 +291,7 @@ class KojikiUiActivity : AppCompatActivity(R.layout.activity_kojiki_ui) {
 
             // --- Network (connection) log: app icon (preview) + row spacing + text size ---
         },
-        Section("conn_log", getString(R.string.kojiki_ui_section_conn_log_icon), R.drawable.ic_logs, "icon_message") {
+        Section("conn_log", getString(R.string.kojiki_ui_section_conn_log_icon), R.drawable.ic_logs, "section_frame") {
             addIconSection(R.string.kojiki_ui_section_conn_log_icon,
                 { cfg.connLogIconSize }, { cfg.connLogIconSize = it },
                 { cfg.connLogIconRoundness }, { cfg.connLogIconRoundness = it })
@@ -304,7 +310,7 @@ class KojikiUiActivity : AppCompatActivity(R.layout.activity_kojiki_ui) {
 
             // --- DNS log: app icon (preview) + row spacing + text size ---
         },
-        Section("dns_log", getString(R.string.kojiki_ui_section_dns_log_icon), R.drawable.ic_dns_cache, "icon_message") {
+        Section("dns_log", getString(R.string.kojiki_ui_section_dns_log_icon), R.drawable.ic_dns_cache, "section_base") {
             addIconSection(R.string.kojiki_ui_section_dns_log_icon,
                 { cfg.dnsLogIconSize }, { cfg.dnsLogIconSize = it },
                 { cfg.dnsLogIconRoundness }, { cfg.dnsLogIconRoundness = it })
@@ -323,7 +329,7 @@ class KojikiUiActivity : AppCompatActivity(R.layout.activity_kojiki_ui) {
 
             // --- Log status indicator (blocked/allowed bar + text tag), shared by both log tabs ---
         },
-        Section("log_status", getString(R.string.kojiki_ui_section_log_status), R.drawable.ic_filter, "icon_message") {
+        Section("log_status", getString(R.string.kojiki_ui_section_log_status), R.drawable.ic_filter, "section_frame") {
             addSliderRow(R.string.kojiki_ui_log_status_width, cfg.logStatusBarWidth, CustomUiConfig.MAX_BORDER_DP, ::dpLabel) {
                 cfg.logStatusBarWidth = it; recreate()
             }
@@ -337,7 +343,7 @@ class KojikiUiActivity : AppCompatActivity(R.layout.activity_kojiki_ui) {
 
             // --- Popup menus (snoop row actions / sort / filter): border + item text ---
         },
-        Section("menu", getString(R.string.kojiki_ui_section_menu), R.drawable.ic_view_list, "icon_view") {
+        Section("menu", getString(R.string.kojiki_ui_section_menu), R.drawable.ic_view_list, "section_reach") {
             addColorRow(R.string.kojiki_ui_menu_border, cfg.menuBorderColor) { cfg.menuBorderColor = it; recreate() }
             addSliderRow(R.string.kojiki_ui_menu_border_width, cfg.menuBorderWidth, CustomUiConfig.MAX_BORDER_DP, ::dpLabel) {
                 cfg.menuBorderWidth = it; recreate()
@@ -347,7 +353,7 @@ class KojikiUiActivity : AppCompatActivity(R.layout.activity_kojiki_ui) {
             // --- Cards (border applied to every card, app-wide) ---
             addRoleRows(KojikiArea.MENUS)
         },
-        Section("cards", getString(R.string.kojiki_ui_section_cards), R.drawable.ic_element, "icon_view") {
+        Section("cards", getString(R.string.kojiki_ui_section_cards), R.drawable.ic_element, "section_frame") {
             addColorRow(R.string.kojiki_ui_card_border, cfg.cardBorderColor) { cfg.cardBorderColor = it; recreate() }
             addSliderRow(R.string.kojiki_ui_card_border_width, cfg.cardBorderWidth, CustomUiConfig.MAX_BORDER_DP, ::dpLabel) {
                 cfg.cardBorderWidth = it; recreate()
@@ -355,30 +361,39 @@ class KojikiUiActivity : AppCompatActivity(R.layout.activity_kojiki_ui) {
 
             // --- List dividers (lines between firewall rows) ---
         },
-        Section("dividers", getString(R.string.kojiki_ui_section_dividers), R.drawable.ic_minus, "icon_view") {
+        Section("role_" + KojikiArea.ACCENT.key, getString(KojikiArea.ACCENT.labelRes), R.drawable.ic_star_filled, "section_base") { addRoleRows(KojikiArea.ACCENT) },
+        Section("dividers", getString(R.string.kojiki_ui_section_dividers), R.drawable.ic_minus, "section_frame") {
             addColorRow(R.string.kojiki_ui_divider_color, cfg.dividerColor) { cfg.dividerColor = it; recreate() }
             addSliderRow(R.string.kojiki_ui_divider_thickness, cfg.dividerThickness, CustomUiConfig.MAX_DIVIDER_DP, ::dpLabel) {
                 cfg.dividerThickness = it; recreate()
             }
             addRoleRows(KojikiArea.LINES)
         },
-        Section("role_" + KojikiArea.ACCENT.key, getString(KojikiArea.ACCENT.labelRes), R.drawable.ic_star_filled, "icon_view") { addRoleRows(KojikiArea.ACCENT) },
-        Section("role_" + KojikiArea.TEXT.key, getString(KojikiArea.TEXT.labelRes), R.drawable.ic_edit_icon, "icon_view") { addRoleRows(KojikiArea.TEXT) },
-        Section("role_" + KojikiArea.SURFACES.key, getString(KojikiArea.SURFACES.labelRes), R.drawable.ic_element, "icon_view") { addRoleRows(KojikiArea.SURFACES) },
-        Section("role_" + KojikiArea.BARS.key, getString(KojikiArea.BARS.labelRes), R.drawable.ic_view_list, "icon_view") { addRoleRows(KojikiArea.BARS) },
-        Section("role_" + KojikiArea.BUTTONS.key, getString(KojikiArea.BUTTONS.labelRes), R.drawable.ic_tick_normal, "icon_view") { addRoleRows(KojikiArea.BUTTONS) },
-        Section("role_" + KojikiArea.DIALOGS.key, getString(KojikiArea.DIALOGS.labelRes), R.drawable.ic_info, "icon_view") { addRoleRows(KojikiArea.DIALOGS) },
-        Section("role_" + KojikiArea.SWITCHES.key, getString(KojikiArea.SWITCHES.labelRes), R.drawable.ic_check_circle, "icon_view") { addRoleRows(KojikiArea.SWITCHES) },
-        Section("role_" + KojikiArea.ICONS.key, getString(KojikiArea.ICONS.labelRes), R.drawable.ic_android_icon, "icon_view") { addRoleRows(KojikiArea.ICONS) },
-        Section("role_" + KojikiArea.CHIPS.key, getString(KojikiArea.CHIPS.labelRes), R.drawable.ic_filter, "icon_view") { addRoleRows(KojikiArea.CHIPS) },
-        Section("role_" + KojikiArea.STATUS.key, getString(KojikiArea.STATUS.labelRes), R.drawable.ic_shield_check, "icon_view") { addRoleRows(KojikiArea.STATUS) },
-        Section("role_" + KojikiArea.FIREWALL.key, getString(KojikiArea.FIREWALL.labelRes), R.drawable.ic_firewall_shield, "icon_view") { addRoleRows(KojikiArea.FIREWALL) },
-        Section("role_" + KojikiArea.HOME.key, getString(KojikiArea.HOME.labelRes), R.drawable.ic_home_black_24dp, "icon_view") { addRoleRows(KojikiArea.HOME) },
-        Section("role_" + KojikiArea.SERVERS.key, getString(KojikiArea.SERVERS.labelRes), R.drawable.ic_network, "icon_view") { addRoleRows(KojikiArea.SERVERS) },
-        Section("role_" + KojikiArea.TOUR.key, getString(KojikiArea.TOUR.labelRes), R.drawable.ic_whats_new, "icon_view") { addRoleRows(KojikiArea.TOUR) },
-        Section("diag", getString(R.string.kojiki_diag_section), R.drawable.ic_stack_trace, "icon_message") { addDiagnosticsSection() },
-        Section("maintenance", getString(R.string.kojiki_ui_section_maintenance), R.drawable.ic_refresh, "icon_delete") { addMaintenanceRows() },
+        Section("role_" + KojikiArea.TEXT.key, getString(KojikiArea.TEXT.labelRes), R.drawable.ic_edit_icon, "section_words") { addRoleRows(KojikiArea.TEXT) },
+        Section("role_" + KojikiArea.SURFACES.key, getString(KojikiArea.SURFACES.labelRes), R.drawable.ic_element, "section_frame") { addRoleRows(KojikiArea.SURFACES) },
+        Section("role_" + KojikiArea.BUTTONS.key, getString(KojikiArea.BUTTONS.labelRes), R.drawable.ic_tick_normal, "section_controls") { addRoleRows(KojikiArea.BUTTONS) },
+        Section("role_" + KojikiArea.BARS.key, getString(KojikiArea.BARS.labelRes), R.drawable.ic_view_list, "section_frame") { addRoleRows(KojikiArea.BARS) },
+        Section("role_" + KojikiArea.SWITCHES.key, getString(KojikiArea.SWITCHES.labelRes), R.drawable.ic_check_circle, "section_controls") { addRoleRows(KojikiArea.SWITCHES) },
+        Section("role_" + KojikiArea.DIALOGS.key, getString(KojikiArea.DIALOGS.labelRes), R.drawable.ic_info, "section_reach") { addRoleRows(KojikiArea.DIALOGS) },
+        Section("role_" + KojikiArea.ICONS.key, getString(KojikiArea.ICONS.labelRes), R.drawable.ic_android_icon, "section_base") { addRoleRows(KojikiArea.ICONS) },
+        Section("role_" + KojikiArea.CHIPS.key, getString(KojikiArea.CHIPS.labelRes), R.drawable.ic_filter, "section_controls") { addRoleRows(KojikiArea.CHIPS) },
+        Section("role_" + KojikiArea.STATUS.key, getString(KojikiArea.STATUS.labelRes), R.drawable.ic_shield_check, "section_base") { addRoleRows(KojikiArea.STATUS) },
+        Section("role_" + KojikiArea.FIREWALL.key, getString(KojikiArea.FIREWALL.labelRes), R.drawable.ic_firewall_shield, "section_controls") { addRoleRows(KojikiArea.FIREWALL) },
+        Section("role_" + KojikiArea.HOME.key, getString(KojikiArea.HOME.labelRes), R.drawable.ic_home_black_24dp, "section_base") { addRoleRows(KojikiArea.HOME) },
+        Section("role_" + KojikiArea.SERVERS.key, getString(KojikiArea.SERVERS.labelRes), R.drawable.ic_network, "section_frame") { addRoleRows(KojikiArea.SERVERS) },
+        Section("diag", getString(R.string.kojiki_diag_section), R.drawable.ic_stack_trace, "section_warning") { addDiagnosticsSection() },
+        Section("role_" + KojikiArea.TOUR.key, getString(KojikiArea.TOUR.labelRes), R.drawable.ic_whats_new, "section_reach") { addRoleRows(KojikiArea.TOUR) },
+        Section("maintenance", getString(R.string.kojiki_ui_section_maintenance), R.drawable.ic_refresh, "section_warning") { addMaintenanceRows() },
     )
+
+    /** App language (black-yellow, 2026-11-24): one pill, "Language: ‹current›", opening the picker. */
+    private fun addLanguageRows() {
+        addActionRow(
+            R.string.kojiki_lang_row, getString(R.string.kojiki_lang_row_desc),
+            indentLevel = 1, main = true, opens = true, icon = R.drawable.ic_website, role = "section_words",
+            label = getString(R.string.kojiki_lang_row, KojikiLanguage.currentLabel(this))
+        ) { KojikiLanguage.showPicker(this) }
+    }
 
     /** The folding block of one section: the divider, the heading with its chevron, the body. */
     private fun addSection(sec: Section) {
@@ -408,8 +423,9 @@ class KojikiUiActivity : AppCompatActivity(R.layout.activity_kojiki_ui) {
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(36), dp(8), dp(16), dp(4))
             background = selectableBackground()
+            // padding after the background, as start/end: a background set later drops it on Android 16
+            setPaddingRelative(dp(36), dp(8), dp(16), dp(4))
             isClickable = true
             addView(LinearLayout(this@KojikiUiActivity).apply {
                 orientation = LinearLayout.VERTICAL
@@ -504,7 +520,7 @@ class KojikiUiActivity : AppCompatActivity(R.layout.activity_kojiki_ui) {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
                 background = selectableBackground()
-                setPadding(0, dp(2), dp(16), dp(2))
+                setPaddingRelative(0, dp(2), dp(16), dp(2))
                 isClickable = true
                 setOnClickListener {
                     ColorPickerDialog.show(this@KojikiUiActivity, color) {
@@ -523,7 +539,7 @@ class KojikiUiActivity : AppCompatActivity(R.layout.activity_kojiki_ui) {
                     text = "↺"
                     setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
                     setTextColor(cfg.accentColor)
-                    setPadding(dp(12), 0, dp(12), 0)
+                    setPaddingRelative(dp(12), 0, dp(12), 0)
                     isClickable = true
                     setOnClickListener { KojikiRoles.reset(this@KojikiUiActivity, role.key); recreate() }
                 })
@@ -836,7 +852,7 @@ class KojikiUiActivity : AppCompatActivity(R.layout.activity_kojiki_ui) {
         val previewBox = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            setPadding(0, dp(8), dp(16), dp(8))
+            setPaddingRelative(0, dp(8), dp(16), dp(8))
             addView(preview)
         }
         indent(previewBox, 1)
@@ -871,7 +887,7 @@ class KojikiUiActivity : AppCompatActivity(R.layout.activity_kojiki_ui) {
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, dp(8), dp(16), dp(8))
+            setPaddingRelative(0, dp(8), dp(16), dp(8))
             addView(preview)
         }
         indent(box, 1)
@@ -901,14 +917,14 @@ class KojikiUiActivity : AppCompatActivity(R.layout.activity_kojiki_ui) {
             text = getString(R.string.snoop_sev_high)
             setTextColor(0xFFFFFFFF.toInt())
             gravity = Gravity.CENTER
-            setPadding(dp(6), dp(2), dp(6), dp(2))
+            setPaddingRelative(dp(6), dp(2), dp(6), dp(2))
         }
         val previewState = AppCompatTextView(this).apply {
             tag = CustomUi.NO_RESTYLE_TAG
             text = getString(R.string.snoop_state_blocked)
             setTextColor(0xFF2B8E18.toInt())
             gravity = Gravity.CENTER
-            setPadding(0, dp(4), 0, 0)
+            setPaddingRelative(0, dp(4), 0, 0)
         }
         fun applyPreview() {
             // Match the real list pill exactly: keep the bg drawable's own padding, let text size
@@ -924,7 +940,7 @@ class KojikiUiActivity : AppCompatActivity(R.layout.activity_kojiki_ui) {
                 CustomUi.snoopPillBackground(
                     this@KojikiUiActivity, 0xFFFF1744.toInt(), livePillRadius, livePillBorderWidth, cfg.snoopPillBorderColor
                 )
-            previewBadge.setPadding(dp(6), dp(2), dp(6), dp(2))
+            previewBadge.setPaddingRelative(dp(6), dp(2), dp(6), dp(2))
             previewBadge.minimumWidth = dp(livePillWidth)
             val family = cfg.styleFamily(CustomUiConfig.P_SNOOP_STATE).ifEmpty { cfg.fontFamily }
             val weight = if (liveStateWeight > 0) liveStateWeight else cfg.fontWeight
@@ -938,7 +954,7 @@ class KojikiUiActivity : AppCompatActivity(R.layout.activity_kojiki_ui) {
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(0, dp(8), dp(16), dp(8))
+            setPaddingRelative(0, dp(8), dp(16), dp(8))
         }
         // WRAP_CONTENT (centred) so the pill renders at its true width, not stretched full-width
         // (a vertical LinearLayout defaults children to MATCH_PARENT).
@@ -1086,6 +1102,7 @@ class KojikiUiActivity : AppCompatActivity(R.layout.activity_kojiki_ui) {
         @StringRes labelRes: Int, desc: String?, indentLevel: Int = 1,
         main: Boolean = false, opens: Boolean = false,
         icon: Int = R.drawable.ic_right_arrow_small, role: String = "icon_view",
+        label: String? = null,
         onClick: () -> Unit
     ) {
         // a row that deletes or resets lends its red to frame and label — still unfilled
@@ -1094,13 +1111,14 @@ class KojikiUiActivity : AppCompatActivity(R.layout.activity_kojiki_ui) {
         val pill = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(18), dp(9), dp(16), dp(9))
             background = KojikiPills.pill(this@KojikiUiActivity, main, danger)
+            // padding after the background, as start/end: a background set later drops it on Android 16
+            setPaddingRelative(dp(18), dp(9), dp(16), dp(9))
             isClickable = true
             setOnClickListener { onClick() }
             addView(AppCompatTextView(this@KojikiUiActivity).apply {
                 setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyLarge)
-                text = getString(labelRes)
+                text = label ?: getString(labelRes)
                 setTextColor(accent)
                 if (main) setTypeface(typeface, Typeface.BOLD)
             })
@@ -1120,7 +1138,7 @@ class KojikiUiActivity : AppCompatActivity(R.layout.activity_kojiki_ui) {
         val block = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             addView(pill, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-            if (!desc.isNullOrEmpty()) addView(noteText(desc).apply { setPadding(dp(18), dp(3), 0, 0) })
+            if (!desc.isNullOrEmpty()) addView(noteText(desc).apply { setPaddingRelative(dp(18), dp(3), 0, 0) })
         }
         addItem(block, indentLevel, ruled = !desc.isNullOrEmpty(), padV = 3, icon = icon, role = role)
     }
@@ -1133,7 +1151,7 @@ class KojikiUiActivity : AppCompatActivity(R.layout.activity_kojiki_ui) {
     ) {
         val wrap = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            setPadding(0, dp(padV), dp(16), dp(padV))
+            setPaddingRelative(0, dp(padV), dp(16), dp(padV))
             if (ruled) {
                 addView(View(this@KojikiUiActivity).apply { setBackgroundColor(cfg.noteColor) },
                     LinearLayout.LayoutParams(dp(2), ViewGroup.LayoutParams.MATCH_PARENT).also { it.marginEnd = dp(10) })
@@ -1167,7 +1185,7 @@ class KojikiUiActivity : AppCompatActivity(R.layout.activity_kojiki_ui) {
         text = sb
         setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
         setTextColor(cfg.noteColor)
-        setPadding(0, dp(1), 0, 0)
+        setPaddingRelative(0, dp(1), 0, 0)
     }
 
     // Explanations are never grey: dim gold, 13 sp (a warning keeps its own colour).
@@ -1175,14 +1193,14 @@ class KojikiUiActivity : AppCompatActivity(R.layout.activity_kojiki_ui) {
         this.text = text
         setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
         setTextColor(color ?: cfg.noteColor)
-        setPadding(0, dp(1), dp(8), 0)
+        setPaddingRelative(0, dp(1), dp(8), 0)
     }
 
     // A loose note that belongs to no single item (a section intro, the Stored line): dim gold,
     // no rule.
     private fun addNote(text: String, indentLevel: Int): AppCompatTextView {
         val note = noteText(text)
-        note.setPadding(0, dp(4), dp(16), dp(2))
+        note.setPaddingRelative(0, dp(4), dp(16), dp(2))
         indent(note, indentLevel)
         target.addView(note)
         return note
@@ -1211,7 +1229,7 @@ class KojikiUiActivity : AppCompatActivity(R.layout.activity_kojiki_ui) {
         }
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(0, dp(10), 0, dp(2))
+            setPaddingRelative(0, dp(10), 0, dp(2))
             addView(label)
             addView(underline)
         }
@@ -1236,7 +1254,7 @@ class KojikiUiActivity : AppCompatActivity(R.layout.activity_kojiki_ui) {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             background = selectableBackground()
-            setPadding(0, dp(2), dp(16), dp(2))
+            setPaddingRelative(0, dp(2), dp(16), dp(2))
             isClickable = true
             setOnClickListener { ColorPickerDialog.show(this@KojikiUiActivity, color, onPick) }
         }
@@ -1263,7 +1281,7 @@ class KojikiUiActivity : AppCompatActivity(R.layout.activity_kojiki_ui) {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             background = selectableBackground()
-            setPadding(0, dp(2), dp(16), dp(2))
+            setPaddingRelative(0, dp(2), dp(16), dp(2))
             isClickable = true
             setOnClickListener { SnoopTagUi.showEdit(this@KojikiUiActivity, tag) { recreate() } }
         }
@@ -1299,7 +1317,7 @@ class KojikiUiActivity : AppCompatActivity(R.layout.activity_kojiki_ui) {
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = selectableBackground()
-            setPadding(0, dp(2), dp(16), dp(2))
+            setPaddingRelative(0, dp(2), dp(16), dp(2))
             isClickable = true
             setOnClickListener { onClick() }
         }
@@ -1313,7 +1331,7 @@ class KojikiUiActivity : AppCompatActivity(R.layout.activity_kojiki_ui) {
                 setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyMedium)
                 text = value
                 setTextColor(cfg.noteColor) // dim gold, never grey
-                setPadding(0, dp(1), 0, 0)
+                setPaddingRelative(0, dp(1), 0, 0)
             })
         }
         indent(box, indentLevel)
@@ -1331,7 +1349,7 @@ class KojikiUiActivity : AppCompatActivity(R.layout.activity_kojiki_ui) {
         val offset = if (defaultable) 1 else 0
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(0, dp(2), dp(16), dp(2))
+            setPaddingRelative(0, dp(2), dp(16), dp(2))
         }
         val header = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         val label = AppCompatTextView(this).apply {
@@ -1384,7 +1402,7 @@ class KojikiUiActivity : AppCompatActivity(R.layout.activity_kojiki_ui) {
             setTextColor(cfg.textColor)
             typeface = CustomUi.typefaceFor(this@KojikiUiActivity, cfg.fontFamily, cfg.fontWeight, cfg.fontItalic)
             if (cfg.fontSize > 0) setTextSize(TypedValue.COMPLEX_UNIT_SP, cfg.fontSize.toFloat())
-            setPadding(0, dp(4), dp(16), dp(8))
+            setPaddingRelative(0, dp(4), dp(16), dp(8))
         }
         indent(sample, 1)
         rowIcon(sample, R.drawable.ic_visibility)

@@ -98,7 +98,7 @@ object SnoopTagUi {
         val box =
             LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
-                setPadding(dp(20), dp(8), dp(20), 0)
+                setPaddingRelative(dp(20), dp(8), dp(20), 0)
                 addView(input)
                 addView(btnRow)
             }
@@ -130,7 +130,7 @@ object SnoopTagUi {
         val p = (20 * context.resources.displayMetrics.density).toInt()
         return LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(p, p / 2, p, 0)
+            setPaddingRelative(p, p / 2, p, 0)
             addView(
                 v,
                 LinearLayout.LayoutParams(
