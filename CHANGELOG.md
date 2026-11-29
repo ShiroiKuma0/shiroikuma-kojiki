@@ -2,6 +2,20 @@
 
 Everything built on top of stock [RethinkDNS](https://github.com/celzero/rethink-app). Current base: the **`v0.5.8`** upstream tag with its pinned firestack engine (`d3d530ea3e`) plus the fork’s DoH idle-pool, ALG stale-mapping, orphaned-ALG, IPv4-fallback, DoT-refusal and DNS64-question patches, and a Go runtime that counts the time the phone slept.
 
+## 0.5.8+054
+
+**白い熊 応用管理 joins the base rules of a new phone.**
+
+Built on upstream `v0.5.8`. Covers builds +053 and +054. No engine change.
+
+### Base rules for a new phone
+- 白い熊 応用管理 (`shiroikuma.oyokanri`) is in the list, with Bypass Universal. Before it installs an APK it looks the file up at VirusTotal, and “Block any app not in use” refused that lookup even while the app was on screen — the scan ended in “Unable to resolve host”.
+- Where the app is not installed yet, the rule is saved by package name and lands when it is installed, like the other entries of that kind.
+- The entry has its reason line in English and in Japanese.
+
+### Builds
+- +053 carried the same entry with Exclude instead of Bypass Universal; it was not released.
+
 ## 0.5.8+052
 
 **An app can use a WireGuard profile for chosen destinations only; a new phone gets its base rules in one tap; the UI page opens with App language.**
