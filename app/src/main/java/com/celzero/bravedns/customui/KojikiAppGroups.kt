@@ -335,7 +335,7 @@ object KojikiAppGroups {
             includeFontPadding = false
             gravity = Gravity.CENTER
             typeface = Typeface.DEFAULT_BOLD
-            setPadding(dp(8), dp(2), dp(8), dp(2))
+            setPaddingRelative(dp(8), dp(2), dp(8), dp(2))
             minWidth = dp(26)
             setTextColor(ink)
             background =

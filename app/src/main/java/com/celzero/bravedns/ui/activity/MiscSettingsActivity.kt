@@ -698,7 +698,8 @@ class MiscSettingsActivity : BaseActivity(R.layout.activity_misc_settings),
             invokeNotificationPermission()
         }
 
-        b.settingsLocaleRl.setOnClickListener { invokeChangeLocaleDialog() }
+        // Fork (白い熊 考直): the one language picker, which also keeps the choice in the fork's store
+        b.settingsLocaleRl.setOnClickListener { com.celzero.bravedns.customui.KojikiLanguage.showPicker(this) }
 
         b.settingsBiometricRl.setOnClickListener {
             showBiometricDialog()
@@ -999,6 +1000,7 @@ class MiscSettingsActivity : BaseActivity(R.layout.activity_misc_settings),
         alertBuilder.create().show()
     }
 
+    @Suppress("unused") // fork: the row opens KojikiLanguage.showPicker; kept for the next rebase
     private fun invokeChangeLocaleDialog() {
         val alertBuilder = KojikiAlertDialogBuilder(this, R.style.App_Dialog_NoDim)
         alertBuilder.setTitle(getString(R.string.settings_locale_dialog_title))

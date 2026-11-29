@@ -108,12 +108,13 @@ object KojikiDialog {
 
         val box = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(16), dp(20), dp(12))
             background = GradientDrawable().apply {
                 cornerRadius = 18 * d
                 setColor(bg)
                 setStroke(dp(2), accent)
             }
+            // padding after the background, as start/end: a background set later drops it on Android 16
+            setPaddingRelative(dp(20), dp(16), dp(20), dp(12))
         }
 
         if (!title.isNullOrEmpty()) {
@@ -125,7 +126,7 @@ object KojikiDialog {
                         if (CustomUi.customThemeActive) KojikiRoles.color(context, "dialog_title")
                         else accent)
                     typeface = Typeface.DEFAULT_BOLD
-                    setPadding(0, 0, 0, dp(10))
+                    setPaddingRelative(0, 0, 0, dp(10))
                 })
         }
 
@@ -155,7 +156,7 @@ object KojikiDialog {
             val row = LinearLayout(context).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                setPadding(0, dp(10), 0, 0)
+                setPaddingRelative(0, dp(10), 0, 0)
             }
             val main = actions.firstOrNull { it.main } ?: actions.lastOrNull { !it.leading }
             fun add(a: Action) {
@@ -176,7 +177,7 @@ object KojikiDialog {
         // The window itself stays transparent and full-width; the side padding here is the dialog's
         // margin, so the bordered box never touches (or gets clipped by) the screen edge.
         val wrapper = FrameLayout(context).apply {
-            setPadding(dp(16), 0, dp(16), 0)
+            setPaddingRelative(dp(16), 0, dp(16), 0)
             addView(
                 box,
                 FrameLayout.LayoutParams(
@@ -243,7 +244,7 @@ object KojikiDialog {
             }
             b.background = RippleDrawable(ColorStateList.valueOf(withAlpha(accent, 0.3f)), shape, null)
         }
-        b.setPadding((22 * d).toInt(), (8 * d).toInt(), (22 * d).toInt(), (8 * d).toInt())
+        b.setPaddingRelative((22 * d).toInt(), (8 * d).toInt(), (22 * d).toInt(), (8 * d).toInt())
     }
 
     // ---- content helpers -------------------------------------------------------------------------
@@ -283,7 +284,7 @@ object KojikiDialog {
             this.text = text
             textSize = 12f
             setTextColor(withAlpha(textOf(context), 0.6f))
-            setPadding(0, (6 * d).toInt(), 0, 0)
+            setPaddingRelative(0, (6 * d).toInt(), 0, 0)
         }
     }
 
@@ -296,7 +297,7 @@ object KojikiDialog {
             textSize = 15f
             setTextColor(textOf(context))
             buttonTintList = ColorStateList.valueOf(accentOf(context))
-            setPadding((8 * d).toInt(), (7 * d).toInt(), 0, (7 * d).toInt())
+            setPaddingRelative((8 * d).toInt(), (7 * d).toInt(), 0, (7 * d).toInt())
         }
     }
 
@@ -307,7 +308,7 @@ object KojikiDialog {
             text = label
             textSize = 15f
             setTextColor(textOf(context))
-            setPadding(0, (12 * d).toInt(), 0, (12 * d).toInt())
+            setPaddingRelative(0, (12 * d).toInt(), 0, (12 * d).toInt())
             isClickable = true
             setOnClickListener { onClick() }
         }

@@ -1,40 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <locale-config xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Fork (白い熊 考直): the short list of the App language picker (customui/KojikiLanguage.kt
+         reads this file) — Japanese and English, then only the languages with four fifths or more
+         of upstream's strings, one row per language. The translations themselves stay in the
+         package. Measured on v0.5.8: zh-CN 92 %, ro 92 %, de 91 %, lo 90 %, ko 90 %, id 90 %,
+         cs 83 %, tr 83 %, es 81 %, fr 81 %, hu 81 %. -->
+    <locale android:name="ja" /> <!-- Japanese -->
     <locale android:name="en-US" /> <!-- English (United States) -->
-    <locale android:name="ab" /> <!-- Abkhazian -->
-    <locale android:name="ar" /> <!-- Arabic -->
-    <locale android:name="bn" /> <!-- Bengali -->
     <locale android:name="zh-CN" /> <!-- Chinese (Simplified) -->
-    <locale android:name="zh-TW" /> <!-- Chinese (Traditional) -->
-    <locale android:name="zh-HK" /> <!-- Chinese (Hong Kong) -->
     <locale android:name="cs" /> <!-- Czech -->
-    <locale android:name="nl" /> <!-- Dutch -->
     <locale android:name="fr" /> <!-- French (France) -->
     <locale android:name="de" /> <!-- German -->
-    <locale android:name="iw" /> <!-- Hebrew -->
-    <locale android:name="hi" /> <!-- Hindi -->
     <locale android:name="hu" /> <!-- Hungarian -->
     <locale android:name="id" /> <!-- Indonesian -->
-    <locale android:name="it" /> <!-- Italian -->
-    <locale android:name="ja" /> <!-- Japanese -->
     <locale android:name="ko" /> <!-- Korean -->
     <locale android:name="lo" /> <!-- Lao -->
-    <locale android:name="lt" /> <!-- Lithuanian -->
-    <locale android:name="fa" /> <!-- Persian -->
-    <locale android:name="pl" /> <!-- Polish -->
-    <locale android:name="pt-BR" /> <!-- Portuguese (Brazil) -->
-    <locale android:name="pt-PT" /> <!-- Portuguese (Portugal) -->
     <locale android:name="ro" /> <!-- Romanian -->
-    <locale android:name="ru" /> <!-- Russian -->
-    <locale android:name="sr" /> <!-- Serbian (Cyrillic) -->
     <locale android:name="es" /> <!-- Spanish (Spain) -->
-    <locale android:name="sv" /> <!-- Swedish -->
-    <locale android:name="ta" /> <!-- Tamil -->
-    <locale android:name="th" /> <!-- Thai -->
     <locale android:name="tr" /> <!-- Turkish -->
-    <locale android:name="uk" /> <!-- Ukrainian -->
-    <locale android:name="vi" /> <!-- Vietnamese -->
-
     <!--
     below has the whole list of languages with the locale name, the locale added above are the
     ones that are 100% translated.

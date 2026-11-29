@@ -144,7 +144,7 @@ object KojikiSharedUid {
             this.text = text
             textSize = 14f
             setTextColor(KojikiDialog.textOf(context))
-            setPadding(0, 0, 0, (10 * d).toInt())
+            setPaddingRelative(0, 0, 0, (10 * d).toInt())
         }
     }
 
@@ -154,7 +154,7 @@ object KojikiSharedUid {
             text = name
             textSize = 15f
             setTextColor(KojikiDialog.accentOf(context))
-            setPadding((8 * d).toInt(), (5 * d).toInt(), 0, (5 * d).toInt())
+            setPaddingRelative((8 * d).toInt(), (5 * d).toInt(), 0, (5 * d).toInt())
             layoutParams =
                 LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,

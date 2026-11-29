@@ -56,6 +56,22 @@ object KojikiPageState {
         prefs(context).edit().putString(KEY_ORDER, order.joinToString(",")).apply()
     }
 
+    /**
+     * Put [key] first in a stored order, once: a section the page gained in an update goes to the
+     * top of an order nothing has dragged it in yet. An order dragged afterwards is left alone.
+     */
+    fun putFirstOnce(context: Context, key: String) {
+        val p = prefs(context)
+        val flag = "kojiki_ui_first_once_$key"
+        if (p.getBoolean(flag, false)) return
+        val stored = p.getString(KEY_ORDER, null)
+        val e = p.edit().putBoolean(flag, true)
+        if (!stored.isNullOrEmpty()) {
+            e.putString(KEY_ORDER, (listOf(key) + stored.split(',').filter { it != key }).joinToString(","))
+        }
+        e.apply()
+    }
+
     fun resetOrder(context: Context) {
         prefs(context).edit().remove(KEY_ORDER).apply()
     }
@@ -76,7 +92,8 @@ object KojikiPageState {
  * chips reorder live under the finger, and the new order is handed back on drop.
  */
 object KojikiSectionIndex {
-    class Item(val key: String, val label: String)
+    /** [icon] and [color]: the section's own icon in the section's colour, as on its heading. */
+    class Item(val key: String, val label: String, val icon: Int = 0, val color: Int = 0)
 
     private const val GAP_DP = 6f
     private const val FRAME_DP = 1.25f
@@ -92,9 +109,19 @@ object KojikiSectionIndex {
     ): View {
         val density = context.resources.displayMetrics.density
         val flow = Flow(context, (GAP_DP * density).toInt())
-        flow.setPadding(0, (2 * density).toInt(), 0, (6 * density).toInt())
+        flow.setPaddingRelative(0, (2 * density).toInt(), 0, (6 * density).toInt())
         for (item in items) {
             val chip = chip(context, item.label, frame, text, density)
+            if (item.icon != 0) {
+                // sized by the chip's label: 1.25 × its text size (no floor for chips)
+                val size = (chip.textSize * 1.25f).toInt()
+                androidx.appcompat.content.res.AppCompatResources.getDrawable(context, item.icon)?.mutate()?.let { d ->
+                    d.setTint(item.color)
+                    d.setBounds(0, 0, size, size)
+                    chip.setCompoundDrawablesRelative(d, null, null, null)
+                    chip.compoundDrawablePadding = size / 2
+                }
+            }
             chip.tag = item.key
             chip.setOnClickListener { onJump(it.tag as String) }
             chip.setOnLongClickListener {
@@ -160,14 +187,15 @@ object KojikiSectionIndex {
             textSize = 12f
             setSingleLine()
             gravity = Gravity.CENTER
-            setPadding(
-                (12 * density).toInt(), (5 * density).toInt(),
-                (12 * density).toInt(), (5 * density).toInt())
             background = GradientDrawable().apply {
                 setColor(Color.TRANSPARENT)
                 cornerRadius = 100 * density
                 setStroke((FRAME_DP * density + 0.5f).toInt().coerceAtLeast(1), frame)
             }
+            // padding after the background, as start/end: a background set later drops it on Android 16
+            setPaddingRelative(
+                (12 * density).toInt(), (5 * density).toInt(),
+                (12 * density).toInt(), (5 * density).toInt())
             isClickable = true
             isFocusable = true
         }

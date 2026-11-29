@@ -171,7 +171,7 @@ object KojikiFirewallHelp {
             textSize = if (strong) 17f else 16f
             setTextColor(KojikiDialog.accentOf(context))
             typeface = Typeface.DEFAULT_BOLD
-            setPadding(0, dp(context, 14), 0, dp(context, 4))
+            setPaddingRelative(0, dp(context, 14), 0, dp(context, 4))
         }
 
     private fun para(context: Context, text: CharSequence) =
@@ -188,7 +188,7 @@ object KojikiFirewallHelp {
             textSize = 15f
             setTextColor(KojikiDialog.withAlpha(KojikiDialog.textOf(context), 0.75f))
             setLineSpacing(dp(context, 3).toFloat(), 1f)
-            setPadding(0, dp(context, 6), 0, 0)
+            setPaddingRelative(0, dp(context, 6), 0, 0)
         }
 
     private fun divider(context: Context, alpha: Float, topDp: Int) =
@@ -203,7 +203,7 @@ object KojikiFirewallHelp {
         val t =
             LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
-                setPadding(0, dp(context, 10), 0, 0)
+                setPaddingRelative(0, dp(context, 10), 0, 0)
             }
         t.addView(headerRow(context))
         t.addView(divider(context, 0.4f, 4))
@@ -221,11 +221,11 @@ object KojikiFirewallHelp {
         LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, dp(context, 2), 0, dp(context, 2))
+            setPaddingRelative(0, dp(context, 2), 0, dp(context, 2))
         }
 
     private fun headerRow(context: Context): LinearLayout {
-        val row = rowShell(context).apply { setPadding(0, dp(context, 4), 0, dp(context, 4)) }
+        val row = rowShell(context).apply { setPaddingRelative(0, dp(context, 4), 0, dp(context, 4)) }
         row.addView(labelCell(context, "", accent = true))
         val accent = KojikiDialog.accentOf(context)
         for (h in listOf(R.string.kojiki_fwh_col_bdf, R.string.kojiki_fwh_col_bu, R.string.kojiki_fwh_col_ex).map { context.getString(it) }) {
@@ -242,7 +242,7 @@ object KojikiFirewallHelp {
             letterSpacing = 0.08f
             setTextColor(KojikiDialog.accentOf(context))
             typeface = Typeface.DEFAULT_BOLD
-            setPadding(0, dp(context, 10), 0, dp(context, 3))
+            setPaddingRelative(0, dp(context, 10), 0, dp(context, 3))
         }
 
     private fun dataRow(context: Context, r: Row): LinearLayout {
@@ -269,7 +269,7 @@ object KojikiFirewallHelp {
             textSize = 15f
             setTextColor(
                 if (accent) KojikiDialog.accentOf(context) else KojikiDialog.textOf(context))
-            setPadding(0, 0, dp(context, 6), 0)
+            setPaddingRelative(0, 0, dp(context, 6), 0)
             layoutParams =
                 LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         }

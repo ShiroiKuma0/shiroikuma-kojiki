@@ -411,4 +411,47 @@
     <string name="kojiki_wd_still_text">“%1$s” could not be found to switch back to; choose the resolver by hand.</string>
     <string name="kojiki_wd_back_title">DNS back on %1$s</string>
     <string name="kojiki_wd_back_text">The failover to %1$s was temporary; “%2$s” is in use again. If it wedges again soon, the next failover lasts longer.</string>
+
+    <!-- 0.5.8+050: App language, the base rules of a new phone, per-app destinations of a WireGuard binding -->
+    <string name="kojiki_lang_section">App language</string>
+    <string name="kojiki_lang_row">Language: %1$s</string>
+    <string name="kojiki_lang_row_desc">The language of this app only. 日本語 and English are on top; “System default” follows the phone.</string>
+    <string name="kojiki_base_title">Base rules for a new phone</string>
+    <string name="kojiki_base_intro">With everything blocked, these are the few apps and system parts a phone needs to work normally. Each is let through as shown; an app that is not installed yet gets its rule when it is installed. A stronger rule of your own is kept, and nothing else is changed.</string>
+    <string name="kojiki_base_apply">Apply</string>
+    <string name="kojiki_base_rule_bypass">Bypass Universal</string>
+    <string name="kojiki_base_rule_allow">Allow</string>
+    <string name="kojiki_base_state_set">already set</string>
+    <string name="kojiki_base_state_apply">will be set</string>
+    <string name="kojiki_base_state_park">not installed — set when it is installed</string>
+    <string name="kojiki_base_state_absent">not on this phone</string>
+    <string name="kojiki_base_state_kept">your own rule is kept</string>
+    <string name="kojiki_base_done">%1$d set, %2$d saved until the app is installed.</string>
+    <string name="kojiki_base_why_gms">Push for every app, account sign-in, location. Must work while the screen is locked.</string>
+    <string name="kojiki_base_why_gsf">Registers the phone for push.</string>
+    <string name="kojiki_base_why_networkstack">Checks that a network works, finds sign-in pages (port 80), serves the hotspot.</string>
+    <string name="kojiki_base_why_downloads">Downloads for other apps; it is never “in use” itself.</string>
+    <string name="kojiki_base_why_vending">Installs and updates continue after you leave the store.</string>
+    <string name="kojiki_base_why_rkpd">Fetches the attestation keys that banking apps and company enrolment check.</string>
+    <string name="kojiki_base_why_gps">Satellite assistance data; without it the first fix takes minutes.</string>
+    <string name="kojiki_base_why_captive">The sign-in page of hotel and airport Wi-Fi, which is plain HTTP.</string>
+    <string name="kojiki_base_why_system">Clock, system updates, find-my-phone, Wi-Fi calling — everything on uid 1000. The maker’s diagnostics share this uid; only the DNS blocklists stop those.</string>
+    <string name="kojiki_base_why_intune">Reports the phone’s compliance in the background; blocked, the company cuts access after its grace period.</string>
+    <string name="kojiki_base_why_pingid">The request arrives as a push; you open the app to approve.</string>
+    <string name="kojiki_base_why_browser">The one browser that is allowed; company sign-in pages open in it.</string>
+    <string name="kojiki_wgdest_only">only %1$s</string>
+    <string name="kojiki_wgdest_all">all destinations</string>
+    <string name="kojiki_wgdest_title">Destinations — %1$s</string>
+    <string name="kojiki_wgdest_save">Save</string>
+    <string name="kojiki_wgdest_invalid">“%1$s” is not an address or a prefix. Nothing was saved.</string>
+    <string name="kojiki_wgdest_help">One address or prefix per line, for example 10.9.0.0/24. With a list, this app uses “%1$s” only for these destinations. Everything else of the app, its DNS included, leaves as if it were not bound — also while WireGuard is down, and whatever the Lockdown of the profile says. Empty: the whole profile.</string>
+
+    <!-- 0.5.8+051: "Block any app not in use" wanted but the accessibility service missing -->
+    <string name="kojiki_niu_title">“Block any app not in use” needs a permission</string>
+    <string name="kojiki_niu_text">This rule is meant to be on, but it is not working: %1$s can only tell which app is in use through its accessibility service, and that service is not switched on. Open the accessibility settings, find %1$s among the installed apps and switch it on; the rule then goes on by itself.</string>
+    <string name="kojiki_niu_restricted">If the entry is greyed out, Android is holding it back for an app installed from a file: open “App info”, then the ⋮ menu, then “Allow restricted settings”, and come back.</string>
+    <string name="kojiki_niu_open">Accessibility settings</string>
+    <string name="kojiki_niu_app_info">App info</string>
+    <string name="kojiki_niu_later">Not now</string>
+    <string name="kojiki_niu_off">Turn this rule off and stop asking</string>
 </resources>
