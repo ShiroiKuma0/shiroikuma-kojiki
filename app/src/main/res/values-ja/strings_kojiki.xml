@@ -354,6 +354,7 @@
     <string name="kojiki_base_apply">適用</string>
     <string name="kojiki_base_rule_bypass">全体規則を回避</string>
     <string name="kojiki_base_rule_allow">許可</string>
+    <string name="kojiki_base_rule_exclude">除外</string>
     <string name="kojiki_base_state_set">設定済み</string>
     <string name="kojiki_base_state_apply">これから設定</string>
     <string name="kojiki_base_state_park">未導入 — 入れたときに設定</string>
@@ -373,6 +374,9 @@
     <string name="kojiki_base_why_pingid">依頼は通知として届き、アプリを開いて承認します。</string>
     <string name="kojiki_base_why_browser">許可するただ一つのブラウザ。会社の認証ページはここで開きます。</string>
     <string name="kojiki_base_why_oyokanri">アプリを入れる前に、APK を VirusTotal で調べます。「使用中でないアプリを遮断」の規則は、アプリが画面に出ていてもこの照会を止めていました。</string>
+    <string name="kojiki_base_why_termux">ssh の接続やトンネルを裏で保ちます。裏では「使用中」になることがなく、遮断すると端末への入口が断たれます。</string>
+    <string name="kojiki_base_why_jiyusagyoban">作業と ssh のトンネルを、裏でも画面を閉じている間も動かします。</string>
+    <string name="kojiki_base_why_jami">通話とメッセージは、いつでも相手から直接届きます。トンネルの外に置けば、端末へじかに届きます。</string>
     <string name="kojiki_wgdest_only">%1$s のみ</string>
     <string name="kojiki_wgdest_all">すべての宛先</string>
     <string name="kojiki_wgdest_title">宛先 — %1$s</string>

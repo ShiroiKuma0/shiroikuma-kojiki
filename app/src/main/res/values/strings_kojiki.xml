@@ -421,6 +421,7 @@
     <string name="kojiki_base_apply">Apply</string>
     <string name="kojiki_base_rule_bypass">Bypass Universal</string>
     <string name="kojiki_base_rule_allow">Allow</string>
+    <string name="kojiki_base_rule_exclude">Exclude</string>
     <string name="kojiki_base_state_set">already set</string>
     <string name="kojiki_base_state_apply">will be set</string>
     <string name="kojiki_base_state_park">not installed — set when it is installed</string>
@@ -440,6 +441,9 @@
     <string name="kojiki_base_why_pingid">The request arrives as a push; you open the app to approve.</string>
     <string name="kojiki_base_why_browser">The one browser that is allowed; company sign-in pages open in it.</string>
     <string name="kojiki_base_why_oyokanri">Looks an APK up at VirusTotal before installing it; “not in use” refused that lookup even with the app on screen.</string>
+    <string name="kojiki_base_why_termux">Holds ssh connections and tunnels in the background, where it is never “in use”; blocked, the way into the phone is cut.</string>
+    <string name="kojiki_base_why_jiyusagyoban">Runs its tasks and its ssh tunnel in the background and while the screen is locked.</string>
+    <string name="kojiki_base_why_jami">Calls and messages arrive peer to peer at any time; outside the tunnel they reach the phone directly.</string>
     <string name="kojiki_wgdest_only">only %1$s</string>
     <string name="kojiki_wgdest_all">all destinations</string>
     <string name="kojiki_wgdest_title">Destinations — %1$s</string>
