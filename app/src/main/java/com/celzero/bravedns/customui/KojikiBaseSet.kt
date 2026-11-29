@@ -45,7 +45,8 @@ import kotlinx.coroutines.withContext
  * uid, so one entry sets every package sharing its uid ("android" = all of uid 1000). An entry
  * that is not installed yet is parked by package name ([KojikiPendingFw]) and lands on install.
  * A stronger rule 白い熊 set by hand (Exclude, Isolate, Bypass DNS & Firewall) is never replaced,
- * and nothing outside the list is touched.
+ * and nothing outside the list is touched. One entry (白い熊 Jami) is set to Exclude: its
+ * peer-to-peer traffic stays outside the tunnel.
  */
 object KojikiBaseSet {
 
@@ -55,7 +56,9 @@ object KojikiBaseSet {
         val name: String,
         val bypass: Boolean,
         @StringRes val why: Int,
-        val parkable: Boolean = false
+        val parkable: Boolean = false,
+        /** Exclude (outside the tunnel) instead of Bypass Universal / Allow. */
+        val exclude: Boolean = false
     )
 
     private val ENTRIES =
@@ -87,13 +90,35 @@ object KojikiBaseSet {
             Entry(
                 listOf("shiroikuma.oyokanri"),
                 "白い熊 応用管理", true, R.string.kojiki_base_why_oyokanri, parkable = true),
+            // 白い熊, 2026-11-29: apps that hold a connection in the background are by definition
+            // "not in use" — on a Slave the update to 0.5.8+054 cut Termux's ssh tunnel for 3 h
+            Entry(listOf("com.termux"), "Termux", true, R.string.kojiki_base_why_termux, parkable = true),
+            Entry(
+                listOf("shiroikuma.jiyusagyoban"),
+                "白い熊 自由作業盤", true, R.string.kojiki_base_why_jiyusagyoban, parkable = true),
+            Entry(
+                listOf("shiroikuma.jami"),
+                "白い熊 Jami", false, R.string.kojiki_base_why_jami, parkable = true, exclude = true),
         )
 
     private enum class State { SET, APPLY, PARK, ABSENT, KEPT }
 
     private class Plan(val entry: Entry, val app: AppInfo?, val state: State)
 
-    private fun wanted(e: Entry) = if (e.bypass) FirewallStatus.BYPASS_UNIVERSAL else FirewallStatus.NONE
+    private fun wanted(e: Entry) =
+        when {
+            e.exclude -> FirewallStatus.EXCLUDE
+            e.bypass -> FirewallStatus.BYPASS_UNIVERSAL
+            else -> FirewallStatus.NONE
+        }
+
+    @StringRes
+    private fun ruleLabel(e: Entry) =
+        when {
+            e.exclude -> R.string.kojiki_base_rule_exclude
+            e.bypass -> R.string.kojiki_base_rule_bypass
+            else -> R.string.kojiki_base_rule_allow
+        }
 
     private suspend fun plan(): List<Plan> =
         ENTRIES.map { e ->
@@ -109,6 +134,11 @@ object KojikiBaseSet {
                     val fw = app.firewallStatus
                     val allowed = app.connectionStatus == ConnectionStatus.ALLOW.id
                     when {
+                        // an Exclude entry: set when excluded; only Isolate / Bypass DNS & Firewall
+                        // are rules of 白い熊's own that it leaves alone
+                        e.exclude && fw == FirewallStatus.EXCLUDE.id -> State.SET
+                        e.exclude && fw != FirewallStatus.ISOLATE.id &&
+                            fw != FirewallStatus.BYPASS_DNS_FIREWALL.id -> State.APPLY
                         fw == FirewallStatus.EXCLUDE.id || fw == FirewallStatus.ISOLATE.id ||
                             fw == FirewallStatus.BYPASS_DNS_FIREWALL.id -> State.KEPT
                         // a plain "Allow" entry never takes a bypass away
@@ -151,9 +181,7 @@ object KojikiBaseSet {
                 setPaddingRelative(0, 0, 0, dp(8))
             })
             for (p in plans) {
-                val rule =
-                    activity.getString(
-                        if (p.entry.bypass) R.string.kojiki_base_rule_bypass else R.string.kojiki_base_rule_allow)
+                val rule = activity.getString(ruleLabel(p.entry))
                 val state =
                     activity.getString(
                         when (p.state) {
