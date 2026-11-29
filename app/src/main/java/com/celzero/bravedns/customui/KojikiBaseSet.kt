@@ -83,6 +83,10 @@ object KojikiBaseSet {
                 listOf("prod.com.pingidentity.pingid"),
                 "PingID", false, R.string.kojiki_base_why_pingid, parkable = true),
             Entry(listOf("shiroikuma.kako"), "白い熊 火狐", false, R.string.kojiki_base_why_browser, parkable = true),
+            // 白い熊, 2026-11-29: "not in use" refused its VirusTotal lookup while it was on screen
+            Entry(
+                listOf("shiroikuma.oyokanri"),
+                "白い熊 応用管理", true, R.string.kojiki_base_why_oyokanri, parkable = true),
         )
 
     private enum class State { SET, APPLY, PARK, ABSENT, KEPT }

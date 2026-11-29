@@ -439,6 +439,7 @@
     <string name="kojiki_base_why_intune">Reports the phone’s compliance in the background; blocked, the company cuts access after its grace period.</string>
     <string name="kojiki_base_why_pingid">The request arrives as a push; you open the app to approve.</string>
     <string name="kojiki_base_why_browser">The one browser that is allowed; company sign-in pages open in it.</string>
+    <string name="kojiki_base_why_oyokanri">Looks an APK up at VirusTotal before installing it; “not in use” refused that lookup even with the app on screen.</string>
     <string name="kojiki_wgdest_only">only %1$s</string>
     <string name="kojiki_wgdest_all">all destinations</string>
     <string name="kojiki_wgdest_title">Destinations — %1$s</string>
