@@ -2,6 +2,45 @@
 
 Everything built on top of stock [RethinkDNS](https://github.com/celzero/rethink-app). Current base: the **`v0.5.8`** upstream tag with its pinned firestack engine (`d3d530ea3e`) plus the fork’s DoH idle-pool, ALG stale-mapping, orphaned-ALG, IPv4-fallback, DoT-refusal and DNS64-question patches, and a Go runtime that counts the time the phone slept.
 
+## 0.5.8+052
+
+**An app can use a WireGuard profile for chosen destinations only; a new phone gets its base rules in one tap; the UI page opens with App language.**
+
+Built on upstream `v0.5.8`. Covers builds +050 to +052. No engine change.
+
+### Per-app destinations of a WireGuard binding
+- A binding of an app to a profile can carry a list of address prefixes, one per line, for example `10.9.0.0/24`. An empty list means the whole profile, as before.
+- With a list, only the app's connections to those destinations use the profile. Every other connection of the app, and its DNS lookups, leave as if the app were not bound: also while WireGuard is down, and whatever the profile's Lockdown says.
+- A connection to a listed destination while the profile is down is refused, as Lockdown demands.
+- It is set on the profile's apps list: a bound app shows a pill under its name, “all destinations ›” or “only 10.9.0.0/24 ›”, which opens the editor. Text that is not an address or a prefix is refused and nothing is stored.
+- Why: one profile with one key can be a full tunnel for one app and a line to a single network for another. A second profile with the same key cannot do that; the two would fight for the one session the other end keeps per key.
+- The lists are stored by package name, travel in the WireGuard category of the export, and go when the profile is deleted.
+- The apps list of a profile now searches the package id and the uid, not only the label.
+
+### What a fresh install blocks
+- Five Universal rules are on by default: block when the device is locked, when the source app is unknown, when DNS is bypassed, newly installed apps, and port 80. A choice already stored is not touched.
+- “Block any app not in use” is wanted by default too, but it works only with the app's accessibility service, and upstream switched the setting off whenever that was missing. The fork now keeps the intent apart from the setting: while the rule is wanted and the service is not granted, opening the app shows a dialog that explains it, opens the accessibility settings or the app's info page (for Android's “restricted settings” on an app installed from a file), or turns the rule off for good. Once the service is granted, the rule switches itself on.
+
+### Base rules for a new phone
+- A shield glyph in the apps view's header opens a list of the few parts a phone needs once everything is blocked, each with its rule, its state on this phone and the reason; “Apply” sets them.
+- Bypass Universal: Google Play services, Google Services Framework, the network stack, the download manager, Play Store, remote key provisioning, GPS, the captive-portal login, the Android system (all of uid 1000) and Intune Company Portal. Allow: PingID and 白い熊 火狐.
+- An entry that is not installed yet is saved by package name and gets its rule when it is installed. An Exclude, Isolate or Bypass DNS & Firewall set by hand is kept. Nothing outside the list is changed.
+
+### 白い熊 考直 UI page
+- “App language” is the first section and the first chip. Its picker shows 日本語 and English as two pills on top and, in a box that scrolls by itself, “System default” and the other listed languages, each with its flag, its country and its tag. The row in Settings opens the same picker, and the choice is put back at every start.
+- The list of languages is short: Japanese, English, and the languages with four fifths or more of the app's strings — Chinese (simplified), Czech, French, German, Hungarian, Indonesian, Korean, Lao, Romanian, Spanish, Turkish. The other translations stay in the package.
+- Every section heading and every chip of the index carries the section's icon, in one of seven colours by what the section is; the seven are settable roles.
+- The defaults of four menu icon colours moved off violet and magenta: heavy green, heavy blue, light blue and rose.
+
+### Fixes
+- On a Samsung with Android 16 every view the fork draws with a frame lost its side padding: pills came out as circles with the label under the frame, chips had no room, and the row icons of the UI page were invisible. The fork's own views now set their padding after the background, as start and end.
+- The Export / Import dialog's Cancel, Import and Export are flat pills; Export is the main one.
+- The four glyphs in the apps view's header have a size of their own, 28 dp. They used to be as tall as the row, which a taller search field blew up to about 45 dp.
+- The Universal screen drew every row's icon twice.
+
+### Engine
+- firestack `d3d530ea3e` plus the fork's patches, branch `kojiki-doh-idle-058` at `3c293b0a` — unchanged.
+
 ## 0.5.8+049
 
 **A WireGuard tunnel answers at once after the phone has dozed, instead of after 15–26 seconds.**
