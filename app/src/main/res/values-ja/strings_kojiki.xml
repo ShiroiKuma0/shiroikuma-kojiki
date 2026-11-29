@@ -372,6 +372,7 @@
     <string name="kojiki_base_why_intune">端末が規定を満たしているかを裏で報告します。遮断すると、猶予のあとで会社の利用が止まります。</string>
     <string name="kojiki_base_why_pingid">依頼は通知として届き、アプリを開いて承認します。</string>
     <string name="kojiki_base_why_browser">許可するただ一つのブラウザ。会社の認証ページはここで開きます。</string>
+    <string name="kojiki_base_why_oyokanri">アプリを入れる前に、APK を VirusTotal で調べます。「使用中でないアプリを遮断」の規則は、アプリが画面に出ていてもこの照会を止めていました。</string>
     <string name="kojiki_wgdest_only">%1$s のみ</string>
     <string name="kojiki_wgdest_all">すべての宛先</string>
     <string name="kojiki_wgdest_title">宛先 — %1$s</string>
