@@ -2342,6 +2342,9 @@ class BraveVPNService : VpnService(), ConnectionMonitor.NetworkListener, Network
                     LOG_TAG_VPN,
                     "---------------------------RESTART-INIT----------------------------"
                 )
+                // fork: every renewal of the VPN interface is traced with its cause — on
+                // 2026-12-05 the interface was renewed with no line anywhere saying why
+                KojikiNetDiag.onEvent("vpn interface renewed: $why")
                 val nws = Networks(underlyingNetworks, overlayNetworks)
                 val mtu = if (persistentState.useMaxMtu && !persistentState.routeRethinkInRethink) {
                     MAX_MTU
@@ -2627,6 +2630,7 @@ class BraveVPNService : VpnService(), ConnectionMonitor.NetworkListener, Network
             val currSize = networks.ipv4Net.size + networks.ipv6Net.size
             // force restart if no networks before or after
             val forceRestart  = (prevSize == 0 && currSize > 0) || (prevSize > 0 && currSize == 0)
+            KojikiDnsWatchdog.onNetwork(currSize > 0) // fork: the watchdog idles without a network
             if (currSize > 0) {
                 kojikiEndNwHold()
                 onNetworkConnected(networks, forceRestart)

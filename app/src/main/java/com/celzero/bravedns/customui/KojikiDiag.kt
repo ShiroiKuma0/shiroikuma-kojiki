@@ -54,6 +54,7 @@ object KojikiDiag {
         WG("wg", "wg.txt"),                // KojikiNetDiag — WireGuard handshake age / status / errors
         THREADS("threads", "threads.txt"), // KojikiThreadDump — every thread's stack on a stall
         ENGINE("engine", "engine.txt"),    // KojikiEngineDiag — the engine's own DNS-related log lines
+        IN_USE("inuse", "inuse.txt"),      // which app counts as "in use": every mark, wipe and kept mark
     }
 
     const val HPROF = "heap.hprof"
@@ -61,7 +62,16 @@ object KojikiDiag {
     private val on = BooleanArray(Group.entries.size)
     @Volatile private var dir: File? = null
     private val io = Executors.newSingleThreadExecutor()
-    private val stamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.ROOT) // io thread only
+    // The offset is part of every stamp, and the zone is read again for every line: a formatter
+    // keeps the zone it was made in, so after the phone changed zone (2026-12-05, CET → WITA)
+    // the traces went on stamping the old one, seven hours off the phone's clock.
+    private val stamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS XXX", Locale.ROOT) // io thread only
+
+    /** [t] as a stamp in the phone's zone of this moment, with its UTC offset. */
+    fun stampNow(f: SimpleDateFormat, t: Long): String = synchronized(f) {
+        f.timeZone = java.util.TimeZone.getDefault()
+        f.format(Date(t))
+    }
     private val listeners = CopyOnWriteArrayList<(Group, Boolean) -> Unit>()
 
     /** Load the switches. Call once, early in Application.onCreate. */
@@ -131,7 +141,7 @@ object KojikiDiag {
             try {
                 f.parentFile?.mkdirs()
                 if (f.length() > MAX_BYTES) trimHalf(f)
-                f.appendText(stamp.format(Date(now)) + "  " + line + "\n")
+                f.appendText(stampNow(stamp, now) + "  " + line + "\n")
             } catch (_: Exception) {
                 // a diagnostic must never take the app down
             }
@@ -170,7 +180,8 @@ object KojikiDiag {
 
     /** Reads every stored file's stamps: the span per file and per day. Call off the main thread. */
     fun summarize(): Summary {
-        val parse = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.ROOT)
+        // read as UTC; stampOf applies the line's own offset, so the result is a real instant
+        val parse = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.ROOT).apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }
         val stored = ArrayList<Stored>()
         val days = TreeMap<String, LongArray>()
         fun day(t: Long) = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(Date(t))
@@ -206,7 +217,26 @@ object KojikiDiag {
 
     private fun stampOf(line: String, parse: SimpleDateFormat): Long {
         if (line.length < 19 || line[4] != '-' || line[10] != ' ') return 0
-        return runCatching { parse.parse(line.substring(0, 19))?.time ?: 0L }.getOrDefault(0L)
+        return runCatching {
+            val asUtc = parse.parse(line.substring(0, 19))?.time ?: return@runCatching 0L
+            // "… HH:mm:ss.SSS +08:00": the line says which offset it was written in
+            val off = offsetMs(line)
+            // a line from before the offset was written: the zone it was stamped in is not
+            // recorded; the phone's present zone is the best that can be said
+            asUtc - (off ?: java.util.TimeZone.getDefault().getOffset(asUtc).toLong())
+        }.getOrDefault(0L)
+    }
+
+    private fun offsetMs(line: String): Long? {
+        if (line.length < 25 || line[23] != ' ') return null
+        val s = line[24]
+        if (s == 'Z') return 0L
+        if (line.length < 30) return null
+        if ((s != '+' && s != '-') || line[27] != ':') return null
+        val h = line.substring(25, 27).toIntOrNull() ?: return null
+        val m = line.substring(28, 30).toIntOrNull() ?: return null
+        val ms = (h * 60 + m) * 60_000L
+        return if (s == '-') -ms else ms
     }
 
     fun exportTree(context: Context): Uri? =

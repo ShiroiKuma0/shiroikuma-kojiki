@@ -296,6 +296,8 @@
     <string name="kojiki_diag_threads_desc">When kojiki stalls — DNS questions unanswered for 30 s, or the service still running 5 s after STOP — writes every thread’s stack, so the trace shows what is holding it. At most one a minute.</string>
     <string name="kojiki_diag_engine">Engine log</string>
     <string name="kojiki_diag_engine_desc">The network engine’s own lines about name resolution, address translation and the resolver’s connections. While on, the engine runs at its verbose log level, which costs some speed — switch it on only to catch something.</string>
+    <string name="kojiki_diag_inuse">Apps in use</string>
+    <string name="kojiki_diag_inuse_desc">For the “app not in use” rule: each time an app is marked as in use, each time the marks are wiped because the home screen is in front, and each time a change reported by the home screen is ignored because another app is in front.</string>
     <string name="kojiki_diag_goroutines_now">Dump engine threads now</string>
     <string name="kojiki_diag_goroutines_now_desc">Writes the stack of every thread inside the engine to the engine log, whether the switch is on or not.</string>
     <string name="kojiki_diag_probe">Translation probe (2 min)</string>

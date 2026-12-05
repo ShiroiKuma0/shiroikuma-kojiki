@@ -880,7 +880,13 @@ class ConnectionMonitor(private val context: Context, private val networkListene
         failOpenOnNoNetwork: Boolean,
         useAutoConnectivityChecks: Boolean
     ): OpPrefs {
-        return OpPrefs(what, networkSet.toSet(), testReachability, failOpenOnNoNetwork, useAutoConnectivityChecks)
+        // Fork (白い熊 考直): upstream handed "fail open" to the field named stallOnNoNetwork, and
+        // repopulateTrackedNetworks negates that field again — so with the setting at its
+        // default (do not stall) a network Android had not validated was never used, however
+        // long it stayed connected. On 2026-12-05 hotel Wi-Fi networks with internet and a
+        // default route went unused for up to 15 minutes at a time, with every lookup failing
+        // "network is unreachable". The field now carries what its name says.
+        return OpPrefs(what, networkSet.toSet(), testReachability, stallOnNoNetwork = !failOpenOnNoNetwork, useAutoConnectivityChecks)
     }
 
     override suspend fun maybeNetworkStall() {

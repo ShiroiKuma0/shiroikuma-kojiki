@@ -238,6 +238,8 @@
     <string name="kojiki_diag_threads_desc">考直が固まったとき — DNS の問い合わせに 30 秒間答えがない、または停止の 5 秒後にもサービスが動いている — すべてのスレッドのスタックを書き出し、何が止めているのかを記録に残します。多くても一分に一回です。</string>
     <string name="kojiki_diag_engine">エンジンの記録</string>
     <string name="kojiki_diag_engine_desc">名前解決、アドレス変換、リゾルバとの接続について、ネットワークエンジン自身が出す行。オンの間、エンジンは最も詳しい記録レベルで動き、少し遅くなります — 何かを捕まえたいときだけオンにしてください。</string>
+    <string name="kojiki_diag_inuse">使用中のアプリ</string>
+    <string name="kojiki_diag_inuse_desc">「使用中でないアプリ」の規則のための記録。アプリが使用中と印されたとき、ホーム画面が前面に出て印がすべて消されたとき、ほかのアプリが前面にあるためホーム画面からの変化の通知を無視したとき。</string>
     <string name="kojiki_diag_goroutines_now">エンジンのスレッドを今すぐ書き出す</string>
     <string name="kojiki_diag_goroutines_now_desc">スイッチがオンでもオフでも、エンジン内のすべてのスレッドのスタックをエンジンの記録に書き出します。</string>
     <string name="kojiki_diag_probe">アドレス変換の検査（2 分）</string>

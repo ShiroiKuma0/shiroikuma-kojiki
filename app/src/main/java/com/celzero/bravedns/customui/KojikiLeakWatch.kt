@@ -51,7 +51,7 @@ object KojikiLeakWatch {
     private val gone = mutableListOf<Gone>() // main thread only
     private val main = Handler(Looper.getMainLooper())
     private val io = Executors.newSingleThreadExecutor()
-    private val stamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.ROOT)
+    private val stamp = SimpleDateFormat("yyyy-MM-dd HH:mm:ss XXX", Locale.ROOT) // zone set per use
     private var app: Application? = null
 
     fun install(app: Application) {
@@ -95,7 +95,7 @@ object KojikiLeakWatch {
         lines.append(leaked.size).append(" destroyed, still alive:")
         leaked.groupBy { it.name }.forEach { (name, list) ->
             lines.append("\n    ").append(list.size).append(" × ").append(name)
-                .append(" (oldest destroyed ").append(stamp.format(Date(list.minOf { it.at }))).append(")")
+                .append(" (oldest destroyed ").append(KojikiDiag.stampNow(stamp, list.minOf { it.at })).append(")")
         }
         KojikiDiag.log(KojikiDiag.Group.LEAKS, lines.toString())
         if (KojikiDiag.isOn(KojikiDiag.Group.HEAP_DUMP)) {

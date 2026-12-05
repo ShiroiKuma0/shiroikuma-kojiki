@@ -824,6 +824,8 @@ object FirewallManager : KoinComponent {
     }
 
     fun untrackForegroundApps() {
+        // Fork (白い熊 考直): Diagnostics → Apps in use.
+        if (foregroundUids.isNotEmpty()) kojikiInUse("wiped (the home screen is in front): was ${foregroundUids.sorted()}")
         Logger.i(
             LOG_TAG_FIREWALL,
             "launcher in the foreground, clear foreground uids: $foregroundUids"
@@ -850,8 +852,13 @@ object FirewallManager : KoinComponent {
             // Only track packages within app uid range.
             if (!isAppUid) return@io
 
-            foregroundUids.add(uid)
+            if (foregroundUids.add(uid)) kojikiInUse("marked in use: uid $uid — now ${foregroundUids.sorted()}")
         }
+    }
+
+    // Fork (白い熊 考直): one line in the "Apps in use" trace (Diagnostics), off by default.
+    fun kojikiInUse(line: String) {
+        com.celzero.bravedns.customui.KojikiDiag.log(com.celzero.bravedns.customui.KojikiDiag.Group.IN_USE, line)
     }
 
     fun isAppForeground(uid: Int, keyguardManager: KeyguardManager?): Boolean {

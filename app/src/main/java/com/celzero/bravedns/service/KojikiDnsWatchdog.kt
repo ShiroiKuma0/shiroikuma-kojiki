@@ -126,6 +126,34 @@ object KojikiDnsWatchdog : KoinComponent {
     /** On the temporary fallback resolver, with a return to the chosen one pending. */
     fun onFallback(): Boolean = runCatching { prefs().getString(K_URL, null) != null }.getOrDefault(false)
 
+    // Fork: whether the VPN has an underlying network at all. Without one every lookup fails
+    // and none is answered, and neither a recycle nor another resolver can cure that: on
+    // 2026-12-04/05 seventeen of twenty-four recycles came while there was no network.
+    @Volatile private var networkUp = true
+
+    /** From BraveVPNService.onNetworkChange: the VPN has ([up]) or has lost its network. */
+    fun onNetwork(up: Boolean) {
+        if (networkUp == up) return
+        networkUp = up
+        if (up) {
+            // a network that just came back answers slowly at first: start the warm-up afresh,
+            // and forget what failed or went unanswered while there was none
+            synchronized(this) {
+                armedAt = SystemClock.elapsedRealtime()
+                resolvedSinceArm = false
+                failTimes.clear()
+                okTimes.clear()
+                statusFailNames.clear()
+                firstUnansweredAt = 0L
+                askedSinceAnswer = 0
+                stallReported = false
+            }
+            alarm("network back: watching again")
+        } else {
+            alarm("no network: idle until one is back")
+        }
+    }
+
     fun onTunnelUp() {
         tunnelUps++
         synchronized(this) {
@@ -192,6 +220,7 @@ object KojikiDnsWatchdog : KoinComponent {
             if (firstUnansweredAt == 0L) firstUnansweredAt = now
             askedSinceAnswer++
             // a fresh tunnel answers slowly at first; only a settled one can be stalled
+            if (!networkUp) return // nothing can answer without a network: not a stall
             if (stallReported || armedAt == 0L || now - armedAt < STALL_MS) return
             stalledFor = now - firstUnansweredAt
             asked = askedSinceAnswer
@@ -296,6 +325,7 @@ object KojikiDnsWatchdog : KoinComponent {
             // still warming up, or DNS has not worked once since this tunnel came up: startup
             // noise, not a wedge. Drop the event outright so it can't count later either.
             if (now - armedAt < WARMUP_MS || !resolvedSinceArm) return
+            if (!networkUp) return // no network: every lookup fails, and no action would help
             failTimes.addLast(now)
             prune(now)
             val fails = failTimes.size
