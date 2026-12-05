@@ -45,6 +45,7 @@ class BackgroundAccessibilityService : AccessibilityService(), KoinComponent {
     }
 
     override fun onDestroy() {
+        kojikiRecheck.removeCallbacksAndMessages(null)
         super.onDestroy()
     }
 
@@ -96,8 +97,37 @@ class BackgroundAccessibilityService : AccessibilityService(), KoinComponent {
         // FIXME: Figure out a fool-proof way to determine is launcher visible
         // TODO: Handle widgets on the homescreen
         if (isPackageLauncher(latestTrackedPackage)) {
-            FirewallManager.untrackForegroundApps()
+            // Fork (白い熊 考直): the home screen also reports changes while it is NOT in front —
+            // its icons change when an app is unfrozen, installed or updated. Upstream wiped
+            // every "in use" mark on any such report: on 2026-12-02 an app launched by an
+            // unfreeze-then-run shortcut lost its mark while opening, and its static first
+            // screen never reported a change that would set it again — "app not in use"
+            // refused it for 53 s on screen. So the marks are wiped only when the home screen
+            // is the window in front; otherwise the app that is in front keeps (or gets) its
+            // mark. With no window to ask, upstream's behaviour stands.
+            val front = kojikiFrontPackage()
+            if (front == null || front == latestTrackedPackage) {
+                kojikiLastKept = null
+                FirewallManager.untrackForegroundApps()
+            } else {
+                if (front != kojikiLastKept) {
+                    kojikiLastKept = front
+                    FirewallManager.kojikiInUse("kept: the home screen reported a change, in front is $front")
+                }
+                if (front != this.packageName) getEventUid(front)?.let { FirewallManager.trackForegroundApp(it) }
+                // The report may have come while the home screen was still sliding in: look
+                // once more shortly after, so a mark does not outlive the app's time in front.
+                kojikiRecheck.removeCallbacksAndMessages(null)
+                kojikiRecheck.postDelayed({
+                    val now = kojikiFrontPackage()
+                    if (now != null && isPackageLauncher(now)) {
+                        kojikiLastKept = null
+                        FirewallManager.untrackForegroundApps()
+                    }
+                }, KOJIKI_RECHECK_MS)
+            }
         } else {
+            kojikiLastKept = null
             val uid = possibleUid ?: return
             FirewallManager.trackForegroundApp(uid)
         }
@@ -113,6 +143,22 @@ class BackgroundAccessibilityService : AccessibilityService(), KoinComponent {
             this.rootInActiveWindow?.packageName?.toString()
         } else {
             event.packageName.toString()
+        }
+    }
+
+    // Fork (白い熊 考直): the package of the window in front, or null when it cannot be told.
+    private var kojikiLastKept: String? = null
+    private val kojikiRecheck = android.os.Handler(android.os.Looper.getMainLooper())
+
+    private companion object {
+        const val KOJIKI_RECHECK_MS = 1500L
+    }
+
+    private fun kojikiFrontPackage(): String? {
+        return try {
+            this.rootInActiveWindow?.packageName?.toString()?.takeIf { it.isNotBlank() }
+        } catch (e: Exception) {
+            null
         }
     }
 

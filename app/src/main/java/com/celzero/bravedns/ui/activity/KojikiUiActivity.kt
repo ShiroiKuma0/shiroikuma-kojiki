@@ -637,6 +637,8 @@ class KojikiUiActivity : AppCompatActivity(R.layout.activity_kojiki_ui) {
             com.celzero.bravedns.util.Utilities.showToastUiCentered(this, getString(R.string.kojiki_diag_probe_started), Toast.LENGTH_LONG)
         }
         addDiagView(KojikiDiag.Group.ENGINE, R.string.kojiki_diag_engine)
+        addDiagToggle(R.string.kojiki_diag_inuse, R.string.kojiki_diag_inuse_desc, KojikiDiag.Group.IN_USE)
+        addDiagView(KojikiDiag.Group.IN_USE, R.string.kojiki_diag_inuse)
         addDiagStoredRows()
     }
 
