@@ -2,6 +2,29 @@
 
 Everything built on top of stock [RethinkDNS](https://github.com/celzero/rethink-app). Current base: the **`v0.5.8`** upstream tag with its pinned firestack engine (`d3d530ea3e`) plus the fork’s DoH idle-pool, ALG stale-mapping, orphaned-ALG, IPv4-fallback, DoT-refusal and DNS64-question patches, and a Go runtime that counts the time the phone slept.
 
+## 0.5.8+059
+
+**Hotel Wi-Fi no longer leaves the phone without DNS, an app opened by an unfreeze shortcut is no longer refused as “not in use”, and the traces follow the phone’s time zone.**
+
+Built on upstream `v0.5.8`. Covers builds +057 to +059. No engine change.
+
+### A network Android has not validated is used
+- Upstream’s setting “stall when there is no network” is off by default, which should let the VPN use a connected network that Android has not validated yet. The flag was negated twice on its way, so the opposite happened: a Wi-Fi with internet and a default route was refused for as long as Android’s check did not pass.
+- On a hotel network whose own DNS let that check time out, this left every lookup failing for 85 minutes, until the VPN was restarted by hand. Such a network is now used at once.
+
+### The DNS watchdog idles without a network
+- Seventeen of twenty-four engine recycles over two days of travel came while the phone had no network at all, where neither a recycle nor another resolver can help. The watchdog now takes no action — no recycle, no failover, no stall alarm — until a network is back.
+- When one returns, failures left over from the gap are dropped and the warm-up starts afresh. Three further recycles had come within two minutes of a return, on such leftovers.
+
+### “App not in use”
+- Kōjiki forgot every “in use” mark whenever the home screen reported a change, also while another app was in front. Unfreezing, installing or updating an app changes the home screen’s icons — so an app opened by an unfreeze-then-run shortcut lost its mark while opening, and a static first screen never set it again. Its lookups were answered `0.0.0.0` for as long as it stayed on screen.
+- The marks are now wiped only when the home screen is the window in front. A change it reports from behind another app is ignored, that app gets its mark, and one more look 1.5 s later keeps a mark from outliving the app’s time in front.
+
+### Diagnostics
+- New switch **Apps in use** (off by default, trace `inuse.txt`): each mark, each wipe and each ignored report from the home screen. English and Japanese.
+- **Trace stamps follow the phone’s zone and carry the offset** — `2026-12-05 22:52:35.035 +08:00`. The stamps had kept the zone the app was started in, seven hours off after a flight. The “Stored” line and the purge list read each line by its own offset.
+- Under **VPN restarts**: every renewal of the VPN interface is written with its cause.
+
 ## 0.5.8+056
 
 **The base rules of a new phone cover Huawei phones, the phone uid, the media server and the apps that hold a connection in the background.**
