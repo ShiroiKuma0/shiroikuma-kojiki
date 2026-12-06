@@ -460,6 +460,12 @@ object KojikiExport : KoinComponent {
                     // per-app destination lists of this profile, by package name
                     .put("destinations", com.celzero.bravedns.service.KojikiWgDestinations.exportFor(
                         context, ProxyManager.ID_WG_BASE + m.id))
+                    // the apps listed under the profile's card, bound or not (KojikiWgApps)
+                    .put("roster", com.celzero.bravedns.service.KojikiWgApps.exportFor(
+                        context, ProxyManager.ID_WG_BASE + m.id))
+                    // the profile's local proxy: switch and port; the password is not exported
+                    .put("localProxy", com.celzero.bravedns.service.KojikiWgProxy.isOn(m.id))
+                    .put("localProxyPort", com.celzero.bravedns.service.KojikiWgProxy.port(context, m.id))
             )
         }
         return arr.toString(2)
@@ -768,6 +774,16 @@ object KojikiExport : KoinComponent {
             }
             com.celzero.bravedns.service.KojikiWgDestinations.importFor(
                 context, proxyId, o.optJSONObject("destinations"))
+            com.celzero.bravedns.service.KojikiWgApps.importFor(context, proxyId, o.optJSONArray("roster"))
+            proxyId.removePrefix(ProxyManager.ID_WG_BASE).toIntOrNull()?.let { newId ->
+                if (o.has("localProxyPort")) {
+                    com.celzero.bravedns.service.KojikiWgProxy.setPort(context, newId, o.optInt("localProxyPort"))
+                }
+                if (o.has("localProxy")) {
+                    com.celzero.bravedns.service.KojikiWgProxy.setOn(context, newId, o.optBoolean("localProxy"))
+                    com.celzero.bravedns.service.KojikiWgProxy.apply(context, newId, "import")
+                }
+            }
             // Report the REAL bound count (not just attempts) so the dialog reflects what actually bound.
             val bound = runCatching { ProxyManager.getAppsCountForProxy(proxyId) }.getOrDefault(0)
             wgImportDetail = "$name (lockdown=$lock, $bound app${if (bound == 1) "" else "s"})"

@@ -38,6 +38,7 @@ class BackgroundAccessibilityService : AccessibilityService(), KoinComponent {
 
     override fun onServiceConnected() {
         // Service connected
+        kojikiInstance = this // fork: so the firewall can ask which app is in front right now
     }
 
     override fun onInterrupt() {
@@ -45,6 +46,7 @@ class BackgroundAccessibilityService : AccessibilityService(), KoinComponent {
     }
 
     override fun onDestroy() {
+        if (kojikiInstance === this) kojikiInstance = null
         kojikiRecheck.removeCallbacksAndMessages(null)
         super.onDestroy()
     }
@@ -150,8 +152,33 @@ class BackgroundAccessibilityService : AccessibilityService(), KoinComponent {
     private var kojikiLastKept: String? = null
     private val kojikiRecheck = android.os.Handler(android.os.Looper.getMainLooper())
 
-    private companion object {
-        const val KOJIKI_RECHECK_MS = 1500L
+    companion object {
+        private const val KOJIKI_RECHECK_MS = 1500L
+        private const val KOJIKI_FRONT_CACHE_MS = 200L
+
+        @Volatile private var kojikiInstance: BackgroundAccessibilityService? = null
+        @Volatile private var kojikiFrontAt = 0L
+        @Volatile private var kojikiFrontUid: Int? = null
+
+        /**
+         * Fork (白い熊 考直): the uid of the app whose window is in front **now**, asked of the
+         * system and not read off the marks — or null when it cannot be told. The marks are set
+         * from window-change reports, which arrive a moment after an app has come to the front;
+         * its first lookup can be faster than that (see TunFirewallManager.kojikiInFrontNow).
+         * The answer is kept for 200 ms, so a burst of lookups costs one question.
+         */
+        fun kojikiFrontUidNow(): Int? {
+            val service = kojikiInstance ?: return null
+            val now = android.os.SystemClock.elapsedRealtime()
+            if (now - kojikiFrontAt < KOJIKI_FRONT_CACHE_MS) return kojikiFrontUid
+            val pkg = service.kojikiFrontPackage()
+            val uid =
+                if (pkg == null || pkg == service.packageName || service.isPackageLauncher(pkg)) null
+                else service.getEventUid(pkg)
+            kojikiFrontUid = uid
+            kojikiFrontAt = now
+            return uid
+        }
     }
 
     private fun kojikiFrontPackage(): String? {
