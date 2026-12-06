@@ -1,6 +1,48 @@
 # Changelog — 白い熊 考直
 
-Everything built on top of stock [RethinkDNS](https://github.com/celzero/rethink-app). Current base: the **`v0.5.8`** upstream tag with its pinned firestack engine (`d3d530ea3e`) plus the fork’s DoH idle-pool, ALG stale-mapping, orphaned-ALG, IPv4-fallback, DoT-refusal and DNS64-question patches, and a Go runtime that counts the time the phone slept.
+Everything built on top of stock [RethinkDNS](https://github.com/celzero/rethink-app). Current base: the **`v0.5.8`** upstream tag with its pinned firestack engine (`d3d530ea3e`) plus the fork’s DoH idle-pool, ALG stale-mapping, orphaned-ALG, IPv4-fallback, DoT-refusal, DNS64-question and proxy-credentials patches, and a Go runtime that counts the time the phone slept.
+
+## 0.5.8+063
+
+**The apps of a WireGuard profile sit in its card with a switch each, a profile can open a local proxy for single connections, and a page opened in a browser that has just come to the front is no longer answered “address not found”.**
+
+Built on upstream `v0.5.8`. Covers builds +060 to +063. **Engine change**: one more patch (the proxy server's password check), on top of the eight before.
+
+### The apps of a WireGuard profile, inside its card
+- On the WireGuard page (Advanced), every profile card lists its apps: icon, name, a line that says what really happens to the app's traffic, and a switch that puts the app on the profile or takes it off in one tap.
+- **A switched-off app stays on the list.** Upstream forgets an app the moment it is taken off a profile; the fork keeps a list per profile, so the row is still there to switch back on.
+- **A switch holds from the next request.** It closes the app's open connections; upstream changed the route for new connections only, so a browser moved onto a profile kept talking over its old route. The trace says what the engine answered (closed them · had none · no tunnel).
+- The line under the name: “through this profile” · “only 10.9.0.0/24” (a binding limited to destinations) · “also on <other profile>” · “the profile is off — goes out directly” · “the profile is off — blocked” (Lockdown) · “outside the tunnel (Exclude)” · “kept off every proxy”. For the last two the switch is disabled.
+- **“Add ›” is a picker of its own**: search by name, package id or uid, tap to pick, “Add”. The picked apps arrive with their switches off, so nothing changes for an app until its switch is turned on. Upstream's full list, where a tick binds at once, stays on the profile's detail screen.
+- **A switch that would block the app asks first.** Turning an app on while the profile is off and has Lockdown would leave it without any network; the question offers “Turn the profile on”, “Bind anyway” and “Cancel”.
+- The header “Apps · 1 of 3 on” folds, per profile. A tap or long-press on a row opens a menu: Destinations… · The app's rules · Remove from this list. More than eight rows end in “and N more ›”.
+- No list for a catch-all profile or in Simple mode, where every app goes through the profile anyway.
+- The list of a profile travels in Export / Import and is dropped with the profile.
+
+### Automation: `SET_WG_APP`
+- Action `com.celzero.bravedns.intent.action.SET_WG_APP`, receiver `com.celzero.bravedns.receiver.SetWgAppReceiver`. String extras: `wg` (profile id or name), `pkg`, `state` (`on` / `off` / `toggle`), `token` (only while “require token” is on).
+- It takes the same path as the switch — every package of the uid, the list, the closed connections — and answers `OK:on`, `OK:off` or `ERROR:…` as result data.
+
+### The local proxy of a WireGuard profile
+- Routing in a VPN app is by app: an app is on a profile whole, or not at all. For *some* connections of an app to use a profile — some tabs of a browser — the app has to choose them itself and needs a door to send them to. Each profile can now open one: an **HTTP proxy (CONNECT) on `127.0.0.1`**, port 18470 + the profile's id, with a user name and a random password.
+- **What goes into it leaves through that profile and nowhere else.** Measured: 195.181.160.173 through the proxy against 182.253.163.249 directly.
+- **Names are resolved inside the tunnel**, by the profile's own DNS — a proxied connection leaks no lookup.
+- **Fail closed, twice.** With the profile off, the VPN off or the row's switch off, nothing listens on the port and a connection is refused. And every connection the server takes is checked again before it is dialled.
+- The row “Local proxy · 127.0.0.1:18473” is the last one of the profile's app list, with a switch and a state line. Its menu: **Test** (asks an address-check host through the proxy and directly and shows both addresses, or says in plain words what went wrong), Copy the address, New password.
+- **Query `KOJIKI_WG_PROXY`** (receiver `KojikiGuardReceiver`, extra `wg`, the usual `reply_package` / `reply_action` / `request_id`): answers with the profile's state and — only to a package that is on that profile's list — host, port, user and password. Anyone else gets `not-on-list`.
+- Export carries the switch and the port, never the password.
+- Why HTTP and not SOCKS5: the engine's SOCKS5 server accepts only a plain TCP connection as its exit, which a connection through WireGuard is not.
+
+### Engine
+- *rnet/http: take the proxy's credentials from Proxy-Authorization; end the 407 instead of a nil call.* The engine's proxy server looked for its password in the header meant for the web site, so every ordinary client was refused; and its refusal of a CONNECT with a wrong password called a function that was not there, which would have taken the engine down.
+
+### “App not in use” no longer refuses an app that has just come to the front
+- A browser opened on a link showed “address not found” for almost every page, and loaded it on reload. The trace showed the lookup answered correctly — from the cache, in under a millisecond — and turned into `0.0.0.0` by the firewall one millisecond later: the app was in front, but its “in use” mark is set from a report that arrives a moment after.
+- Before that rule refuses, Kōjiki now asks the system which app's window is in front. The app in front is marked and let through; otherwise it looks once more a quarter of a second later, at most once per app in five seconds. A locked screen keeps the rule as it was.
+- Diagnostics → Apps in use records each such case, and each lookup the rule did refuse.
+
+### Translation
+- Every new string is in English and in Japanese.
 
 ## 0.5.8+059
 
