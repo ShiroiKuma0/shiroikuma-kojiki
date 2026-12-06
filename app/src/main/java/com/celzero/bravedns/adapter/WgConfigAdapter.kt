@@ -179,6 +179,10 @@ class WgConfigAdapter(private val context: Context, private val listener: DnsSta
 
         private var boundConfig: WgConfigFiles? = null
 
+        // Fork (白い熊 考直): the profile's apps, each with a switch, under the card's own lines
+        private val kojikiApps =
+            com.celzero.bravedns.customui.KojikiWgAppRows.attach(b.interfaceDetailCard, b.configTitleLayout)
+
         fun update(config: WgConfigFiles) {
             boundConfig = config
             b.interfaceNameText.text = config.name
@@ -189,6 +193,13 @@ class WgConfigAdapter(private val context: Context, private val listener: DnsSta
             val appsCount = ProxyManager.getAppCountForProxy(ID_WG_BASE + config.id)
             updateUi(config, appsCount)
             updateStatusJob(config)
+            com.celzero.bravedns.customui.KojikiWgAppRows.bind(
+                kojikiApps, config,
+                enableProfile = { io { enableWgIfPossible(config.toImmutable()) } }
+            ) {
+                // a switch changed a binding: the count and the rows follow
+                if (boundConfig?.id == config.id) update(config)
+            }
             updateHopSrcChip(config.id)
             updateAmneziaChip(config)
             updateHoppingChip(config.id)

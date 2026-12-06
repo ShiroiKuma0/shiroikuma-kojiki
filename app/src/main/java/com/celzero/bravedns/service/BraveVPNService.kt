@@ -2110,6 +2110,7 @@ class BraveVPNService : VpnService(), ConnectionMonitor.NetworkListener, Network
 
             vpnAdapter?.closeTun()
             vpnAdapter = null
+            KojikiWgProxy.onEngineGone() // fork: the engine's local proxy servers went with it
             Logger.i(LOG_TAG_VPN, "stop vpn adapter")
         }
 
@@ -2512,6 +2513,7 @@ class BraveVPNService : VpnService(), ConnectionMonitor.NetworkListener, Network
                     // it dials its first upstream — restart the watchdog's warm-up so that burst
                     // isn't reported as a wedge.
                     KojikiDnsWatchdog.onTunnelUp()
+                    KojikiWgProxy.onEngineGone() // fork: a new engine starts without servers
                     KojikiNetDiag.onEngineUp("new engine (fresh alg table)")
                     io("tunInit") { vpnAdapter?.initResolverProxiesPcap(opts) }
                     io("rpnCheck") { checkForPlusSubscription() }
@@ -4170,8 +4172,15 @@ class BraveVPNService : VpnService(), ConnectionMonitor.NetworkListener, Network
         sipport: String,
         dipport: String
     ): Tab {
-        // no-op
-        return Tab()
+        // Fork (白い熊 考直): upstream never starts a local proxy server, so this was a stub that
+        // let everything through. The fork's servers (KojikiWgProxy) are asked here for every
+        // connection: refused unless the server is bridged to exactly its own WireGuard profile
+        // and that profile and its switch are on. Never a direct exit. No call into the engine.
+        val tab = Tab()
+        val ok = KojikiWgProxy.allows(sid, pid)
+        tab.block = !ok
+        if (!ok) KojikiNetDiag.onEvent("local proxy $sid: refused a connection to $dipport (bridged to '${pid}')")
+        return tab
     }
 
     // no need of go2kt here as it is called from go and just performs db operations
@@ -4348,6 +4357,18 @@ class BraveVPNService : VpnService(), ConnectionMonitor.NetworkListener, Network
     suspend fun addWireGuardProxy(id: String, force: Boolean = false) {
         logd("add wg from tunnel: $id")
         vpnAdapter?.addWgProxy(id, force)
+    }
+
+    // Fork (白い熊 考直): close the open connections of a uid and report the engine's answer
+    suspend fun kojikiCloseUid(uid: Int, reason: String): Boolean? {
+        if (uid == INVALID_UID) return null
+        return vpnAdapter?.kojikiCloseUid(FirewallManager.appId(uid, isPrimaryUser()), reason)
+    }
+
+    // Fork (白い熊 考直): the local proxy of a WireGuard profile; see KojikiWgProxy
+    suspend fun kojikiProxyServer(sid: String, url: String?): String? {
+        val adapter = vpnAdapter ?: return "the engine is not running"
+        return adapter.kojikiProxyServer(sid, url)
     }
 
     suspend fun readdCustomProxy() {

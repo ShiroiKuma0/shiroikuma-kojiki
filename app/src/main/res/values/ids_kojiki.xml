@@ -4,4 +4,5 @@
     <item name="kojiki_pill_kind" type="id" />
     <item name="kojiki_style_generation" type="id" />
     <item name="kojiki_row_icon" type="id" />
+    <item name="kojiki_wg_apps" type="id" />
 </resources>

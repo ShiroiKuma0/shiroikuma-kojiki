@@ -232,37 +232,10 @@ class WgIncludeAppsAdapter(
         }
 
         private fun showDestinationsDialog(mapping: ProxyApplicationMapping, retryText: String?) {
-            val field =
-                KojikiDialog.input(
-                    context,
-                    retryText ?: KojikiWgDestinations.text(context, proxyId, mapping.packageName),
-                    "10.9.0.0/24", multiLine = true)
-            field.inputType =
-                android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE or
-                    android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
-            field.typeface = android.graphics.Typeface.MONOSPACE
-            KojikiDialog.show(
-                context,
-                context.getString(R.string.kojiki_wgdest_title, mapping.appName),
-                listOf(
-                    KojikiDialog.Action(context.getString(R.string.lbl_cancel), leading = true),
-                    KojikiDialog.Action(context.getString(R.string.kojiki_wgdest_save), main = true) {
-                        val text = field.text?.toString().orEmpty()
-                        val bad = KojikiWgDestinations.firstInvalid(text)
-                        if (bad != null) {
-                            // nothing is stored: a typing error must never turn into "the whole profile"
-                            showToastUiCentered(
-                                context, context.getString(R.string.kojiki_wgdest_invalid, bad), Toast.LENGTH_LONG)
-                            showDestinationsDialog(mapping, text)
-                        } else {
-                            KojikiWgDestinations.set(context, proxyId, mapping.packageName, text)
-                            bindDestinations(mapping, true)
-                        }
-                    })
-            ) { box, _ ->
-                box.addView(field)
-                box.addView(KojikiDialog.helper(context, context.getString(R.string.kojiki_wgdest_help, proxyName)))
-            }
+            // one dialog for this list and for the rows under the profile's card
+            com.celzero.bravedns.customui.KojikiWgAppRows.showDestinationsDialog(
+                context, proxyId, proxyName, mapping.packageName, mapping.appName, retryText
+            ) { bindDestinations(mapping, true) }
         }
 
         private fun displayIcon(drawable: Drawable?) {
@@ -310,13 +283,11 @@ class WgIncludeAppsAdapter(
 
         private fun updateProxyIdForApp(mapping: ProxyApplicationMapping, include: Boolean) {
             io {
-                if (include) {
-                    addProxyToApp(mapping.uid, mapping.packageName, proxyId, proxyName)
-                    Logger.i(LOG_TAG_PROXY, "Included app: ${mapping.uid}, $proxyId, $proxyName")
-                } else {
-                    removeProxyFromApp(mapping.uid, mapping.packageName, proxyId)
-                    Logger.i(LOG_TAG_PROXY, "Removed app: ${mapping.uid}, $proxyId, $proxyName")
-                }
+                // Fork (白い熊 考直): one path for every switch — binds, keeps the app on the
+                // profile's list, and closes its open connections (KojikiWgApps.setBound)
+                com.celzero.bravedns.service.KojikiWgApps.setBound(
+                    context, proxyId, proxyName, mapping.packageName, include, "the apps list")
+                Logger.i(LOG_TAG_PROXY, "app ${mapping.uid} on $proxyId ($proxyName)? $include")
                 notifyAppModified()
                 uiCtx {
                     refresh()
@@ -364,23 +335,9 @@ class WgIncludeAppsAdapter(
                 .setPositiveButton(positiveTxt) { _: DialogInterface, _: Int ->
                     // apply change to all UIDs that share this package name
                     io {
-                        val packageNames: List<String> =
-                            FirewallManager.getPackageNamesByUid(mapping.uid)
-                        packageNames.forEach { pkgName: String ->
-                            val appInfo = FirewallManager.getAppInfoByPackage(pkgName)
-                            if (appInfo != null) {
-                                if (included) {
-                                    addProxyToApp(
-                                        appInfo.uid,
-                                        appInfo.packageName,
-                                        proxyId,
-                                        proxyName
-                                    )
-                                } else {
-                                    removeProxyFromApp(appInfo.uid, appInfo.packageName, proxyId)
-                                }
-                            }
-                        }
+                        // Fork (白い熊 考直): setBound covers every package of the uid
+                        com.celzero.bravedns.service.KojikiWgApps.setBound(
+                            context, proxyId, proxyName, mapping.packageName, included, "the apps list")
                         notifyAppModified()
                         uiCtx {
                             refresh()

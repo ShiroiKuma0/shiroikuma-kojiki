@@ -199,6 +199,13 @@ class WgMainActivity :
         )
     }
 
+    override fun onResume() {
+        super.onResume()
+        // Fork (白い熊 考直): bindings may have changed in the full apps list or on an app's own
+        // screen — the rows under each profile card are read again
+        wgConfigAdapter?.notifyDataSetChanged()
+    }
+
     private fun init() {
         setAdapter()
         collapseFab()

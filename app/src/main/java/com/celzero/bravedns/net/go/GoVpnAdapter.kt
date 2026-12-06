@@ -1284,6 +1284,10 @@ class GoVpnAdapter : KoinComponent {
             // the proxy is no longer in the tunnel, do not re-add it
             GlobalProxyHandler.untrack(wgId)
             removeResolver(wgId)
+            // Fork (白い熊 考直): the profile's local proxy goes with it, so its port refuses
+            com.celzero.bravedns.service.KojikiWgProxy.sync(context, id, false, "profile removed from the engine") { sid, url ->
+                kojikiProxyServer(sid, url)
+            }
             logEvent(Severity.LOW, "remove wg proxy", "removed wg proxy with id: $wgId")
             Logger.i(LOG_TAG_VPN, "$TAG remove wireguard proxy with id: $id")
         } catch (e: Exception) {
@@ -1322,6 +1326,11 @@ class GoVpnAdapter : KoinComponent {
             GlobalProxyHandler.track(id)
             val p = getProxies()?.addProxy(id, wgUserSpaceString)
             Logger.i(LOG_TAG_VPN, "$TAG added wireguard proxy with $id; success? ${p != null}")
+            // Fork (白い熊 考直): the profile's local proxy is bridged to THIS proxy object, so it is
+            // started again after every add — a server left on a replaced proxy dials nowhere.
+            com.celzero.bravedns.service.KojikiWgProxy.sync(context, proxyId, p != null, "profile added to the engine") { sid, url ->
+                kojikiProxyServer(sid, url)
+            }
             logEvent(Severity.LOW, "add wg proxy", "added wg proxy with id: $id, oneWg? $isOneWg")
         } catch (e: Exception) {
             Logger.e(LOG_TAG_VPN, "$TAG err adding wireguard proxy: ${e.message}", e)
@@ -1359,6 +1368,22 @@ class GoVpnAdapter : KoinComponent {
             // this will enable the config and initiate the add proxy to the tunnel
             WireguardManager.enableConfig(config)
         } catch (_: Exception) {}
+    }
+
+    /**
+     * Fork (白い熊 考直): close every open connection of [uid] and say what the engine answered —
+     * true = it had connections of that uid and closed them, false = it had none, null = no tunnel.
+     * (Upstream's closeConnections below does the same and tells nobody.)
+     */
+    suspend fun kojikiCloseUid(uid: Int, reason: String): Boolean? {
+        if (!tunnel.isConnected) return null
+        val id = uid.toString()
+        val res = tunnel.closeConns(id)
+        val closed = res.split(",").any { it.trim() == id }
+        try {
+            connTrackerDb.closeConnectionForUids(listOf(uid), reason)
+        } catch (_: Exception) {}
+        return closed
     }
 
     suspend fun closeConnections(connIds: List<String>, isUid: Boolean = false, reason: String) {
@@ -3078,6 +3103,34 @@ class GoVpnAdapter : KoinComponent {
         } catch (e: Exception) {
             Logger.w(LOG_TAG_PROXY, "$TAG err get active entitlement from: ${e.message}")
             return null
+        }
+    }
+
+    /**
+     * Fork (白い熊 考直): start the engine's HTTP proxy server [sid] at [url] ("http://user:pwd@
+     * 127.0.0.1:port"), or remove it when [url] is null. Returns null, or what went wrong.
+     * [sid] is a WireGuard proxy id: the engine bridges a new server to the proxy of the same
+     * name, so its connections leave through that profile. See KojikiWgProxy.
+     */
+    suspend fun kojikiProxyServer(sid: String, url: String?): String? {
+        if (!tunnel.isConnected) return "no tunnel"
+        return try {
+            val services = tunnel.services ?: return "the engine has no services"
+            services.removeServer(sid)
+            if (url == null) return null
+            val server = services.addServer(Backend.SVCHTTP, sid, url) ?: return "no server"
+            server.start()
+            // listening starts on its own goroutine; a port that is taken shows as "stopped" here
+            kotlinx.coroutines.delay(300)
+            if (server.status() == Backend.SOP.toInt()) {
+                services.removeServer(sid)
+                "could not listen (is the port taken?)"
+            } else null
+        } catch (e: Exception) {
+            // a server that could not be bridged must not stay: unbridged it would dial directly
+            try { tunnel.services?.removeServer(sid) } catch (_: Exception) { }
+            Logger.w(LOG_TAG_VPN, "$TAG kojiki proxy server $sid: ${e.message}")
+            e.message ?: e.javaClass.simpleName
         }
     }
 

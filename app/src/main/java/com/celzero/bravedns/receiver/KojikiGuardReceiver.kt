@@ -77,6 +77,12 @@ class KojikiGuardReceiver : BroadcastReceiver(), KoinComponent {
         const val ACTION_VPN_START = "com.celzero.bravedns.intent.action.KOJIKI_VPN_START"
         // Diagnostics → Translation probe, startable without the screen (same gate; no reply)
         const val ACTION_DIAG_PROBE = "com.celzero.bravedns.intent.action.KOJIKI_DIAG_PROBE"
+        // The local proxy of a WireGuard profile (KojikiWgProxy): is it up, and where — asked by
+        // an app that sends some of its connections through it (Kako's WireGuard tabs). Extra
+        // `wg` (id or name); the usual reply extras. The answer adds profile / profile_id / up /
+        // state / kind / host / port / user / password — the credentials only when the asking
+        // `reply_package` is on that profile's list of apps (error `not-on-list` otherwise).
+        const val ACTION_WG_PROXY = "com.celzero.bravedns.intent.action.KOJIKI_WG_PROXY"
         private const val TAG = "KojikiGuardReceiver"
 
         // a background broadcast may run 60 s under goAsync; the guard waits 20 s per step
@@ -92,6 +98,10 @@ class KojikiGuardReceiver : BroadcastReceiver(), KoinComponent {
                 "probe asked for by intent: " + (no ?: "started"), force = true
             )
             if (no == null) com.celzero.bravedns.service.KojikiEngineDiag.startProbe()
+            return
+        }
+        if (intent.action == ACTION_WG_PROXY) {
+            wgProxy(context.applicationContext, intent)
             return
         }
         val op = when (intent.action) {
@@ -144,6 +154,64 @@ class KojikiGuardReceiver : BroadcastReceiver(), KoinComponent {
             try {
                 KojikiNetDiag.onEvent("guard $op: ok? $ok${if (error.isNotEmpty()) " ($error)" else ""}")
                 reply(appCtx, intent, op, ok, error, SystemClock.elapsedRealtime() - started)
+            } finally {
+                pending.finish()
+            }
+        }
+    }
+
+    private fun wgProxy(ctx: Context, intent: Intent) {
+        val pkg = intent.getStringExtra("reply_package")?.trim().orEmpty()
+        val action = intent.getStringExtra("reply_action")?.trim().orEmpty()
+        val refused = persistentState.refuseAutomation(intent.getStringExtra("token"))
+        val pending = goAsync()
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            try {
+                val out =
+                    Intent(action).setPackage(pkg)
+                        .putExtra("request_id", intent.getStringExtra("request_id").orEmpty())
+                        .putExtra("op", "wg_proxy")
+                        .putExtra("version", BuildConfig.VERSION_NAME)
+                var error = ""
+                if (refused != null) {
+                    error = if (refused.contains("disabled")) "automation-disabled" else "bad-token"
+                } else {
+                    com.celzero.bravedns.service.WireguardManager.load(forceRefresh = false)
+                    val arg = intent.getStringExtra("wg")?.trim().orEmpty()
+                    val map =
+                        arg.toIntOrNull()?.let { com.celzero.bravedns.service.WireguardManager.getConfigFilesById(it) }
+                            ?: com.celzero.bravedns.service.WireguardManager.getAllMappings()
+                                .firstOrNull { it.name.equals(arg, ignoreCase = true) }
+                    if (map == null) {
+                        error = "no-such-profile"
+                    } else {
+                        val proxyId = com.celzero.bravedns.service.ProxyManager.ID_WG_BASE + map.id
+                        val state = com.celzero.bravedns.service.KojikiWgProxy.state(map.id)
+                        out.putExtra("profile", map.name)
+                            .putExtra("profile_id", map.id.toString())
+                            .putExtra("profile_on", map.isActive.toString())
+                            .putExtra("state", state.name.lowercase())
+                            .putExtra("up", (state == com.celzero.bravedns.service.KojikiWgProxy.State.UP).toString())
+                            .putExtra("kind", "http")
+                        if (pkg.isEmpty() ||
+                            !com.celzero.bravedns.service.KojikiWgApps.roster(ctx, proxyId).contains(pkg)) {
+                            error = "not-on-list"
+                        } else {
+                            out.putExtra("host", com.celzero.bravedns.service.KojikiWgProxy.HOST)
+                                .putExtra("port", com.celzero.bravedns.service.KojikiWgProxy.port(ctx, map.id).toString())
+                                .putExtra("user", com.celzero.bravedns.service.KojikiWgProxy.user(ctx, map.id))
+                                .putExtra("password", com.celzero.bravedns.service.KojikiWgProxy.password(ctx, map.id))
+                            if (state == com.celzero.bravedns.service.KojikiWgProxy.State.OFF) error = "proxy-off"
+                        }
+                    }
+                }
+                out.putExtra("ok", error.isEmpty().toString()).putExtra("error", error)
+                KojikiNetDiag.onEvent(
+                    "guard wg_proxy: asked by '$pkg' for '${intent.getStringExtra("wg").orEmpty()}' → " +
+                        error.ifEmpty { "answered" })
+                if (pkg.isNotEmpty() && action.isNotEmpty()) ctx.sendBroadcast(out)
+            } catch (e: Exception) {
+                Logger.e(LOG_TAG_VPN, "$TAG: wg_proxy: ${e.message}", e)
             } finally {
                 pending.finish()
             }

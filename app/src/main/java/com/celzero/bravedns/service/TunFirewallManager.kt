@@ -698,7 +698,7 @@ object TunFirewallManager : KoinComponent {
         return curnet.isActiveNetworkCellular
     }
 
-    private fun blockBackgroundData(
+    private suspend fun blockBackgroundData(
         uid: Int,
         accessibilityServiceFunctional: Boolean,
         onAccessibilityFailure: (() -> Unit)?,
@@ -714,7 +714,50 @@ object TunFirewallManager : KoinComponent {
 
         if (FirewallManager.isAppForeground(uid, keyguardManager)) return false
 
+        // Fork (白い熊 考直): not marked "in use" — but is it in front right now?
+        if (kojikiInFrontNow(uid, keyguardManager)) return false
+
         return true
+    }
+
+    private val kojikiFrontWaitAt = java.util.concurrent.ConcurrentHashMap<Int, Long>()
+    private const val KOJIKI_FRONT_WAIT_MS = 250L
+    private const val KOJIKI_FRONT_WAIT_EVERY_MS = 5_000L
+
+    /**
+     * Fork (白い熊 考直): an app that has just come to the front is not marked "in use" yet — the
+     * mark is set from a window-change report, a moment later — and its first lookup can beat
+     * the mark. On 2026-12-06 Kako, opened on a link, looked up `www.e15.cz` at 08:12:31.404;
+     * the answer came from the cache in under a millisecond and "app not in use" turned it into
+     * 0.0.0.0 at once: "address not found", and a reload loaded the page.
+     *
+     * So before that rule refuses, the system is asked which app's window is in front now. If it
+     * is this one, it is marked and let through. If not, the question is asked once more a
+     * quarter of a second later (the window may still be opening) — at most once per uid in five
+     * seconds, so an app that really is in the background costs one short wait, not one per
+     * lookup. A locked screen keeps the rule as it was.
+     */
+    private suspend fun kojikiInFrontNow(uid: Int, keyguardManager: KeyguardManager?): Boolean {
+        if (keyguardManager?.isKeyguardLocked == true) return false
+        fun front(): Boolean =
+            com.celzero.bravedns.util.BackgroundAccessibilityService.kojikiFrontUidNow() == uid
+        if (front()) {
+            FirewallManager.kojikiInUse("in front but not marked yet: uid $uid — let through and marked")
+            FirewallManager.trackForegroundApp(uid)
+            return true
+        }
+        val now = android.os.SystemClock.elapsedRealtime()
+        val last = kojikiFrontWaitAt[uid] ?: 0L
+        if (last != 0L && now - last < KOJIKI_FRONT_WAIT_EVERY_MS) return false
+        kojikiFrontWaitAt[uid] = now
+        kotlinx.coroutines.delay(KOJIKI_FRONT_WAIT_MS)
+        if (keyguardManager?.isKeyguardLocked == true) return false
+        if (FirewallManager.isAppForeground(uid, keyguardManager) || front()) {
+            FirewallManager.kojikiInUse("came to the front within ${KOJIKI_FRONT_WAIT_MS} ms: uid $uid — let through and marked")
+            FirewallManager.trackForegroundApp(uid)
+            return true
+        }
+        return false
     }
 
     private fun io(scope: CoroutineScope, s: String, f: suspend () -> Unit) =

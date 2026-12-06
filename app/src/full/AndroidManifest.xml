@@ -266,6 +266,15 @@
                 <action android:name="com.celzero.bravedns.intent.action.SET_WG_STATE" />
             </intent-filter>
         </receiver>
+        <!-- Fork (白い熊 考直): external automation to put one app on or off a WireGuard profile
+             (the switch of the profile's app list). Same gate as its siblings. See SetWgAppReceiver. -->
+        <receiver
+            android:name=".receiver.SetWgAppReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.celzero.bravedns.intent.action.SET_WG_APP" />
+            </intent-filter>
+        </receiver>
         <!-- Fork (白い熊 考直): the guard intents for 自由作業盤's 生存管理 VPN/internet guard —
              STATUS / RECYCLE / VPN_STOP / VPN_START, answered by a broadcast to the caller's
              package. Same `token` as SetAppRuleReceiver. See KojikiGuardReceiver. -->
@@ -278,6 +287,7 @@
                 <action android:name="com.celzero.bravedns.intent.action.KOJIKI_VPN_STOP" />
                 <action android:name="com.celzero.bravedns.intent.action.KOJIKI_VPN_START" />
                 <action android:name="com.celzero.bravedns.intent.action.KOJIKI_DIAG_PROBE" />
+                <action android:name="com.celzero.bravedns.intent.action.KOJIKI_WG_PROXY" />
             </intent-filter>
         </receiver>
         <!-- Fork (白い熊 考直): the 保存復元 state-export automation contract — headless category-ZIP

@@ -1016,6 +1016,11 @@ object TunDnsManager: KoinComponent {
         val blocked = FirewallRuleset.ground(rule)
         if (blocked) {
             trackDnsFilterReason(params.smm.fid, rule.id)
+            // Fork (白い熊 考直): an answer turned into a block by "app not in use" shows in the
+            // browser as "address not found" — say so in the Apps-in-use trace (off by default)
+            if (rule == FirewallRuleset.RULE4) {
+                FirewallManager.kojikiInUse("lookup of $domain by uid $uid refused: app not in use")
+            }
             logd("onUpstreamAnswer: blocked by firewall, rule: $rule, connInfo: $connInfo, ipcsv: ${params.ipcsv}")
             return dnsOptsFactory().apply {
                 tidcsv = Backend.BlockAll

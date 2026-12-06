@@ -886,6 +886,8 @@ object WireguardManager : KoinComponent {
             val proxyId = ID_WG_BASE + id
             ProxyManager.removeProxyId(proxyId)
             KojikiWgDestinations.forget(applicationContext, proxyId) // fork: its destination lists go with it
+            KojikiWgApps.forget(applicationContext, proxyId) // fork: and its list of apps
+            KojikiWgProxy.forget(applicationContext, id) // fork: and its local proxy
             mappings.remove(mappings.find { it.id == id })
             if (config != null) configs.remove(config)
             WgHopManager.handleWgDelete(id)
