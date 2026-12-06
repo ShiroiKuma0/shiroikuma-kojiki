@@ -2,6 +2,24 @@
 
 Everything built on top of stock [RethinkDNS](https://github.com/celzero/rethink-app). Current base: the **`v0.5.8`** upstream tag with its pinned firestack engine (`d3d530ea3e`) plus the fork’s DoH idle-pool, ALG stale-mapping, orphaned-ALG, IPv4-fallback, DoT-refusal, DNS64-question and proxy-credentials patches, and a Go runtime that counts the time the phone slept.
 
+## 0.5.8+064
+
+**An app can ask which WireGuard profiles it may use — so the browser's “WireGuard profile” setting becomes a picker instead of a typed name.**
+
+Built on upstream `v0.5.8`. No engine change.
+
+### Query `KOJIKI_WG_PROFILES`
+- Action `com.celzero.bravedns.intent.action.KOJIKI_WG_PROFILES`, receiver `com.celzero.bravedns.receiver.KojikiGuardReceiver`. Extras `reply_package`, `reply_action`, `request_id`, `token` (only while “require token” is on) — the same reply form and the same automation gate as `KOJIKI_WG_PROXY`.
+- The answer, to `reply_package` only: `op=wg_profiles`, `ok`, `error`, `version`, `count` and `profiles` — a JSON array, ordered by id, of `{"id","name","on","lockdown","proxy","port"}`; `proxy` is the local proxy's state (`off` / `up` / `profile_off` / `no_vpn` / `failed`).
+- **Only the profiles on whose app list the asking app stands are named** — the rule that already guards the proxy's credentials. An app on no list gets `count=0`, so a stranger learns no profile name, and every entry a picker offers is one the app can really use.
+- Never a password; the app asks `KOJIKI_WG_PROXY` for the profile it chose. A profile can be renamed, its id stays — store the id.
+- Catch-all profiles, and every profile in Simple mode, have no app list and are left out.
+- Traced under Diagnostics → VPN restarts: `guard wg_profiles: asked by '<pkg>' → N profile(s)`.
+- Measured on the phone with 白い熊 火狐 161.0+010: one request, answered with its one profile.
+
+### Measured with this build: WireGuard tabs leak nothing beside the tunnel
+- Read from kojiki's engine trace, in the last three of seven test loads: the page's host is resolved only by the profile's DNS, and the browser's own uid makes no lookup of it and opens no connection to it. The leaks found on the way (an early connection, two connectivity checkers) were the browser's and were closed there.
+
 ## 0.5.8+063
 
 **The apps of a WireGuard profile sit in its card with a switch each, a profile can open a local proxy for single connections, and a page opened in a browser that has just come to the front is no longer answered “address not found”.**
