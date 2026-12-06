@@ -10,7 +10,7 @@ A fork of [RethinkDNS](https://github.com/celzero/rethink-app) with **major addi
 
 Installs **side-by-side** with RethinkDNS (app id `shiroikuma.kojiki`).
 
-**📥 Latest release: [`0.5.8+059`](https://github.com/ShiroiKuma0/shiroikuma-kojiki/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-kojiki/releases)
+**📥 Latest release: [`0.5.8+063`](https://github.com/ShiroiKuma0/shiroikuma-kojiki/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-kojiki/releases)
 
 </div>
 
@@ -57,6 +57,13 @@ Upstream's Japanese translation covers less than half of the app. The fork trans
 
 ## 🎯 One WireGuard profile, one app, one network
 Binding an app to a full-tunnel profile sends everything it does through the tunnel — and with Lockdown on, cuts it off whenever the tunnel is down. In the fork a binding can carry a list of destinations: “this app uses this profile only for `10.9.0.0/24`”. Connections to those addresses go through WireGuard; everything else of the app, its DNS included, leaves as if it were not bound at all, tunnel up or down. One profile and one key can then be a full tunnel for one app and a private line to a single network for another.
+
+---
+
+## 🔀 An app on a WireGuard profile in one tap — or only some of its tabs
+Every WireGuard profile card lists its apps, each with a switch and a line that says where the app's traffic really goes: through the profile, directly because the profile is off, or blocked by Lockdown. A switched-off app stays on the list, a switch cuts the app's open connections so the change holds from the next request, and a switch that would leave an app blocked asks first. The same switch is an intent (`SET_WG_APP`) for automation.
+
+Each profile can also open a **local proxy** on the phone (HTTP CONNECT on 127.0.0.1, with a password): what an app sends to it leaves through that profile and nowhere else, names are resolved inside the tunnel, and with the profile off the port simply refuses. It is the door a browser needs to send some tabs through a VPN and the rest not.
 
 ---
 
