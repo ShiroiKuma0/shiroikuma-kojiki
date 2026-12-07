@@ -2,6 +2,56 @@
 
 Everything built on top of stock [RethinkDNS](https://github.com/celzero/rethink-app). Current base: the **`v0.5.8`** upstream tag with its pinned firestack engine (`d3d530ea3e`) plus the fork’s DoH idle-pool, ALG stale-mapping, orphaned-ALG, IPv4-fallback, DoT-refusal, DNS64-question and proxy-credentials patches, and a Go runtime that counts the time the phone slept.
 
+## 0.5.8+090
+
+**The WireGuard page is a tree of groups with a switch each, ninety profiles start in under a second, a profile is turned on when an app asks for it, and Compare finds the fastest one — nearest first, with the profiles off.**
+
+Built on upstream `v0.5.8`. Covers builds +065 to +090. No engine change.
+
+### The WireGuard page is a tree of groups
+- Profiles are arranged in groups and subgroups, as deep as wanted. A group row is a framed box: fold arrow, name, “12 of 30 on”, a switch, a “⋮” menu, and a six-dot handle at the right.
+- **One tap on a group's switch turns every profile below it on** — or off, when all are on. The switch has three states (off · some · all). Turning off profiles that are on with Lockdown asks first.
+- Groups are folded by default; the fold state, the order and the names are kept across starts.
+- **Drag by the handle** to reorder or move between levels: the dropped row takes the level of the row above it — into an unfolded group as its first child, after a folded group or a profile as its neighbour. A group folds when its drag starts.
+- Group menu: Select its profiles · New subgroup · Rename · Move to a group… · Delete the group (its content moves one level up). “New group” is the last row of the page.
+- A newly imported profile lands at the end of the top level.
+- **Carried in Export / Import** (the WireGuard category): the whole tree, mapped to the new profile ids. An older build skips the entry.
+- **Arranged once** on the first opening: “Finaltek” with the hub profile renamed “SSH hub” (the old name still resolves in `SET_WG_STATE`, `SET_WG_APP` and `KOJIKI_WG_PROXY`), and “IVPN” › continent › country › city, read from IVPN's server names — 欧州 › CZ チェコ · Praha › `cz-pra-cz1`. After that nothing is filed automatically.
+- The page no longer puts the profiles that are on first: its order is the tree's.
+
+### Ninety profiles start in under a second
+- The engine's `GetProxy` sleeps 2 s for a WireGuard id it does not hold, and upstream asked “is it there?” with it before every add and in every status read. Measured on +080: one profile every 2.0 s, 90 profiles up after 183 s — and again after every DNS-watchdog recycle or network loss.
+- The fork now asks `HasProxy` first. **Measured on +081: 90 profiles in the engine 0.6 s after it came up, 89 local proxies listening within 27.5 s, none failed.**
+- A profile that is being added is not added a second time (the start, a network change and the proxy handler each added what they found missing — one profile three times).
+- Trace lines under Diagnostics → VPN restarts: `wireguard add <name> (<id>): engine N ms …`, `wireguard start: N profile(s) added in N s`.
+- For scale: 90 profiles on weigh about 130 MB of memory and 47 threads more than 90 profiles off.
+
+### Profiles on demand
+- `KOJIKI_WG_PROXY` takes the string extra **`wake=1`**. When the asking app may use that profile's local proxy and the profile is off, kojiki turns it on, waits (at most 5 s) until the proxy listens, and answers as usual.
+- The answer's new extra `wake`: `woken` · `renewed` · `on` (it was on anyway) · `failed: <why>`. Every one of them is sent only once the proxy listens.
+- A profile kojiki woke is **turned off again after 10 minutes** with no new ask and under 4 KiB a minute through it. A profile that was on before, or switched by hand meanwhile, is never turned off by this. The woken set survives a restart of the process.
+- Traced as `wireguard on demand: …`. 白い熊 火狐 sends `wake=1` from 161.0.1+017.
+- `KOJIKI_WG_PROFILES` adds two fields per profile: `path` (the names of the groups it stands in, outermost first) and `place` (its position when the tree is read from the top) — for a picker that shows the same tree.
+- Not in this build: a mark on the card of a woken profile, a setting for the 10 minutes, waking by an app bound to the profile directly.
+
+### The order of an app's profiles, and Compare
+- An app bound to several profiles uses the first one that is on and reaches the destination. “Order · Compare ›” on the app's row opens the list; a tap on a profile makes it the first choice.
+- **Compare** measures each ticked profile once through its local proxy: the time to a TLS connection, then a download of at most 3 MB or 6 s. **A profile that is off is turned on for its test and off again**; one that was on is not touched.
+- Two starts: in the list's order, or **nearest first** — by distance from here to the server's city, read from the profile's name. “Here” is the country of the phone's time zone, or one chosen by hand (“From: … ›”); no location permission, nothing asked of the network.
+- The list sorts itself by download rate as results come in and shows the distance in km. Each row has the profile's own switch: **turning the winner on is done by hand**; “Save” stores the order only.
+- While a comparison runs there is one button, “Stop comparing — 3 of 89 measured”, which leaves the dialog open with what was measured. The run goes on when the dialog or the app is left.
+- The bottom button is “Close” while the order is unchanged, and “Cancel” / “Save” once it was changed. “All” / “None” / “The ones that are on” show which one is in effect by a thick frame.
+- The connect time of a profile turned on for its test includes its first handshake — read the rate.
+
+### Many profiles at once
+- **Selection on the WireGuard page**: long-tap a card to start, taps add, the “Select ›” pill opens the menu — all / none / the ones that are on · turn on / off · add apps (switch off or on) · switch apps off · remove apps · local proxy on / off · allow apps · move to a group · delete.
+- **A local proxy has its own list of apps that may use it**, apart from the profile's list of bound apps; `KOJIKI_WG_PROXY` and `KOJIKI_WG_PROFILES` answer by that list. Exported with the profile.
+- A name that several profiles share (a provider's list imported twice) is resolved to the one the asking app may use, then to one that is on.
+- The home screen's Proxy card counts a profile the engine does not hold yet as idle, not as failing.
+
+### Japanese
+- Every string of the above has its Japanese translation.
+
 ## 0.5.8+064
 
 **An app can ask which WireGuard profiles it may use — so the browser's “WireGuard profile” setting becomes a picker instead of a typed name.**
