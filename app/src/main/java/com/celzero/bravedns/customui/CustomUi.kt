@@ -313,15 +313,24 @@ object CustomUi {
                 if (v.maxCardElevation != 0f) v.maxCardElevation = 0f
                 if (v.useCompatPadding) v.useCompatPadding = false
                 // Configurable card border (0 dp = none).
-                val strokePx = (cfg.cardBorderWidth * context.resources.displayMetrics.density).toInt()
-                if (v.strokeWidth != strokePx) v.strokeWidth = strokePx
-                if (v.strokeColorStateList?.defaultColor != cfg.cardBorderColor) {
-                    v.setStrokeColor(cfg.cardBorderColor)
+                // A card whose frame carries state keeps it (tag kojiki_keep_stroke): the WireGuard
+                // profile cards draw on / off / failing with it, and this pass — which runs again
+                // on every layout — took the frame away from whichever card it reached last, so
+                // the boxes came and went with scrolling (0.5.8+070…+074).
+                if (v.getTag(R.id.kojiki_keep_stroke) != true) {
+                    val strokePx = (cfg.cardBorderWidth * context.resources.displayMetrics.density).toInt()
+                    if (v.strokeWidth != strokePx) v.strokeWidth = strokePx
+                    if (v.strokeColorStateList?.defaultColor != cfg.cardBorderColor) {
+                        v.setStrokeColor(cfg.cardBorderColor)
+                    }
                 }
                 // Home-screen cards paint a gradient drawable (home_screen_cards_bg — the "olive") on
                 // their content child; flatten any non-colour child background to the surface colour.
                 for (i in 0 until v.childCount) {
                     val c = v.getChildAt(i)
+                    // a child of ours that draws itself (the selection cover of a WireGuard
+                    // card) is not flattened: on 0.5.8+075 its tick became an opaque black sheet
+                    if (c.tag == NO_RESTYLE_TAG) continue
                     val bg = c.background
                     if (bg != null && bg !is ColorDrawable) c.setBackgroundColor(cfg.surfaceColor)
                 }

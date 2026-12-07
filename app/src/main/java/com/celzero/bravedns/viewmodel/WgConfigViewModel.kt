@@ -49,6 +49,9 @@ class WgConfigViewModel(private val wgConfigFilesDAO: WgConfigFilesDAO) : ViewMo
         wgConfigFilesDAO.insert(wgConfigFiles)
     }
 
+    // Fork (白い熊 考直): every profile, for the tree of the WireGuard page
+    fun kojikiAll(): LiveData<List<WgConfigFiles>> = wgConfigFilesDAO.kojikiAllLive()
+
     fun configCount(): LiveData<Int> {
         return wgConfigFilesDAO.getConfigCount()
     }

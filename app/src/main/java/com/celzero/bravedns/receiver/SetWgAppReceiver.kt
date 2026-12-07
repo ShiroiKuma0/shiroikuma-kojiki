@@ -104,7 +104,7 @@ class SetWgAppReceiver : BroadcastReceiver(), KoinComponent {
 
         val wgArg = intent.getStringExtra("wg")?.trim()
         if (wgArg.isNullOrEmpty()) return fail(context, "missing 'wg' (id or name)")
-        val map = resolveConfig(wgArg) ?: return fail(context, "WG not found: $wgArg")
+        val map = resolveConfig(context, wgArg) ?: return fail(context, "WG not found: $wgArg")
         val pkg = intent.getStringExtra("pkg")?.trim()
         if (pkg.isNullOrEmpty()) return fail(context, "missing 'pkg'")
         if (FirewallManager.getAppInfoByPackage(pkg) == null) return fail(context, "app not found: $pkg")
@@ -126,9 +126,11 @@ class SetWgAppReceiver : BroadcastReceiver(), KoinComponent {
         }
     }
 
-    private fun resolveConfig(arg: String): WgConfigFilesImmutable? {
+    private fun resolveConfig(context: android.content.Context, arg: String): WgConfigFilesImmutable? {
         arg.toIntOrNull()?.let { id -> WireguardManager.getConfigFilesById(id)?.let { return it } }
         return WireguardManager.getAllMappings().firstOrNull { it.name.equals(arg, ignoreCase = true) }
+            // Fork (白い熊 考直): a name the profile had before the fork renamed it (KojikiWgArrange)
+            ?: com.celzero.bravedns.service.KojikiWgTree.aliasId(context, arg)?.let { WireguardManager.getConfigFilesById(it) }
     }
 
     private suspend fun ok(context: Context, map: WgConfigFilesImmutable, pkg: String, on: Boolean): String {
