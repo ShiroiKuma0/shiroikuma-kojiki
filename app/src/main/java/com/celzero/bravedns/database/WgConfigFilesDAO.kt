@@ -44,6 +44,11 @@ interface WgConfigFilesDAO {
     )
     fun getWgConfigs(): List<WgConfigFiles>
 
+    // Fork (白い熊 考直): every profile at once, for the tree of the WireGuard page (KojikiWgTree) —
+    // its order is the tree's, not a query's
+    @Query("select * from WgConfigFiles order by name collate nocase asc")
+    fun kojikiAllLive(): LiveData<List<WgConfigFiles>>
+
     // TODO: should remove this query post v055o
     // sometimes the db update does not delete the entry, so adding this as precaution
     @Query("select * from WgConfigFiles where id in (0, 1)")

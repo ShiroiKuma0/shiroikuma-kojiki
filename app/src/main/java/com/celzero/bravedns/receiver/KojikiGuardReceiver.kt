@@ -85,7 +85,7 @@ class KojikiGuardReceiver : BroadcastReceiver(), KoinComponent {
         const val ACTION_WG_PROXY = "com.celzero.bravedns.intent.action.KOJIKI_WG_PROXY"
         // Which WireGuard profiles the asking app may use (白い熊, 2026-12-06: Kako's profile
         // setting becomes a picker). No `wg` extra. The answer adds count and `profiles`, a JSON
-        // array of {"id","name","on","lockdown","proxy","port"} — only the profiles on whose
+        // array of {"id","name","on","lockdown","proxy","port","path","place"} — only the profiles on whose
         // list of apps `reply_package` stands, so a stranger learns no profile name; never a
         // password. A profile without a list (catch-all, Simple mode) is left out.
         const val ACTION_WG_PROFILES = "com.celzero.bravedns.intent.action.KOJIKI_WG_PROFILES"
@@ -183,28 +183,60 @@ class KojikiGuardReceiver : BroadcastReceiver(), KoinComponent {
                         .putExtra("op", "wg_proxy")
                         .putExtra("version", BuildConfig.VERSION_NAME)
                 var error = ""
+                var kojikiSameName = 0
+                var kojikiAnsweredId = -1
                 if (refused != null) {
                     error = if (refused.contains("disabled")) "automation-disabled" else "bad-token"
                 } else {
                     com.celzero.bravedns.service.WireguardManager.load(forceRefresh = false)
+                    com.celzero.bravedns.service.KojikiWgProxy.migrateAllowedOnce(ctx)
                     val arg = intent.getStringExtra("wg")?.trim().orEmpty()
+                    // Fork: a name can stand for several profiles (an import of a provider's whole
+                    // list brings the ones already there a second time). On 2026-12-07 the asker
+                    // was refused from 22:00 on for names it had been answered for until 21:55 —
+                    // the first profile of that name was taken, whichever it was. Among those of
+                    // one name: the one whose proxy the asker may use, then one that is on.
                     val map =
                         arg.toIntOrNull()?.let { com.celzero.bravedns.service.WireguardManager.getConfigFilesById(it) }
                             ?: com.celzero.bravedns.service.WireguardManager.getAllMappings()
-                                .firstOrNull { it.name.equals(arg, ignoreCase = true) }
+                                .filter { it.name.equals(arg, ignoreCase = true) }
+                                .sortedWith(
+                                    compareByDescending<com.celzero.bravedns.database.WgConfigFilesImmutable> {
+                                        com.celzero.bravedns.service.KojikiWgProxy.allowed(ctx, it.id).contains(pkg)
+                                    }.thenByDescending { it.isActive }.thenBy { it.id })
+                                .firstOrNull()
+                            // a name the profile had before the fork renamed it (KojikiWgArrange)
+                            ?: com.celzero.bravedns.service.KojikiWgTree.aliasId(ctx, arg)
+                                ?.let { com.celzero.bravedns.service.WireguardManager.getConfigFilesById(it) }
+                    kojikiSameName =
+                        if (map == null) 0
+                        else com.celzero.bravedns.service.WireguardManager.getAllMappings()
+                            .count { it.name.equals(map.name, ignoreCase = true) }
+                    kojikiAnsweredId = map?.id ?: -1
                     if (map == null) {
                         error = "no-such-profile"
                     } else {
                         val proxyId = com.celzero.bravedns.service.ProxyManager.ID_WG_BASE + map.id
+                        // Fork: on demand (KojikiWgOnDemand). An asker that may use the profile's
+                        // proxy and sends wake=1 has the profile turned on (or its time renewed);
+                        // the answer below is made after that, so it carries the state reached.
+                        var mapNow = map
+                        if (intent.getStringExtra("wake") == "1" && pkg.isNotEmpty() &&
+                            com.celzero.bravedns.service.KojikiWgProxy.allowed(ctx, map.id).contains(pkg)) {
+                            val woke = com.celzero.bravedns.service.KojikiWgOnDemand.wake(ctx, map.id, pkg)
+                            out.putExtra("wake", woke)
+                            mapNow = com.celzero.bravedns.service.WireguardManager.getConfigFilesById(map.id) ?: map
+                        }
                         val state = com.celzero.bravedns.service.KojikiWgProxy.state(map.id)
                         out.putExtra("profile", map.name)
                             .putExtra("profile_id", map.id.toString())
-                            .putExtra("profile_on", map.isActive.toString())
+                            .putExtra("profile_on", mapNow.isActive.toString())
                             .putExtra("state", state.name.lowercase())
                             .putExtra("up", (state == com.celzero.bravedns.service.KojikiWgProxy.State.UP).toString())
                             .putExtra("kind", "http")
+                        // the proxy's own list of apps that may use it — not the profile's list of apps
                         if (pkg.isEmpty() ||
-                            !com.celzero.bravedns.service.KojikiWgApps.roster(ctx, proxyId).contains(pkg)) {
+                            !com.celzero.bravedns.service.KojikiWgProxy.allowed(ctx, map.id).contains(pkg)) {
                             error = "not-on-list"
                         } else {
                             out.putExtra("host", com.celzero.bravedns.service.KojikiWgProxy.HOST)
@@ -218,7 +250,9 @@ class KojikiGuardReceiver : BroadcastReceiver(), KoinComponent {
                 out.putExtra("ok", error.isEmpty().toString()).putExtra("error", error)
                 KojikiNetDiag.onEvent(
                     "guard wg_proxy: asked by '$pkg' for '${intent.getStringExtra("wg").orEmpty()}' → " +
-                        error.ifEmpty { "answered" })
+                        error.ifEmpty { "answered" } +
+                        (if (kojikiAnsweredId >= 0) " [wg$kojikiAnsweredId" +
+                            (if (kojikiSameName > 1) ", $kojikiSameName profiles of that name" else "") + "]" else ""))
                 if (pkg.isNotEmpty() && action.isNotEmpty()) ctx.sendBroadcast(out)
             } catch (e: Exception) {
                 Logger.e(LOG_TAG_VPN, "$TAG: wg_proxy: ${e.message}", e)
@@ -246,11 +280,11 @@ class KojikiGuardReceiver : BroadcastReceiver(), KoinComponent {
                     error = if (refused.contains("disabled")) "automation-disabled" else "bad-token"
                 } else if (pkg.isNotEmpty()) {
                     com.celzero.bravedns.service.WireguardManager.load(forceRefresh = false)
+                    com.celzero.bravedns.service.KojikiWgProxy.migrateAllowedOnce(ctx)
                     val simple = com.celzero.bravedns.service.WireguardManager.oneWireGuardEnabled()
                     for (map in com.celzero.bravedns.service.WireguardManager.getAllMappings().sortedBy { it.id }) {
                         if (simple || map.isCatchAll || map.oneWireGuard) continue
-                        val proxyId = com.celzero.bravedns.service.ProxyManager.ID_WG_BASE + map.id
-                        if (!com.celzero.bravedns.service.KojikiWgApps.roster(ctx, proxyId).contains(pkg)) continue
+                        if (!com.celzero.bravedns.service.KojikiWgProxy.allowed(ctx, map.id).contains(pkg)) continue
                         list.put(
                             org.json.JSONObject()
                                 .put("id", map.id)
@@ -258,7 +292,12 @@ class KojikiGuardReceiver : BroadcastReceiver(), KoinComponent {
                                 .put("on", map.isActive)
                                 .put("lockdown", map.isLockdown)
                                 .put("proxy", com.celzero.bravedns.service.KojikiWgProxy.state(map.id).name.lowercase())
-                                .put("port", com.celzero.bravedns.service.KojikiWgProxy.port(ctx, map.id)))
+                                .put("port", com.celzero.bravedns.service.KojikiWgProxy.port(ctx, map.id))
+                                // the groups the profile stands in on the WireGuard page, outermost
+                                // first, and its place in the page's order (KojikiWgTree) — for a
+                                // picker that walks the same tree
+                                .put("path", org.json.JSONArray(com.celzero.bravedns.service.KojikiWgTree.pathOf(ctx, map.id)))
+                                .put("place", com.celzero.bravedns.service.KojikiWgTree.placeOf(ctx, map.id)))
                     }
                 }
                 out.putExtra("ok", error.isEmpty().toString()).putExtra("error", error)

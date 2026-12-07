@@ -100,7 +100,10 @@ object KojikiWgApps {
         val excluded: Boolean,       // firewall rule Exclude: outside the tunnel, a binding does nothing
         val proxyExcluded: Boolean,  // kept off every proxy (upstream's per-app setting)
         val others: List<String>,
-        val destinations: String
+        val destinations: String,
+        // every WireGuard profile the app is bound to, in the order it uses them (KojikiWgOrder):
+        // proxy id to name; the first one is its first choice
+        val order: List<Pair<String, String>> = emptyList()
     )
 
     /** The rows of [proxyId]: its roster and every app bound to it right now; bound first, then by name. */
@@ -132,7 +135,14 @@ object KojikiWgApps {
                     FirewallManager.appStatus(uid) == FirewallManager.FirewallStatus.EXCLUDE,
                     FirewallManager.isAppExcludedFromProxy(uid),
                     others,
-                    KojikiWgDestinations.summary(context, proxyId, pkg)))
+                    KojikiWgDestinations.summary(context, proxyId, pkg),
+                    KojikiWgOrder.sort(
+                        FirewallManager.getPackageNamesByUid(uid) + pkg,
+                        ProxyManager.getProxyIdsForApp(uid).filter { WireguardManager.isWgProxyId(it) })
+                        .map { id ->
+                            id to (id.removePrefix(ProxyManager.ID_WG_BASE).toIntOrNull()
+                                ?.let { WireguardManager.getConfigName(it) }?.ifBlank { id } ?: id)
+                        }))
         }
         return out.sortedWith(compareByDescending<Row> { it.bound }.thenBy { it.label.lowercase() })
     }
@@ -179,6 +189,24 @@ object KojikiWgApps {
                 (if (packages.size > 1) ", ${packages.size} packages" else "") +
                 ") ${if (on) "on" else "off"} $proxyName [$proxyId] by $why; $closed")
         return if (on) Result.ON else Result.OFF
+    }
+
+    /**
+     * Set the order in which the app of [packageName] uses the profiles it is bound to, and close
+     * its open connections so that the next ones are chosen by it.
+     */
+    suspend fun setOrder(context: Context, packageName: String, order: List<String>, names: String) {
+        val info = FirewallManager.getAppInfoByPackage(packageName) ?: return
+        val packages = (FirewallManager.getPackageNamesByUid(info.uid) + packageName).distinct()
+        KojikiWgOrder.set(context, packages, order)
+        val closed =
+            when (VpnController.kojikiCloseUid(info.uid, REASON)) {
+                true -> "the engine closed its open connections"
+                false -> "the engine had no open connection of it"
+                null -> "no tunnel, nothing to close"
+            }
+        KojikiDiag.log(
+            KojikiDiag.Group.VPN, "wireguard app: $packageName (uid ${info.uid}) order of profiles: $names; $closed")
     }
 
     /** Take the app off the profile and off its list. */

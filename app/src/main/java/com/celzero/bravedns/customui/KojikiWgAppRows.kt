@@ -67,6 +67,9 @@ object KojikiWgAppRows {
     private const val MENU_TEST = 4
     private const val MENU_COPY = 5
     private const val MENU_PASSWORD = 6
+    private const val MENU_ALLOW = 7
+    private const val MENU_ORDER = 8
+    private const val MENU_DISALLOW_BASE = 100 // + the index in the sorted list of allowed apps
 
     private fun dp(context: Context, v: Float): Int = (v * context.resources.displayMetrics.density + 0.5f).toInt()
 
@@ -84,6 +87,18 @@ object KojikiWgAppRows {
      */
     fun attach(card: MaterialCardView, title: View): LinearLayout {
         val context = card.context
+        // The card's own lines each carry 5 dp above and below and its switch 15 dp: with tens of
+        // profiles the page was mostly air (白い熊, 2026-12-07). Tightened here, at run time —
+        // upstream's layout stays as it is.
+        title.setPaddingRelative(title.paddingStart, dp(context, 6f), title.paddingEnd, dp(context, 2f))
+        for (id in intArrayOf(
+            R.id.interface_status, R.id.interface_apps_count, R.id.interface_active_uptime,
+            R.id.interface_active_rx_tx, R.id.interface_name_text, R.id.interface_id_text)) {
+            card.findViewById<View>(id)?.let { it.setPaddingRelative(it.paddingStart, dp(context, 1f), it.paddingEnd, dp(context, 1f)) }
+        }
+        card.findViewById<View>(R.id.interface_switch)?.let {
+            it.setPaddingRelative(it.paddingStart, dp(context, 2f), it.paddingEnd, dp(context, 2f))
+        }
         val column = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         val at = card.indexOfChild(title)
         card.removeView(title)
@@ -95,7 +110,7 @@ object KojikiWgAppRows {
                 orientation = LinearLayout.VERTICAL
                 // taps between the rows must not open the profile's detail screen
                 isClickable = true
-                setPaddingRelative(dp(context, 13f), 0, dp(context, 13f), dp(context, 10f))
+                setPaddingRelative(dp(context, 13f), 0, dp(context, 13f), dp(context, 6f))
                 visibility = View.GONE
             }
         column.addView(
@@ -106,13 +121,37 @@ object KojikiWgAppRows {
         return list
     }
 
-    private class Loaded(val rows: List<KojikiWgApps.Row>, val icons: Map<String, Drawable?>)
+    /** [allowed]: the apps that may use the profile's local proxy, package name → label, by label. */
+    private class Loaded(
+        val rows: List<KojikiWgApps.Row>, val icons: Map<String, Drawable?>, val allowed: List<Pair<String, String>>)
 
     /**
      * Fill [list] for [config]. [onChanged] runs after a switch changed a binding; [enableProfile]
      * turns the profile on the way the card's own switch does.
      */
     fun bind(list: LinearLayout, config: WgConfigFiles, enableProfile: () -> Unit, onChanged: () -> Unit) {
+        // A binding or an order changed under one card says something on the others too (“fallback
+        // after …”, the order menu): every other card on screen is read again. On 0.5.8+066 the
+        // card of the first profile kept its old line and offered no “Order of profiles”.
+        lists.add(list)
+        list.setTag(R.id.kojiki_wg_apps_refresh, onChanged)
+        bindOne(list, config, enableProfile) {
+            onChanged()
+            for (other in lists.toList()) {
+                if (other === list || !other.isAttachedToWindow) continue
+                @Suppress("UNCHECKED_CAST")
+                (other.getTag(R.id.kojiki_wg_apps_refresh) as? (() -> Unit))?.invoke()
+            }
+        }
+    }
+
+    // weak: a list view must not be kept alive by standing here
+    private val lists: MutableSet<LinearLayout> =
+        java.util.Collections.newSetFromMap(java.util.WeakHashMap<LinearLayout, Boolean>())
+
+    private val cache = HashMap<String, Loaded>() // main thread only
+
+    private fun bindOne(list: LinearLayout, config: WgConfigFiles, enableProfile: () -> Unit, onChanged: () -> Unit) {
         val context = list.context
         // how the card turns its profile on (with upstream's checks); read by the Lockdown question
         list.setTag(R.id.kojiki_wg_apps, enableProfile)
@@ -126,17 +165,37 @@ object KojikiWgAppRows {
         val owner = context as? LifecycleOwner ?: return
         val proxyId = ProxyManager.ID_WG_BASE + config.id
         list.tag = proxyId
+        // What was read last for this profile is shown at once, so that the card has its height
+        // from the first frame; a row view that comes from another profile must not show that
+        // profile's apps meanwhile. Filling only after the read made the page jump while
+        // scrolling and at every refresh (0.5.8+060…+074).
+        val known = cache[proxyId]
+        if (known != null) {
+            fill(list, config, proxyId, known, onChanged)
+        } else {
+            list.removeAllViews()
+            list.visibility = View.GONE
+        }
         owner.lifecycleScope.launch {
             val loaded =
                 withContext(Dispatchers.IO) {
+                    KojikiWgProxy.migrateAllowedOnce(context)
                     val rows = KojikiWgApps.rows(context, proxyId)
                     val icons = HashMap<String, Drawable?>()
                     for (r in rows.take(MAX_ROWS)) {
                         icons[r.packageName] =
                             if (r.installed) Utilities.getIcon(context, r.packageName, r.label) else null
                     }
-                    Loaded(rows, icons)
+                    val allowed =
+                        KojikiWgProxy.allowed(context, config.id)
+                            .map { pkg ->
+                                pkg to (com.celzero.bravedns.service.FirewallManager.getAppInfoByPackage(pkg)
+                                    ?.appName?.ifBlank { pkg } ?: pkg)
+                            }
+                            .sortedBy { it.second.lowercase() }
+                    Loaded(rows, icons, allowed)
                 }
+            cache[proxyId] = loaded
             if (list.tag != proxyId) return@launch // the row view shows another profile by now
             fill(list, config, proxyId, loaded, onChanged)
         }
@@ -156,7 +215,7 @@ object KojikiWgAppRows {
             LinearLayout(context).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                setPaddingRelative(0, dp(context, 4f), 0, dp(context, 4f))
+                setPaddingRelative(0, dp(context, 1f), 0, dp(context, 1f))
             }
         val on = rows.count { it.bound }
         val title =
@@ -169,7 +228,7 @@ object KojikiWgAppRows {
                 textSize = 14f
                 typeface = Typeface.DEFAULT_BOLD
                 setTextColor(textColor(context))
-                setPaddingRelative(0, dp(context, 6f), dp(context, 8f), dp(context, 6f))
+                setPaddingRelative(0, dp(context, 4f), dp(context, 8f), dp(context, 4f))
                 setOnClickListener {
                     KojikiWgApps.setOpen(context, proxyId, !open)
                     fill(list, config, proxyId, loaded, onChanged)
@@ -178,7 +237,16 @@ object KojikiWgAppRows {
         header.addView(title, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         header.addView(
             pill(context, context.getString(R.string.kojiki_wgapps_add) + "  ›") {
-                showPicker(context, config, proxyId, loaded.rows.map { it.packageName }.toSet(), onChanged)
+                showPicker(
+                    context, context.getString(R.string.kojiki_wgapps_pick_title, config.name),
+                    context.getString(R.string.kojiki_wgapps_pick_help),
+                    context.getString(R.string.kojiki_wgapps_pick_listed),
+                    loaded.rows.map { it.packageName }.toSet()
+                ) { picked ->
+                    KojikiWgApps.add(context, proxyId, picked)
+                    KojikiWgApps.setOpen(context, proxyId, true)
+                    onChanged()
+                }
             })
         list.addView(header)
         if (!open) return
@@ -199,7 +267,7 @@ object KojikiWgAppRows {
                     }
                 })
         }
-        list.addView(proxyRow(list, config, onChanged))
+        list.addView(proxyRow(list, config, loaded.allowed, onChanged))
     }
 
     /** An outlined pill, thin frame: background first, then the padding (Feature 32). */
@@ -241,7 +309,7 @@ object KojikiWgAppRows {
         LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPaddingRelative(0, dp(context, 5f), 0, dp(context, 5f))
+            setPaddingRelative(0, dp(context, 3f), 0, dp(context, 3f))
         }
 
     private fun appRow(
@@ -277,7 +345,14 @@ object KojikiWgAppRows {
                     parts.add(
                         if (r.destinations.isNotEmpty()) context.getString(R.string.kojiki_wgdest_only, r.destinations)
                         else context.getString(R.string.kojiki_wgapps_via))
-                    if (r.others.isNotEmpty()) {
+                    if (r.order.size > 1) {
+                        // bound to several: which one it uses first (KojikiWgOrder)
+                        parts.add(
+                            if (r.order.first().first == proxyId) {
+                                context.getString(
+                                    R.string.kojiki_wgorder_first, r.order.drop(1).joinToString(", ") { it.second })
+                            } else context.getString(R.string.kojiki_wgorder_fallback, r.order.first().second))
+                    } else if (r.others.isNotEmpty()) {
                         warn = true
                         parts.add(context.getString(R.string.kojiki_wgapps_also_on, r.others.joinToString(", ")))
                     }
@@ -295,6 +370,17 @@ object KojikiWgAppRows {
                 if (!r.installed) alpha = 0.5f
             })
         texts.addView(note(context, line, warn))
+        // bound to several profiles: the order and the comparison are one visible tap away
+        if (r.installed && r.bound && r.order.size > 1) {
+            texts.addView(
+                LinearLayout(context).apply {
+                    setPaddingRelative(0, dp(context, 5f), 0, dp(context, 2f))
+                    addView(
+                        pill(context, context.getString(R.string.kojiki_wgorder_pill) + "  ›") {
+                            showOrderDialog(context, r, onChanged)
+                        })
+                })
+        }
         row.addView(texts, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
 
         val usable = r.installed && !r.excluded && !(r.proxyExcluded && !r.bound)
@@ -385,6 +471,12 @@ object KojikiWgAppRows {
                     MENU_DESTINATIONS, context.getString(R.string.kojiki_wgapps_menu_destinations),
                     icon = R.drawable.ic_filter, opens = true))
         }
+        if (r.installed && r.bound && r.order.size > 1) {
+            items.add(
+                CustomUi.MenuItem(
+                    MENU_ORDER, context.getString(R.string.kojiki_wgorder_menu),
+                    icon = R.drawable.ic_kojiki_sort, opens = true))
+        }
         if (r.installed) {
             items.add(
                 CustomUi.MenuItem(
@@ -399,6 +491,7 @@ object KojikiWgAppRows {
             when (id) {
                 MENU_DESTINATIONS ->
                     showDestinationsDialog(context, proxyId, config.name, r.packageName, r.label, null, onChanged)
+                MENU_ORDER -> showOrderDialog(context, r, onChanged)
                 MENU_RULES ->
                     context.startActivity(
                         Intent(context, AppInfoActivity::class.java).putExtra(AppInfoActivity.INTENT_UID, r.uid))
@@ -415,15 +508,355 @@ object KojikiWgAppRows {
         }
     }
 
+    /**
+     * The order in which an app bound to several profiles uses them: a tap on a profile makes it
+     * the first choice; "Compare" measures each once (time to connect, download rate) and shows
+     * the numbers — it changes nothing by itself.
+     */
+    private fun showOrderDialog(context: Context, r: KojikiWgApps.Row, onChanged: () -> Unit) {
+        val owner = context as? LifecycleOwner ?: return
+        val order = ArrayList(r.order)
+        // the comparison belongs to the process, not to this dialog: it goes on when the dialog
+        // or the app is left, and what it measured is here again when the dialog is opened
+        val run = KojikiWgCompare.of(r.packageName)
+        val results = run.results
+        val rows = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        val stamp = note(context, "", false)
+        // which ones "Compare" measures: with tens of profiles nobody wants them all. Up to
+        // three start ticked; more start unticked and are picked by hand.
+        val picked = HashSet<String>()
+        if (results.isNotEmpty()) picked.addAll(results.keys.filter { id -> order.any { it.first == id } })
+        else if (order.size <= 3) picked.addAll(order.map { it.first })
+        // which of "All / None / The ones that are on" set the ticks as they stand: its frame is
+        // thick. A tick changed by hand afterwards ends that.
+        val tickPills = ArrayList<TextView>()
+        var tickMode = -1
+        fun paintTicks() {
+            val accent = KojikiDialog.accentOf(context)
+            tickPills.forEachIndexed { i, v ->
+                val on = i == tickMode
+                v.typeface = if (on) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+                v.background =
+                    GradientDrawable().apply {
+                        cornerRadius = dp(context, 100f).toFloat()
+                        setStroke(dp(context, if (on) 3f else 1.25f).coerceAtLeast(1), accent)
+                    }
+                v.setPaddingRelative(dp(context, 14f), dp(context, 5f), dp(context, 14f), dp(context, 5f))
+            }
+        }
+        var compare: TextView? = null
+        var stop: TextView? = null
+        var nearLineRef: View? = null
+        fun paintCompare() {
+            // while a comparison runs there is one button, "Stop comparing"; the two that start
+            // one are back when it has ended
+            compare?.text = context.getString(R.string.kojiki_wgorder_compare_n, picked.size)
+            compare?.alpha = if (picked.isEmpty()) 0.38f else 1f
+            compare?.visibility = if (run.running) View.GONE else View.VISIBLE
+            nearLineRef?.visibility = if (run.running) View.GONE else View.VISIBLE
+            stop?.text = context.getString(R.string.kojiki_wgorder_stop, run.done, run.total)
+            stop?.visibility = if (run.running) View.VISIBLE else View.GONE
+        }
+
+        var paintButtons: () -> Unit = {}
+
+        fun paint() {
+            paintButtons()
+            rows.removeAllViews()
+            stamp.visibility = if (run.at > 0L) View.VISIBLE else View.GONE
+            if (run.at > 0L) {
+                stamp.text =
+                    context.getString(
+                        R.string.kojiki_wgorder_measured,
+                        android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date(run.at)))
+            }
+            // after "Nearest first" the list is shown by what was measured: the fastest on top,
+            // then the ones still to come, the nearest first. The number stays the place in the order.
+            val shown =
+                if (!run.nearest && run.mbit.isEmpty()) order.toList()
+                else order.sortedWith(
+                    compareBy<Pair<String, String>> { if (run.mbit.containsKey(it.first)) 0 else 1 }
+                        .thenByDescending { run.mbit[it.first] ?: 0.0 }
+                        .thenBy { run.km[it.first] ?: Double.MAX_VALUE })
+            shown.forEach { p ->
+                val i = order.indexOf(p)
+                val box =
+                    LinearLayout(context).apply {
+                        orientation = LinearLayout.VERTICAL
+                        setPaddingRelative(0, dp(context, 8f), 0, dp(context, 8f))
+                    }
+                box.addView(
+                    TextView(context).apply {
+                        tag = CustomUi.NO_RESTYLE_TAG
+                        text = "${i + 1}. ${p.second}"
+                        textSize = 15f
+                        typeface = if (i == 0) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+                        setTextColor(if (i == 0) KojikiDialog.accentOf(context) else KojikiDialog.textOf(context))
+                    })
+                box.addView(
+                    note(
+                        context,
+                        (if (i == 0) context.getString(R.string.kojiki_wgorder_row_first)
+                        else context.getString(R.string.kojiki_wgorder_row_fallback)) +
+                            (run.km[p.first]?.let { " · " + context.getString(R.string.kojiki_wgorder_km, it.toInt()) } ?: "") +
+                            (results[p.first]?.let { " · $it" } ?: ""),
+                        false))
+                if (i > 0) {
+                    box.setOnClickListener {
+                        order.remove(p)
+                        order.add(0, p)
+                        paint()
+                    }
+                }
+                val line =
+                    LinearLayout(context).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        gravity = Gravity.CENTER_VERTICAL
+                    }
+                line.addView(box, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                // the profile's own switch: after a comparison the winner is turned on here, by hand
+                val pid = p.first.removePrefix(ProxyManager.ID_WG_BASE).toIntOrNull()
+                val isOn = pid?.let { WireguardManager.getConfigFilesById(it)?.isActive } == true
+                val measuringNow = run.running && results[p.first] == context.getString(R.string.kojiki_wgorder_measuring)
+                line.addView(
+                    KojikiWgTreeAdapter.TriSwitch(context).apply {
+                        tag = CustomUi.NO_RESTYLE_TAG
+                        state = if (isOn) KojikiWgTreeAdapter.TriSwitch.ON else KojikiWgTreeAdapter.TriSwitch.OFF
+                        alpha = if (measuringNow) 0.38f else 1f
+                        setOnClickListener {
+                            // not while it is being measured: the comparison holds it for its test
+                            if (measuringNow || pid == null) return@setOnClickListener
+                            owner.lifecycleScope.launch {
+                                withContext(Dispatchers.IO) {
+                                    val cfg = WireguardManager.getConfigFilesById(pid) ?: return@withContext
+                                    val can =
+                                        com.celzero.bravedns.service.VpnController.hasTunnel() &&
+                                            !WireguardManager.oneWireGuardEnabled() && WireguardManager.canEnableProxy() &&
+                                            WireguardManager.isValidConfig(pid) && WireguardManager.canEnableProxy(pid)
+                                    if (!cfg.isActive && can) WireguardManager.enableConfig(cfg)
+                                    else if (cfg.isActive && WireguardManager.canDisableConfig(cfg)) WireguardManager.disableConfig(cfg)
+                                }
+                                paint()
+                                onChanged()
+                            }
+                        }
+                    },
+                    LinearLayout.LayoutParams(dp(context, 50f), dp(context, 28f)).apply { marginEnd = dp(context, 10f) })
+                // the tick: measured by "Compare" or not; thick frame and a mark when ticked
+                val on = picked.contains(p.first)
+                line.addView(
+                    pill(context, (if (on) "✓ " else "") + context.getString(R.string.kojiki_wgorder_tick)) {
+                        if (run.running) return@pill
+                        if (!picked.add(p.first)) picked.remove(p.first)
+                        tickMode = -1
+                        paintTicks()
+                        paint()
+                        paintCompare()
+                    }.apply {
+                        val accent = KojikiDialog.accentOf(context)
+                        if (on) typeface = Typeface.DEFAULT_BOLD else setTextColor(dimColor(context))
+                        background =
+                            GradientDrawable().apply {
+                                cornerRadius = dp(context, 100f).toFloat()
+                                setStroke(dp(context, if (on) 3f else 1.25f), if (on) accent else dimColor(context))
+                            }
+                        setPaddingRelative(dp(context, 12f), dp(context, 5f), dp(context, 12f), dp(context, 5f))
+                    })
+                rows.addView(line)
+            }
+        }
+
+        // The buttons say what there is to do (白い熊, 2026-12-08: "what's there to save when I made
+        // no changes?"): "Close" while the order is as it was — a comparison that runs goes on,
+        // "Stop comparing" is its own button — and "Cancel" / "Save" once a tap changed the order.
+        val shownDialog = KojikiDialog.show(
+            context,
+            context.getString(R.string.kojiki_wgorder_title, r.label),
+            listOf(
+                KojikiDialog.Action(context.getString(R.string.lbl_cancel), leading = true),
+                KojikiDialog.Action(context.getString(R.string.kojiki_wgorder_close)),
+                KojikiDialog.Action(context.getString(R.string.lbl_save), main = true) {
+                    // Save keeps the order and nothing else: which profile is on is decided with
+                    // the switches of the rows, by hand (白い熊, 2026-12-08)
+                    if (order.map { it.first } != r.order.map { it.first }) {
+                        owner.lifecycleScope.launch {
+                            withContext(Dispatchers.IO) {
+                                KojikiWgApps.setOrder(
+                                    context, r.packageName, order.map { it.first },
+                                    order.joinToString(" > ") { it.second })
+                            }
+                            onChanged()
+                        }
+                    }
+                }),
+            maxContentFraction = 0.7f
+        ) { box, dialog ->
+            box.addView(KojikiDialog.helper(context, context.getString(R.string.kojiki_wgorder_help)))
+            // With tens of profiles the ticks are set in one go (白い熊, 2026-12-08): all, none,
+            // only the profiles that are on. They and "Compare" stand above the list, where they
+            // are in reach without scrolling to its end.
+            fun tickAll(mode: Int, which: (Pair<String, String>) -> Boolean) {
+                if (run.running) return
+                tickMode = mode
+                paintTicks()
+                picked.clear()
+                picked.addAll(order.filter(which).map { it.first })
+                paint()
+                paintCompare()
+            }
+            val ticks =
+                LinearLayout(context).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    setPaddingRelative(0, dp(context, 8f), 0, 0)
+                }
+            fun tickPill(label: Int, which: (Pair<String, String>) -> Boolean) {
+                val mode = tickPills.size
+                val v = pill(context, context.getString(label)) { tickAll(mode, which) }
+                tickPills.add(v)
+                ticks.addView(
+                    v,
+                    LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                        .apply { marginEnd = dp(context, 8f) })
+            }
+            tickPill(R.string.kojiki_wgbatch_all) { true }
+            tickPill(R.string.kojiki_wgbatch_none) { false }
+            tickPill(R.string.kojiki_wgbatch_on_only) { p ->
+                p.first.removePrefix(ProxyManager.ID_WG_BASE).toIntOrNull()
+                    ?.let { WireguardManager.getConfigFilesById(it)?.isActive } == true
+            }
+            box.addView(ticks)
+            val compareLine = LinearLayout(context).apply { setPaddingRelative(0, dp(context, 8f), 0, dp(context, 4f)) }
+            box.addView(compareLine)
+            box.addView(stamp)
+            box.addView(rows)
+            KojikiWgCompare.listener = {
+                if (!dialog.isShowing) KojikiWgCompare.listener = null
+                else {
+                    paint()
+                    paintCompare()
+                }
+            }
+            val button =
+                pill(context, "") {
+                    if (run.running) KojikiWgCompare.stop(r.packageName)
+                    else KojikiWgCompare.start(
+                        context, r.packageName, order.map { it.first }.filter { picked.contains(it) })
+                }
+            compare = button
+            compareLine.addView(button)
+            // the stop button: thick frame, bold — it leaves the dialog open with what was measured
+            stop =
+                pill(context, "") { KojikiWgCompare.stop(r.packageName) }.apply {
+                    typeface = Typeface.DEFAULT_BOLD
+                    textSize = 15f
+                    background =
+                        GradientDrawable().apply {
+                            cornerRadius = dp(context, 100f).toFloat()
+                            setStroke(dp(context, 3f), KojikiDialog.accentOf(context))
+                        }
+                    setPaddingRelative(dp(context, 18f), dp(context, 8f), dp(context, 18f), dp(context, 8f))
+                }
+            compareLine.addView(stop)
+            // "Nearest first": the ticked ones by their distance from here, each one that is off
+            // turned on for its test only; the list then sorts itself by rate
+            val geo = com.celzero.bravedns.service.KojikiWgGeo
+            val nearLine =
+                LinearLayout(context).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    setPaddingRelative(0, dp(context, 4f), 0, dp(context, 4f))
+                }
+            var from: TextView? = null
+            fun paintFrom() {
+                from?.text =
+                    context.getString(
+                        R.string.kojiki_wgorder_from,
+                        geo.origin(context)?.label ?: context.getString(R.string.kojiki_wgorder_from_unknown))
+            }
+            fun pickFrom(then: (() -> Unit)? = null) {
+                KojikiDialog.show(
+                    context, context.getString(R.string.kojiki_wgorder_from_title),
+                    listOf(KojikiDialog.Action(context.getString(R.string.lbl_cancel), main = true)),
+                    maxContentFraction = 0.7f
+                ) { list, picker ->
+                    list.addView(KojikiDialog.row(context, context.getString(R.string.kojiki_wgorder_from_auto)) {
+                        geo.choose(context, null)
+                        picker.dismiss()
+                        paintFrom()
+                        then?.invoke()
+                    })
+                    for ((code, label) in geo.choices()) {
+                        list.addView(KojikiDialog.row(context, label) {
+                            geo.choose(context, code)
+                            picker.dismiss()
+                            paintFrom()
+                            then?.invoke()
+                        })
+                    }
+                }
+            }
+            fun startNearest() {
+                val here = geo.origin(context)
+                if (here == null) {
+                    pickFrom { if (geo.origin(context) != null) startNearest() }
+                    return
+                }
+                val km = HashMap<String, Double>()
+                for (p in order) geo.km(here, p.second)?.let { km[p.first] = it }
+                KojikiWgCompare.start(
+                    context, r.packageName,
+                    order.map { it.first }.filter { picked.contains(it) }.sortedBy { km[it] ?: Double.MAX_VALUE },
+                    nearest = true, km = km)
+            }
+            nearLine.addView(
+                pill(context, context.getString(R.string.kojiki_wgorder_nearest)) {
+                    if (!run.running && picked.isNotEmpty()) startNearest()
+                },
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                    .apply { marginEnd = dp(context, 8f) })
+            from = pill(context, "") { if (!run.running) pickFrom() }
+            paintFrom()
+            nearLine.addView(from)
+            box.addView(nearLine, box.indexOfChild(stamp))
+            nearLineRef = nearLine
+            paintCompare()
+            box.addView(KojikiDialog.helper(context, context.getString(R.string.kojiki_wgorder_nearest_help)))
+            box.addView(
+                KojikiDialog.helper(
+                    context, context.getString(R.string.kojiki_wgorder_compare_help, KojikiWgProxy.SPEED_HOST)))
+        }
+        val buttons = ArrayList<android.widget.Button>()
+        fun collect(v: View?) {
+            if (v is android.widget.Button) buttons.add(v)
+            else if (v is ViewGroup) for (k in 0 until v.childCount) collect(v.getChildAt(k))
+        }
+        collect(shownDialog.window?.decorView)
+        fun button(label: Int) = buttons.firstOrNull { it.text?.toString() == context.getString(label) }
+        val cancelButton = button(R.string.lbl_cancel)
+        val closeButton = button(R.string.kojiki_wgorder_close)
+        val saveButton = button(R.string.lbl_save)
+        closeButton?.let { KojikiDialog.stylePill(it, true) }
+        paintButtons = {
+            val changed = order.map { it.first } != r.order.map { it.first }
+            cancelButton?.visibility = if (changed) View.VISIBLE else View.GONE
+            saveButton?.visibility = if (changed) View.VISIBLE else View.GONE
+            closeButton?.visibility = if (changed) View.GONE else View.VISIBLE
+        }
+        paint()
+    }
+
     private class Pick(val packageName: String, val uid: Int, val label: String)
 
     /**
-     * "Add": put apps on the profile's list **without binding them** — every row arrives with
-     * its switch off. (Upstream's full apps list binds on a tick; it stays on the profile's detail
-     * screen.) Search by name, package id or uid; a tap picks, a second tap takes it back.
+     * The app picker: search by name, package id or uid; a tap picks, a second tap takes it back;
+     * [onAdd] gets the picked packages. Two users: "Add" on the profile's list of apps — which puts
+     * apps there **without binding them**, every row arriving with its switch off (upstream's full
+     * apps list binds on a tick; it stays on the profile's detail screen) — and the local proxy's
+     * list of apps that may use it. [listed] are shown dimmed with [listedMark].
      */
-    private fun showPicker(
-        context: Context, config: WgConfigFiles, proxyId: String, listed: Set<String>, onChanged: () -> Unit
+    internal fun showPicker(
+        context: Context, title: String, help: String, listedMark: String, listed: Set<String>,
+        only: Set<String>? = null, confirm: String? = null,
+        onAdd: (Set<String>) -> Unit
     ) {
         val owner = context as? LifecycleOwner ?: return
         val picked = HashSet<String>()
@@ -479,7 +912,7 @@ object KojikiWgAppRows {
                 fun paint() {
                     mark.text =
                         when {
-                            on -> context.getString(R.string.kojiki_wgapps_pick_listed)
+                            on -> listedMark
                             picked.contains(a.packageName) -> "✓"
                             else -> "+"
                         }
@@ -499,20 +932,16 @@ object KojikiWgAppRows {
 
         KojikiDialog.show(
             context,
-            context.getString(R.string.kojiki_wgapps_pick_title, config.name),
+            title,
             listOf(
                 KojikiDialog.Action(context.getString(R.string.lbl_cancel), leading = true),
-                KojikiDialog.Action(context.getString(R.string.kojiki_wgapps_pick_add), main = true) {
-                    if (picked.isNotEmpty()) {
-                        KojikiWgApps.add(context, proxyId, picked)
-                        KojikiWgApps.setOpen(context, proxyId, true)
-                        onChanged()
-                    }
+                KojikiDialog.Action(confirm ?: context.getString(R.string.kojiki_wgapps_pick_add), main = true) {
+                    if (picked.isNotEmpty()) onAdd(picked)
                 }),
             maxContentFraction = 0.7f
         ) { box, _ ->
             box.addView(field)
-            box.addView(KojikiDialog.helper(context, context.getString(R.string.kojiki_wgapps_pick_help)))
+            box.addView(KojikiDialog.helper(context, help))
             box.addView(results)
         }
         field.addTextChangedListener(
@@ -533,6 +962,7 @@ object KojikiWgAppRows {
                             else Pick(info.packageName, info.uid, info.appName.ifBlank { info.packageName })
                         }
                         .distinctBy { it.packageName }
+                        .filter { only == null || only.contains(it.packageName) }
                         .sortedBy { it.label.lowercase() }
                 }
             show()
@@ -581,7 +1011,9 @@ object KojikiWgAppRows {
 
     // ---- the profile's local proxy ---------------------------------------------------------------
 
-    private fun proxyRow(list: LinearLayout, config: WgConfigFiles, onChanged: () -> Unit): View {
+    private fun proxyRow(
+        list: LinearLayout, config: WgConfigFiles, allowed: List<Pair<String, String>>, onChanged: () -> Unit
+    ): View {
         val context = list.context
         val id = config.id
         val row = rowBox(context)
@@ -617,6 +1049,14 @@ object KojikiWgAppRows {
                 context, line,
                 state == KojikiWgProxy.State.FAILED || state == KojikiWgProxy.State.PROFILE_OFF ||
                     state == KojikiWgProxy.State.NO_VPN))
+        // who may use it: the proxy's own list — a proxy that is on for nobody says so
+        if (state != KojikiWgProxy.State.OFF || allowed.isNotEmpty()) {
+            texts.addView(
+                if (allowed.isEmpty()) note(context, context.getString(R.string.kojiki_wgproxy_for_none), true)
+                else note(
+                    context,
+                    context.getString(R.string.kojiki_wgproxy_for, allowed.joinToString(", ") { it.second }), false))
+        }
         row.addView(texts, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
 
         val sw = switch(context, KojikiWgProxy.isOn(id), true)
@@ -633,25 +1073,58 @@ object KojikiWgAppRows {
             }
         }
         row.addView(sw)
-        val menu = { proxyMenu(row, config, onChanged) }
+        val menu = { proxyMenu(row, config, allowed, onChanged) }
         row.setOnClickListener { menu() }
         row.setOnLongClickListener { menu(); true }
         return row
     }
 
-    private fun proxyMenu(anchor: View, config: WgConfigFiles, onChanged: () -> Unit) {
+    private fun proxyMenu(
+        anchor: View, config: WgConfigFiles, allowed: List<Pair<String, String>>, onChanged: () -> Unit
+    ) {
         val context = anchor.context
         val id = config.id
         val items =
             listOf(
-                CustomUi.MenuItem(MENU_TEST, context.getString(R.string.kojiki_wgproxy_menu_test), icon = R.drawable.ic_refresh_white, opens = true),
+                CustomUi.MenuItem(
+                    MENU_ALLOW, context.getString(R.string.kojiki_wgproxy_menu_allow),
+                    icon = R.drawable.ic_app_info, opens = true)) +
+            allowed.mapIndexed { i, a ->
+                CustomUi.MenuItem(
+                    MENU_DISALLOW_BASE + i, context.getString(R.string.kojiki_wgproxy_menu_disallow, a.second),
+                    icon = R.drawable.ic_delete, danger = true)
+            } +
+            listOf(
+                CustomUi.MenuItem(
+                    MENU_TEST, context.getString(R.string.kojiki_wgproxy_menu_test),
+                    icon = R.drawable.ic_refresh_white, opens = true, dividerBefore = true),
                 CustomUi.MenuItem(MENU_COPY, context.getString(R.string.kojiki_wgproxy_menu_copy), icon = R.drawable.ic_copy),
                 CustomUi.MenuItem(
                     MENU_PASSWORD, context.getString(R.string.kojiki_wgproxy_menu_password),
                     icon = R.drawable.ic_about_key, dividerBefore = true))
         CustomUi.showMenu(anchor, items) { which ->
             val owner = context as? LifecycleOwner ?: return@showMenu
+            if (which >= MENU_DISALLOW_BASE) {
+                val pkg = allowed.getOrNull(which - MENU_DISALLOW_BASE)?.first ?: return@showMenu
+                KojikiWgProxy.disallow(context, id, pkg)
+                KojikiDiag.log(KojikiDiag.Group.VPN, "local proxy ${config.name}: no longer allowed for $pkg")
+                onChanged()
+                return@showMenu
+            }
             when (which) {
+                MENU_ALLOW ->
+                    showPicker(
+                        context, context.getString(R.string.kojiki_wgproxy_allow_title, config.name),
+                        context.getString(R.string.kojiki_wgproxy_allow_help),
+                        context.getString(R.string.kojiki_wgproxy_allow_listed),
+                        allowed.map { it.first }.toSet()
+                    ) { picked ->
+                        KojikiWgProxy.allow(context, id, picked)
+                        KojikiDiag.log(
+                            KojikiDiag.Group.VPN,
+                            "local proxy ${config.name}: allowed for ${picked.sorted().joinToString()}")
+                        onChanged()
+                    }
                 MENU_TEST -> showTest(context, owner, config)
                 MENU_COPY -> {
                     val text =

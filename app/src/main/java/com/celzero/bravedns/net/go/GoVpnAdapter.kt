@@ -1026,10 +1026,14 @@ class GoVpnAdapter : KoinComponent {
             addWgProxy(id)
         }
         Logger.i(LOG_TAG_VPN, "$TAG added wireguards without hops: ${nonHopConfigs.size}")
+        val kojikiT0 = android.os.SystemClock.elapsedRealtime()
         nonHopConfigs.forEach {
             val id = ID_WG_BASE + it.getId()
             addWgProxy(id)
         }
+        com.celzero.bravedns.customui.KojikiDiag.log(
+            com.celzero.bravedns.customui.KojikiDiag.Group.VPN,
+            "wireguard start: ${wgConfigs.size} profile(s) added in ${(android.os.SystemClock.elapsedRealtime() - kojikiT0) / 1000} s")
     }
 
     private suspend fun addHopIfAny(origin: String) {
@@ -1128,7 +1132,7 @@ class GoVpnAdapter : KoinComponent {
 
     private suspend fun setWireGuardDns(id: String) {
         try {
-            val p = getProxies()?.getProxy(id)
+            val p = kojikiProxyOrNull(id)
             if (p == null) {
                 Logger.w(LOG_TAG_VPN, "$TAG wireguard proxy not found for id: $id")
                 return
@@ -1196,7 +1200,7 @@ class GoVpnAdapter : KoinComponent {
                 Logger.d(LOG_TAG_VPN, "$TAG rpn-win status($id): $status")
                 status
             } else {
-                val status = getProxies()?.getProxy(id)?.status()
+                val status = kojikiProxyOrNull(id)?.status()
                 Logger.vv(LOG_TAG_VPN, "$TAG proxy status($id): $status")
                 Pair(status, "")
             }
@@ -1211,7 +1215,7 @@ class GoVpnAdapter : KoinComponent {
             if (id == Backend.RpnWin || id.startsWith(Backend.RpnWin)) {
                 getWinByKey(id)?.addr
             } else {
-                getProxies()?.getProxy(id)?.addr
+                kojikiProxyOrNull(id)?.addr
             }
         } catch (ex: Exception) {
             Logger.i(LOG_TAG_VPN, "$TAG err getProxyAddr($id), reason: ${ex.message}")
@@ -1296,7 +1300,33 @@ class GoVpnAdapter : KoinComponent {
         }
     }
 
+    /**
+     * Fork (白い熊 考直): the engine's GetProxy WAITS two seconds for a WireGuard id it does not hold
+     * (proxies.go ProxyFor: "min duration to wait for a missing proxy to be added"), HasProxy does
+     * not. Asking "is it there?" with GetProxy before every add made each profile cost 2 s — 90
+     * profiles were up three minutes after the start (measured 2026-12-08: engine 9 ms, local
+     * proxy 305 ms, one add every 2.0 s). So a WireGuard id is looked up only when it is there.
+     */
+    private suspend fun kojikiProxyOrNull(id: String): Proxy? {
+        val px = getProxies() ?: return null
+        if (id.startsWith(ID_WG_BASE) && !px.hasProxy(id)) return null
+        return px.getProxy(id)
+    }
+
+    // Fork (白い熊 考直): the ids being added right now. The start, a network change and the
+    // re-add watch each add what they find missing; one profile was added up to three times.
+    private val kojikiAdding = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+
     suspend fun addWgProxy(id: String, force: Boolean = false) {
+        if (!kojikiAdding.add(id)) return
+        try {
+            kojikiAddWgProxy(id, force)
+        } finally {
+            kojikiAdding.remove(id)
+        }
+    }
+
+    private suspend fun kojikiAddWgProxy(id: String, force: Boolean) {
         if (!tunnel.isConnected) {
             Logger.e(LOG_TAG_VPN, "$TAG no tunnel, skip add wg")
             logEvent(Severity.CRITICAL, "add wg proxy", "addWgProxy called with no tunnel")
@@ -1309,7 +1339,7 @@ class GoVpnAdapter : KoinComponent {
                 return
             }
             try {
-                if (!force && getProxies()?.getProxy(id) != null) {
+                if (!force && kojikiProxyOrNull(id) != null) {
                     Logger.i(LOG_TAG_VPN, "$TAG wg proxy already exists in tunnel $id")
                     return
                 }
@@ -1324,13 +1354,35 @@ class GoVpnAdapter : KoinComponent {
             val wgUserSpaceString = wgConfig?.toWgUserspaceString(skipListenPort)
             // track the add so that the global proxy handler can re-add if it goes missing
             GlobalProxyHandler.track(id)
+            val kojikiT0 = android.os.SystemClock.elapsedRealtime()
             val p = getProxies()?.addProxy(id, wgUserSpaceString)
+            val kojikiT1 = android.os.SystemClock.elapsedRealtime()
             Logger.i(LOG_TAG_VPN, "$TAG added wireguard proxy with $id; success? ${p != null}")
             // Fork (白い熊 考直): the profile's local proxy is bridged to THIS proxy object, so it is
             // started again after every add — a server left on a replaced proxy dials nowhere.
-            com.celzero.bravedns.service.KojikiWgProxy.sync(context, proxyId, p != null, "profile added to the engine") { sid, url ->
-                kojikiProxyServer(sid, url)
+            // On its own job: starting one server takes 0.3 s, and with many profiles the adds
+            // must not queue behind the servers (90 profiles: 27 s).
+            val kojikiUp = p != null
+            io {
+                com.celzero.bravedns.service.KojikiWgProxy.sync(context, proxyId, kojikiUp, "profile added to the engine") { sid, url ->
+                    kojikiProxyServer(sid, url)
+                }
             }
+            // Fork (白い熊 考直): what one add costs and where (2026-12-08: with 90 profiles on, the
+            // last one was in the engine three minutes after the start). The endpoint is named as
+            // "name" or "address" only — a name is looked up before the engine returns.
+            val kojikiByName =
+                wgConfig?.getPeers()?.any { peer ->
+                    peer.getEndpoint().map { ep ->
+                        val host = ep.substringBeforeLast(':')
+                        host.any { c -> c.isLetter() } && !host.contains(':')
+                    }.orElse(false)
+                } == true
+            com.celzero.bravedns.customui.KojikiDiag.log(
+                com.celzero.bravedns.customui.KojikiDiag.Group.VPN,
+                "wireguard add ${wgConfig?.getName().orEmpty()} ($id): engine ${kojikiT1 - kojikiT0} ms, " +
+                    "endpoint by ${if (kojikiByName) "name" else "address"}, " +
+                    "forced? $force, ok? ${p != null}")
             logEvent(Severity.LOW, "add wg proxy", "added wg proxy with id: $id, oneWg? $isOneWg")
         } catch (e: Exception) {
             Logger.e(LOG_TAG_VPN, "$TAG err adding wireguard proxy: ${e.message}", e)
@@ -1437,7 +1489,7 @@ class GoVpnAdapter : KoinComponent {
         }
 
         try {
-            getProxies()?.getProxy(id)?.refresh()
+            kojikiProxyOrNull(id)?.refresh()
             Logger.i(LOG_TAG_VPN, "$TAG wg proxy refreshed: $id")
             logEvent(Severity.LOW, "refresh wg proxy", "refreshed wg proxy with id: $id")
         } catch (e: Exception) {
@@ -1616,7 +1668,7 @@ class GoVpnAdapter : KoinComponent {
             if (stats == Backend.TPU && !isWireGuardMobileOnly && !useOnlyOnSsid) {
                 // if the proxy is paused, then resume it
                 // this is needed when the tunnel is reconnected and the proxies are paused
-                val res = getProxies()?.getProxy(id)?.resume()
+                val res = kojikiProxyOrNull(id)?.resume()
                 logEvent(
                     Severity.LOW,
                     "wireguard proxy resumed",
@@ -1714,7 +1766,7 @@ class GoVpnAdapter : KoinComponent {
                 Logger.vv(LOG_TAG_VPN, "$TAG rpn-win proxy status: $stats")
                 stats
             } else {
-                val stats = getProxies()?.getProxy(id)?.router()?.stat()
+                val stats = kojikiProxyOrNull(id)?.router()?.stat()
                 Logger.d(LOG_TAG_VPN, "$TAG wg proxy status: $stats")
                 stats
             }
@@ -1726,7 +1778,7 @@ class GoVpnAdapter : KoinComponent {
 
     suspend fun getWireGuardStats(id: String): WireguardManager.WgStats? {
         return try {
-            val proxy = getProxies()?.getProxy(id)
+            val proxy = kojikiProxyOrNull(id)
 
             val router = proxy?.router()
             val stat = router?.stat()
@@ -1747,7 +1799,7 @@ class GoVpnAdapter : KoinComponent {
 
     suspend fun getLocalProxyStatsById(id: String): ProxyManager.ProxyStats? {
         return try {
-            val proxy = getProxies()?.getProxy(id)
+            val proxy = kojikiProxyOrNull(id)
             val router = proxy?.router()
             val stat = router?.stat()
             val ip4 = router?.iP4()
@@ -1813,7 +1865,7 @@ class GoVpnAdapter : KoinComponent {
 
     suspend fun pauseWireguard(id: String): Boolean {
         return try {
-            val res = getProxies()?.getProxy(id)?.pause()
+            val res = kojikiProxyOrNull(id)?.pause()
             Logger.i(LOG_TAG_VPN, "$TAG paused wg proxy: $id, res: $res")
             logEvent(
                 Severity.LOW,
@@ -1834,7 +1886,7 @@ class GoVpnAdapter : KoinComponent {
 
     suspend fun resumeWireguard(id: String): Boolean {
         return try {
-            val res = getProxies()?.getProxy(id)?.resume()
+            val res = kojikiProxyOrNull(id)?.resume()
             Logger.i(LOG_TAG_VPN, "$TAG resumed wg proxy: $id, res: $res")
             res ?: false
         } catch (e: Exception) {
@@ -2619,7 +2671,7 @@ class GoVpnAdapter : KoinComponent {
     suspend fun getSupportedIpVersion(proxyId: String): Pair<Boolean, Boolean> {
         try {
             val router =
-                getProxies()?.getProxy(proxyId)?.router() ?: return Pair(false, false)
+                kojikiProxyOrNull(proxyId)?.router() ?: return Pair(false, false)
             val has4 = router.iP4()
             val has6 = router.iP6()
             Logger.d(LOG_TAG_VPN, "$TAG supported ip version($proxyId): has4? $has4, has6? $has6")
@@ -2632,7 +2684,7 @@ class GoVpnAdapter : KoinComponent {
 
     suspend fun isSplitTunnelProxy(proxyId: String, pair: Pair<Boolean, Boolean>): Boolean {
         return try {
-            val router = getProxies()?.getProxy(proxyId)?.router() ?: return false
+            val router = kojikiProxyOrNull(proxyId)?.router() ?: return false
             // if the router contains 0.0.0.0, then it is not split tunnel for ipv4
             // if the router contains ::, then it is not split tunnel for ipv6
             val res: Boolean =
@@ -2662,7 +2714,7 @@ class GoVpnAdapter : KoinComponent {
 
     suspend fun initiateWgPing(proxyId: String) {
         try {
-            val res = getProxies()?.getProxy(proxyId)?.ping()
+            val res = kojikiProxyOrNull(proxyId)?.ping()
             Logger.i(LOG_TAG_VPN, "$TAG initiateWgPing($proxyId): $res")
         } catch (e: Exception) {
             Logger.e(LOG_TAG_VPN, "$TAG err initiateWgPing($proxyId): ${e.message}")

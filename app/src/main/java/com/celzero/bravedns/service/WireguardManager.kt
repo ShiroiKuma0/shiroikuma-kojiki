@@ -623,9 +623,14 @@ object WireguardManager : KoinComponent {
         // treated as not bound to that profile — so its Lockdown below does not count either.
         val kojikiPkgs =
             if (KojikiWgDestinations.hasAny()) FirewallManager.getPackageNamesByUid(uid) else emptyList()
-        val wgProxyIdsForApp =
+        val kojikiUnordered =
             allProxyIdsForApp.filter { isWgProxyId(it) }
                 .filter { kojikiPkgs.isEmpty() || !KojikiWgDestinations.leavesOut(it, kojikiPkgs, ip) }
+        // Fork (白い熊 考直): bound to several profiles — first choice first, then the fallbacks
+        // (KojikiWgOrder); the engine takes the first one that is up and has a route.
+        val wgProxyIdsForApp =
+            if (kojikiUnordered.size < 2) kojikiUnordered
+            else KojikiWgOrder.sort(kojikiPkgs.ifEmpty { FirewallManager.getPackageNamesByUid(uid) }, kojikiUnordered)
 
         // app-specific configs may be empty if the app is not configured
         if (wgProxyIdsForApp.isNotEmpty()) {
@@ -888,6 +893,9 @@ object WireguardManager : KoinComponent {
             KojikiWgDestinations.forget(applicationContext, proxyId) // fork: its destination lists go with it
             KojikiWgApps.forget(applicationContext, proxyId) // fork: and its list of apps
             KojikiWgProxy.forget(applicationContext, id) // fork: and its local proxy
+            KojikiWgOrder.forget(applicationContext, proxyId) // fork: and its place in the apps' orders
+            KojikiWgTree.forget(applicationContext, id) // fork: and its place in the page's tree
+            KojikiWgOnDemand.forget(applicationContext, id) // fork: and its on-demand mark
             mappings.remove(mappings.find { it.id == id })
             if (config != null) configs.remove(config)
             WgHopManager.handleWgDelete(id)

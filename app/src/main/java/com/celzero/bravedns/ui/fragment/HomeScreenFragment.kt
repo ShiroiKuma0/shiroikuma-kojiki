@@ -1308,7 +1308,12 @@ class HomeScreenFragment : Fragment(R.layout.fragment_home_screen) {
         // Null stats: for WireGuard this is a genuine failure signal.
         // For RPN, the proxy entry might not yet be registered; treat as idle/waiting.
         if (stats == null) {
-            if (isRpn) idle++ else failing++
+            // Fork (白い熊 考直): no stats and no status = the engine does not hold the profile
+            // (yet). After a start the profiles are added one at a time, about 2 s each — on
+            // 2026-12-08, with 90 profiles on, all 90 were counted as failing for the three
+            // minutes that took. Waiting is not failing: idle. Stats missing while the engine
+            // does report a status stays a failure.
+            if (isRpn || statusPair.first == null) idle++ else failing++
             return Triple(active, failing, idle)
         }
 
@@ -1317,7 +1322,7 @@ class HomeScreenFragment : Fragment(R.layout.fragment_home_screen) {
 
         // since/lastOK uptime heuristic: only applied to WireGuard.
         // For RPN the status enum owns the failure decision.
-        if (!isRpn && now - since > WG_UPTIME_THRESHOLD && lastOk == 0L) {
+        if (!isRpn && now - since > WG_UPTIME_THRESHOLD && lastOk == 0L && !UIUtils.wgUnused(stats)) {
             failing++
             return Triple(active, failing, idle)
         }
@@ -1327,6 +1332,11 @@ class HomeScreenFragment : Fragment(R.layout.fragment_home_screen) {
                 UIUtils.ProxyStatus.TOK -> {
                     if (isRpn || lastOk > 0L || now - since < WG_UPTIME_THRESHOLD) {
                         active++
+                    } else if (UIUtils.wgUnused(stats)) {
+                        // Fork (白い熊 考直): the engine says OK, no handshake yet and nothing was
+                        // ever sent — a profile that is on and unused. Idle, not failing: on
+                        // 2026-12-07 three such profiles were counted as failing here.
+                        idle++
                     } else {
                         failing++
                     }
@@ -1338,7 +1348,7 @@ class HomeScreenFragment : Fragment(R.layout.fragment_home_screen) {
                 UIUtils.ProxyStatus.TZZ -> {
                     // Idle state.  For RPN, idle is a normal operational state; count it.
                     // For WireGuard, only count as idle if it ever had a successful handshake.
-                    if (isRpn || lastOk > 0L || now - since < WG_UPTIME_THRESHOLD) {
+                    if (isRpn || lastOk > 0L || now - since < WG_UPTIME_THRESHOLD || UIUtils.wgUnused(stats)) {
                         idle++
                     } else {
                         failing++

@@ -153,7 +153,10 @@ class WgConfigAdapter(private val context: Context, private val listener: DnsSta
             val holder = iterator.next()
             val lifecycleActive =
                 lifecycleOwner?.lifecycle?.currentState?.isAtLeast(Lifecycle.State.STARTED) == true
-            if (!lifecycleActive || holder.bindingAdapterPosition == RecyclerView.NO_POSITION) {
+            // Fork (白い熊 考直): a card hosted by the tree's list (KojikiWgTreeAdapter) has no
+            // position in this adapter; the tree says whether it is on screen
+            val gone = holder.kojikiAttached?.let { !it } ?: (holder.bindingAdapterPosition == RecyclerView.NO_POSITION)
+            if (!lifecycleActive || gone) {
                 iterator.remove()
                 continue
             }
@@ -179,12 +182,36 @@ class WgConfigAdapter(private val context: Context, private val listener: DnsSta
 
         private var boundConfig: WgConfigFiles? = null
 
+        // Fork (白い熊 考直): set by KojikiWgTreeAdapter while the card is on screen; null = not hosted
+        var kojikiAttached: Boolean? = null
+        private var kojikiFramedId: Int = -1
+
         // Fork (白い熊 考直): the profile's apps, each with a switch, under the card's own lines
         private val kojikiApps =
             com.celzero.bravedns.customui.KojikiWgAppRows.attach(b.interfaceDetailCard, b.configTitleLayout)
 
+        // Fork (白い熊 考直): the clear cover of the selection (KojikiWgBatch), the card's last child
+        private val kojikiCover =
+            View(context).also {
+                // the card's frame says on / off / failing: the theme pass leaves it alone
+                b.interfaceDetailCard.setTag(R.id.kojiki_keep_stroke, true)
+                it.tag = com.celzero.bravedns.customui.CustomUi.NO_RESTYLE_TAG
+                it.visibility = View.GONE
+                b.interfaceDetailCard.addView(
+                    it, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+            }
+
         fun update(config: WgConfigFiles) {
             boundConfig = config
+            // a profile that is off has its frame at once, not only after the first status poll
+            if (!config.isActive) kojikiOffFrame()
+            else if (kojikiFramedId != config.id) {
+                // a profile that is on has a frame from the first moment too; the status poll
+                // gives it its colour
+                b.interfaceDetailCard.strokeColor = com.celzero.bravedns.customui.KojikiDialog.accentOf(context)
+                b.interfaceDetailCard.strokeWidth = (2f * context.resources.displayMetrics.density + 0.5f).toInt()
+            }
+            kojikiFramedId = config.id
             b.interfaceNameText.text = config.name
             b.interfaceNameText.isSelected = true
             b.interfaceIdText.text = context.getString(R.string.single_argument_parenthesis, config.id.toString())
@@ -208,6 +235,14 @@ class WgConfigAdapter(private val context: Context, private val listener: DnsSta
             }
         }
 
+        private fun kojikiOffFrame() {
+            b.interfaceDetailCard.strokeColor =
+                com.celzero.bravedns.customui.KojikiDialog.withAlpha(
+                    com.celzero.bravedns.customui.KojikiDialog.accentOf(context), 0.45f)
+            b.interfaceDetailCard.strokeWidth =
+                (1.25f * context.resources.displayMetrics.density + 0.5f).toInt().coerceAtLeast(1)
+        }
+
         private fun updateStatusJob(config: WgConfigFiles) {
             if (config.isActive && VpnController.hasTunnel()) {
                 registerForStatusUpdates(this)
@@ -225,8 +260,9 @@ class WgConfigAdapter(private val context: Context, private val listener: DnsSta
             } else {
                 b.interfaceAppsCount.visibility = View.GONE
                 b.interfaceActiveLayout.visibility = View.GONE
-                b.interfaceDetailCard.strokeColor = fetchColor(context, R.attr.background)
-                b.interfaceDetailCard.strokeWidth = 0
+                // Fork (白い熊 考直): a profile that is off keeps a thin dim frame — without one
+                // the cards of tens of disabled profiles ran into each other
+                kojikiOffFrame()
                 b.interfaceSwitch.isChecked = false
                 b.protocolInfoChipGroup.visibility = View.GONE
                 b.interfaceStatus.visibility = View.VISIBLE
@@ -416,7 +452,7 @@ class WgConfigAdapter(private val context: Context, private val listener: DnsSta
             }
             if (mapping.isLockdown) {
                 if (!mapping.isActive) {
-                    b.interfaceDetailCard.strokeWidth = 2
+                    b.interfaceDetailCard.strokeWidth = (2f * context.resources.displayMetrics.density + 0.5f).toInt() // fork: dp, not px
                     b.interfaceDetailCard.strokeColor = fetchColor(context, R.attr.accentBad)
                 }
                 b.chipProperties.visibility = View.VISIBLE
@@ -458,7 +494,7 @@ class WgConfigAdapter(private val context: Context, private val listener: DnsSta
         private fun updateStatusUi(config: WgConfigFiles, statusPair: Pair<Int?, String>, dnsStatusId: Int?, stats: RouterStats?) {
             if (config.isActive) {
                 b.interfaceSwitch.isChecked = true
-                b.interfaceDetailCard.strokeWidth = 2
+                b.interfaceDetailCard.strokeWidth = (2f * context.resources.displayMetrics.density + 0.5f).toInt() // fork: dp, not px
                 b.interfaceStatus.visibility = View.VISIBLE
                 b.interfaceActiveLayout.visibility = View.VISIBLE
                 val time = getUpTime(stats)
@@ -508,8 +544,9 @@ class WgConfigAdapter(private val context: Context, private val listener: DnsSta
                 }
             } else {
                 b.interfaceActiveLayout.visibility = View.GONE
-                b.interfaceDetailCard.strokeColor = fetchColor(context, R.attr.background)
-                b.interfaceDetailCard.strokeWidth = 0
+                // Fork (白い熊 考直): a profile that is off keeps a thin dim frame — without one
+                // the cards of tens of disabled profiles ran into each other
+                kojikiOffFrame()
                 b.interfaceSwitch.isChecked = false
                 b.interfaceAppsCount.visibility = View.GONE
                 b.interfaceStatus.visibility = View.VISIBLE
@@ -522,7 +559,7 @@ class WgConfigAdapter(private val context: Context, private val listener: DnsSta
             val now = System.currentTimeMillis()
             val lastOk = stats?.lastOK ?: 0L
             val since = stats?.since ?: 0L
-            val isFailing = now - since > WG_UPTIME_THRESHOLD && lastOk == 0L
+            val isFailing = now - since > WG_UPTIME_THRESHOLD && lastOk == 0L && !UIUtils.wgUnused(stats)
             return when (status) {
                 UIUtils.ProxyStatus.TOK -> if (isFailing) R.attr.chipTextNeutral else R.attr.accentGood
                 UIUtils.ProxyStatus.TUP, UIUtils.ProxyStatus.TZZ -> R.attr.chipTextNeutral
@@ -554,7 +591,7 @@ class WgConfigAdapter(private val context: Context, private val listener: DnsSta
             val now = System.currentTimeMillis()
             val lastOk = stats?.lastOK ?: 0L
             val since = stats?.since ?: 0L
-            if (now - since > WG_UPTIME_THRESHOLD && lastOk == 0L) {
+            if (now - since > WG_UPTIME_THRESHOLD && lastOk == 0L && !UIUtils.wgUnused(stats)) {
                 return context.getString(R.string.status_failing).replaceFirstChar(Char::titlecase)
             }
 
@@ -638,7 +675,13 @@ class WgConfigAdapter(private val context: Context, private val listener: DnsSta
         }
 
         fun setupClickListeners(config: WgConfigFiles) {
+            // Fork (白い熊 考直): a long tap starts the selection (KojikiWgBatch). While it is on,
+            // the card looks as always and a clear cover over it takes every touch — a tap
+            // ticks the profile, a second long tap opens the menu — and carries the tick.
+            val batch = com.celzero.bravedns.customui.KojikiWgBatch
             b.interfaceDetailCard.setOnClickListener { launchConfigDetail(config.id) }
+            b.interfaceDetailCard.setOnLongClickListener { batch.onLongTap(config.id, b.interfaceIdText); true }
+            batch.bindCover(kojikiCover, config.id, b.interfaceIdText)
 
             b.interfaceSwitch.setOnCheckedChangeListener(null)
             b.interfaceSwitch.setOnClickListener {

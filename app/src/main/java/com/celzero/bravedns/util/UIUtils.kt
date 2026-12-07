@@ -169,7 +169,13 @@ object UIUtils {
     //
     // Stateful: call once per refresh poll per proxy [key] (the proxy id, e.g. ID_WG_BASE + cfgId);
     // it remembers the previous rx to detect a delta across polls (poll interval is DELAY_MS = 1.5s).
-    private data class WgRxSample(val rx: Long, val ts: Long)
+    //
+    // And the other way round (白い熊, 2026-12-07): "Failing" is for failures. WireGuard shakes hands
+    // only when there is something to send, so a profile nobody uses has no fresh handshake and
+    // the engine calls that TKO. While nothing is being sent through it — tx did not grow since
+    // the previous poll, or was never above zero — it reads TZZ ("Idle"). Traffic going out with
+    // nothing coming back still reads "Failing".
+    private data class WgRxSample(val rx: Long, val tx: Long, val ts: Long)
 
     private val wgRxSamples = ConcurrentHashMap<String, WgRxSample>()
 
@@ -177,16 +183,26 @@ object UIUtils {
     // can't be mistaken for "increasing now".
     private const val WG_RX_SAMPLE_STALE_MS = 90_000L
 
+    /**
+     * Fork (白い熊 考直): nothing was ever sent through this profile. Upstream's screens call a
+     * profile "Failing" once it is up for a while without a handshake — but WireGuard shakes hands
+     * only when there is something to send, so that is every profile nobody uses.
+     */
+    fun wgUnused(stats: RouterStats?): Boolean = stats != null && stats.tx == 0L
+
     // (v0.5.5y: firestack proxy status ids became Int — see upstream d238191dc)
     fun honestWgStatusId(key: String, rawStatusId: Int?, stats: RouterStats?): Int? {
         if (stats == null) return rawStatusId
         val now = System.currentTimeMillis()
-        val prev = wgRxSamples.put(key, WgRxSample(stats.rx, now))
+        val prev = wgRxSamples.put(key, WgRxSample(stats.rx, stats.tx, now))
         if (rawStatusId != Backend.TKO) return rawStatusId
         val handshakeOk = stats.lastOK > 0L
-        val rxIncreasing =
-            prev != null && now - prev.ts <= WG_RX_SAMPLE_STALE_MS && stats.rx > prev.rx
-        return if (handshakeOk && rxIncreasing) Backend.TOK else rawStatusId
+        val fresh = prev != null && now - prev.ts <= WG_RX_SAMPLE_STALE_MS
+        val rxIncreasing = fresh && stats.rx > prev!!.rx
+        if (handshakeOk && rxIncreasing) return Backend.TOK
+        // unused: nothing is being sent, so nothing can be failing
+        val sending = if (fresh) stats.tx > prev!!.tx else stats.tx > 0L
+        return if (sending) rawStatusId else Backend.TZZ
     }
 
     fun formatToRelativeTime(context: Context, timestamp: Long): String {

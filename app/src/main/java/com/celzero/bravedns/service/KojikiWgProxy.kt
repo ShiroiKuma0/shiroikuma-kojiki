@@ -48,7 +48,9 @@ import kotlinx.coroutines.sync.withLock
  *
  * Prefs `kojiki_wg_proxy`: `on:<id>`, `port:<id>`, `user:<id>`, `pwd:<id>`. The password is never
  * exported. Who may be told the credentials: `KojikiGuardReceiver` (`KOJIKI_WG_PROXY`), only a
- * package on the profile's roster ([KojikiWgApps]).
+ * package on the proxy's own list ([allowed], key `allow:<id>`; 白い熊, 2026-12-07). Until
+ * 0.5.8+064 that was the profile's list of apps, which gave a row with its switch off a second,
+ * invisible meaning; [migrateAllowedOnce] carried those rows over.
  */
 object KojikiWgProxy {
     private const val PREFS = "kojiki_wg_proxy"
@@ -58,7 +60,13 @@ object KojikiWgProxy {
 
     enum class State { OFF, UP, PROFILE_OFF, NO_VPN, FAILED }
 
+    const val SPEED_HOST = "speed.cloudflare.com"
+    private const val SPEED_BYTES = 3_000_000
+    private const val SPEED_MAX_MS = 6_000L
+
     @Volatile private var onIds: Set<Int> = emptySet()
+    // profiles whose server runs only for a measurement ([measure]), switch off
+    private val probing = ConcurrentHashMap.newKeySet<Int>()
     private val up = ConcurrentHashMap<Int, Boolean>()
     private val errors = ConcurrentHashMap<Int, String>()
     private val lock = Mutex()
@@ -115,9 +123,59 @@ object KojikiWgProxy {
         prefs(context).edit().putString("pwd:$id", random(24)).commit()
     }
 
+    // ---- who may use the proxy -------------------------------------------------------------------
+
+    /** The packages that may be told the address and password of profile [id]'s proxy. */
+    fun allowed(context: Context, id: Int): Set<String> =
+        prefs(context).getStringSet("allow:$id", emptySet())?.toSet() ?: emptySet()
+
+    fun setAllowed(context: Context, id: Int, packages: Set<String>) {
+        val clean = packages.filter { it.isNotBlank() }.toSet()
+        val e = prefs(context).edit()
+        if (clean.isEmpty()) e.remove("allow:$id") else e.putStringSet("allow:$id", HashSet(clean))
+        e.commit()
+    }
+
+    fun allow(context: Context, id: Int, packages: Collection<String>) =
+        setAllowed(context, id, allowed(context, id) + packages)
+
+    fun disallow(context: Context, id: Int, packageName: String) =
+        setAllowed(context, id, allowed(context, id) - packageName)
+
+    private val migrateLock = Mutex()
+
+    /**
+     * Once: until 0.5.8+064 an app was allowed a proxy by standing on the profile's list of apps.
+     * For every profile whose proxy switch is on, the apps listed there **with their switch off**
+     * (listed, not bound — the only reason left to list them) move to the proxy's own list and
+     * leave the list of apps. Bound apps stay where they are and are not allowed.
+     */
+    suspend fun migrateAllowedOnce(context: Context) = migrateLock.withLock {
+        val m = context.applicationContext.getSharedPreferences("kojiki_migrations", Context.MODE_PRIVATE)
+        if (m.getBoolean("wgproxy_allow_once_065", false)) return@withLock
+        try {
+            ProxyManager.load() // the bindings must be known, or every listed app reads as unbound
+            WireguardManager.load(forceRefresh = false)
+            for (map in WireguardManager.getAllMappings()) {
+                if (!isOn(map.id)) continue
+                val proxyId = serverId(map.id)
+                val bound = ProxyManager.getAllSelectedApps().filter { it.proxyId == proxyId }.map { it.packageName }.toSet()
+                val moved = KojikiWgApps.roster(context, proxyId) - bound
+                if (moved.isEmpty()) continue
+                allow(context, map.id, moved)
+                KojikiWgApps.remove(context, proxyId, moved)
+                trace("local proxy ${map.name}: allowed for ${moved.sorted().joinToString()} (carried over from the list of apps)")
+            }
+            m.edit().putBoolean("wgproxy_allow_once_065", true).apply()
+        } catch (e: Exception) {
+            trace("local proxy: carrying the allowed apps over failed — ${e.javaClass.simpleName}: ${e.message.orEmpty()}")
+        }
+    }
+
     /** Drop everything of [id] — the profile was deleted. */
     fun forget(context: Context, id: Int) {
-        prefs(context).edit().remove("on:$id").remove("port:$id").remove("user:$id").remove("pwd:$id").commit()
+        prefs(context).edit().remove("on:$id").remove("port:$id").remove("user:$id").remove("pwd:$id")
+            .remove("allow:$id").commit()
         up.remove(id)
         errors.remove(id)
         load(context)
@@ -136,7 +194,7 @@ object KojikiWgProxy {
     fun allows(sid: String, pid: String): Boolean {
         if (sid != pid || !sid.startsWith(ProxyManager.ID_WG_BASE)) return false
         val id = sid.substring(ProxyManager.ID_WG_BASE.length).toIntOrNull() ?: return false
-        if (!onIds.contains(id)) return false
+        if (!onIds.contains(id) && !probing.contains(id)) return false
         return WireguardManager.getConfigFilesById(id)?.isActive == true
     }
 
@@ -222,6 +280,104 @@ object KojikiWgProxy {
         val text = tls.getInputStream().readBytes().toString(Charsets.UTF_8)
         val body = text.substringAfter("\r\n\r\n", "").trim()
         return body.lines().lastOrNull { it.isNotBlank() }?.trim()?.take(60).orEmpty()
+    }
+
+    /** [connectMs]: until the encrypted connection to the test host stood; [mbit]: download rate. */
+    class Measure(val connectMs: Long, val mbit: Double, val error: String)
+
+    /**
+     * Measure profile [id] once, for "Compare" (the order of an app's profiles): the time to an
+     * encrypted connection to [SPEED_HOST] through the profile, then a download of at most
+     * 3 MB or 6 s. It goes through the profile's local proxy server; where that is switched
+     * off the server is started for the measurement only and removed after it.
+     */
+    suspend fun measure(context: Context, id: Int): Measure {
+        val name = WireguardManager.getConfigName(id).ifBlank { "#$id" }
+        if (!VpnController.hasTunnel()) return Measure(0, 0.0, context.getString(R.string.kojiki_wgproxy_no_vpn))
+        if (WireguardManager.getConfigFilesById(id)?.isActive != true) {
+            return Measure(0, 0.0, context.getString(R.string.kojiki_wgorder_profile_off))
+        }
+        val temp = up[id] != true
+        if (temp) {
+            val err = lock.withLock {
+                probing.add(id)
+                VpnController.kojikiProxyServer(serverId(id), url(context, id))
+            }
+            if (err != null) {
+                probing.remove(id)
+                trace("compare $name: the measuring server did not start — $err")
+                return Measure(0, 0.0, context.getString(R.string.kojiki_wgproxy_failed, err))
+            }
+        }
+        try {
+            val t0 = android.os.SystemClock.elapsedRealtime()
+            val raw = Socket()
+            raw.soTimeout = 10_000
+            raw.connect(InetSocketAddress(HOST, port(context, id)), 4_000)
+            val auth =
+                Base64.encodeToString("${user(context, id)}:${password(context, id)}".toByteArray(), Base64.NO_WRAP)
+            raw.getOutputStream().apply {
+                write(
+                    ("CONNECT $SPEED_HOST:443 HTTP/1.1\r\nHost: $SPEED_HOST:443\r\n" +
+                        "Proxy-Authorization: Basic $auth\r\n\r\n").toByteArray())
+                flush()
+            }
+            val status = readHead(raw).lineSequence().firstOrNull().orEmpty().trim()
+            if (!status.contains(" 200")) {
+                raw.close()
+                trace("compare $name: refused — ${status.ifEmpty { "connection closed" }}")
+                return Measure(
+                    0, 0.0,
+                    if (status.isEmpty()) context.getString(R.string.kojiki_wgproxy_err_closed)
+                    else context.getString(R.string.kojiki_wgproxy_err_status, status.take(80)))
+            }
+            val factory = SSLSocketFactory.getDefault() as SSLSocketFactory
+            (factory.createSocket(raw, SPEED_HOST, 443, true) as SSLSocket).use { tls ->
+                tls.soTimeout = 10_000
+                tls.startHandshake()
+                val connectMs = android.os.SystemClock.elapsedRealtime() - t0
+                tls.getOutputStream().apply {
+                    write(
+                        ("GET /__down?bytes=$SPEED_BYTES HTTP/1.1\r\nHost: $SPEED_HOST\r\n" +
+                            "User-Agent: curl/8\r\nConnection: close\r\n\r\n").toByteArray())
+                    flush()
+                }
+                val input = tls.getInputStream()
+                val buf = ByteArray(32 * 1024)
+                var total = 0L
+                var first = 0L
+                var last = 0L
+                while (true) {
+                    val n = try { input.read(buf) } catch (e: java.net.SocketTimeoutException) { -1 }
+                    if (n < 0) break
+                    val now = android.os.SystemClock.elapsedRealtime()
+                    if (first == 0L) first = now
+                    last = now
+                    total += n
+                    if (now - first > SPEED_MAX_MS) break
+                }
+                val ms = (last - first).coerceAtLeast(1)
+                // a few bytes are an error page, not a download
+                if (total < 50_000) {
+                    trace("compare $name: connected in $connectMs ms, but only $total bytes came")
+                    return Measure(connectMs, 0.0, context.getString(R.string.kojiki_wgorder_no_download))
+                }
+                val mbit = total * 8.0 / ms / 1000.0
+                trace("compare $name: connected in $connectMs ms, $total bytes in $ms ms = ${"%.1f".format(mbit)} Mbit/s")
+                return Measure(connectMs, mbit, "")
+            }
+        } catch (e: Exception) {
+            trace("compare $name: failed — ${e.javaClass.simpleName}: ${e.message.orEmpty()}")
+            return Measure(0, 0.0, plain(context, e))
+        } finally {
+            if (temp) {
+                lock.withLock {
+                    // the switch may have been turned on meanwhile: then the server stays
+                    if (up[id] != true) VpnController.kojikiProxyServer(serverId(id), null)
+                    probing.remove(id)
+                }
+            }
+        }
     }
 
     /** What went wrong, in words for the dialog; the trace keeps the exception itself. */

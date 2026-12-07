@@ -73,6 +73,9 @@ class WgMainActivity :
     private val eventLogger by inject<EventLogger>()
 
     private var wgConfigAdapter: WgConfigAdapter? = null
+    // Fork (白い熊 考直): the list is a tree of groups; it hosts the cards wgConfigAdapter builds
+    private var kojikiTree: com.celzero.bravedns.customui.KojikiWgTreeAdapter? = null
+    private var kojikiBatchEntry: View? = null
     private var oneWgConfigAdapter: OneWgConfigAdapter? = null
     private val wgConfigViewModel: WgConfigViewModel by viewModel()
 
@@ -203,10 +206,17 @@ class WgMainActivity :
         super.onResume()
         // Fork (白い熊 考直): bindings may have changed in the full apps list or on an app's own
         // screen — the rows under each profile card are read again
-        wgConfigAdapter?.notifyDataSetChanged()
+        kojikiTree?.refreshAll()
     }
 
     private fun init() {
+        // Fork (白い熊 考直): "Select ›" — one action on many profiles (KojikiWgBatch)
+        (b.wgWireguardDisclaimer.parent as? androidx.constraintlayout.widget.ConstraintLayout)?.let { root ->
+            kojikiBatchEntry =
+                com.celzero.bravedns.customui.KojikiWgBatch.attachEntry(this, root, R.id.wg_wireguard_disclaimer) {
+                    kojikiTree?.refreshAll()
+                }
+        }
         setAdapter()
         collapseFab()
         observeConfig()
@@ -232,6 +242,7 @@ class WgMainActivity :
         unselectToggleBtnUi(b.wgGeneralToggleBtn)
         b.wgGeneralInterfaceList.visibility = View.GONE
         b.oneWgInterfaceList.visibility = View.VISIBLE
+        kojikiBatchEntry?.visibility = View.GONE // fork: batch actions are for Advanced
         if (oneWgConfigAdapter == null) setOneWgAdapter()
         else b.oneWgInterfaceList.adapter = oneWgConfigAdapter
     }
@@ -243,8 +254,9 @@ class WgMainActivity :
         unselectToggleBtnUi(b.oneWgToggleBtn)
         b.oneWgInterfaceList.visibility = View.GONE
         b.wgGeneralInterfaceList.visibility = View.VISIBLE
+        kojikiBatchEntry?.visibility = View.VISIBLE // fork
         if (wgConfigAdapter == null) setGeneralAdapter()
-        else b.wgGeneralInterfaceList.adapter = wgConfigAdapter
+        else b.wgGeneralInterfaceList.adapter = kojikiTree
     }
 
     private fun setGeneralAdapter() {
@@ -252,8 +264,11 @@ class WgMainActivity :
         b.wgGeneralInterfaceList.layoutManager = layoutManager
 
         wgConfigAdapter = WgConfigAdapter(this, this, persistentState.splitDns, eventLogger)
-        wgConfigViewModel.interfaces.observe(this) { wgConfigAdapter?.submitData(lifecycle, it) }
-        b.wgGeneralInterfaceList.adapter = wgConfigAdapter
+        // Fork (白い熊 考直): the tree shows the profiles; upstream's adapter only builds their cards
+        val tree = com.celzero.bravedns.customui.KojikiWgTreeAdapter(this, wgConfigAdapter!!)
+        kojikiTree = tree
+        wgConfigViewModel.kojikiAll().observe(this) { tree.submit(it) }
+        b.wgGeneralInterfaceList.adapter = tree
     }
 
     private fun setOneWgAdapter() {

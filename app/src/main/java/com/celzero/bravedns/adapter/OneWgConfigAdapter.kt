@@ -326,7 +326,7 @@ class OneWgConfigAdapter(private val context: Context, private val listener: Dns
             val now = System.currentTimeMillis()
             val lastOk = stats?.lastOK ?: 0L
             val since = stats?.since ?: 0L
-            val isFailing = now - since > WG_UPTIME_THRESHOLD && lastOk == 0L
+            val isFailing = now - since > WG_UPTIME_THRESHOLD && lastOk == 0L && !UIUtils.wgUnused(stats)
             return when (status) {
                 UIUtils.ProxyStatus.TOK -> if (isFailing) R.attr.chipTextNeutral else R.attr.accentGood
                 UIUtils.ProxyStatus.TUP, UIUtils.ProxyStatus.TZZ -> R.attr.chipTextNeutral
@@ -352,7 +352,7 @@ class OneWgConfigAdapter(private val context: Context, private val listener: Dns
             val now = System.currentTimeMillis()
             val lastOk = stats?.lastOK ?: 0L
             val since = stats?.since ?: 0L
-            if (now - since > WG_UPTIME_THRESHOLD && lastOk == 0L) {
+            if (now - since > WG_UPTIME_THRESHOLD && lastOk == 0L && !UIUtils.wgUnused(stats)) {
                 return context.getString(R.string.status_failing).replaceFirstChar(Char::titlecase)
             }
 

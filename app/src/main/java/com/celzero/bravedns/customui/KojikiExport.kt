@@ -448,6 +448,8 @@ object KojikiExport : KoinComponent {
             arr.put(
                 JSONObject()
                     .put("name", m.name)
+                    // this phone's id of the profile: what the tree at the end of the list refers to
+                    .put("exportId", m.id)
                     .put("conf", conf)
                     .put("isLockdown", m.isLockdown)
                     .put("isCatchAll", m.isCatchAll)
@@ -463,11 +465,16 @@ object KojikiExport : KoinComponent {
                     // the apps listed under the profile's card, bound or not (KojikiWgApps)
                     .put("roster", com.celzero.bravedns.service.KojikiWgApps.exportFor(
                         context, ProxyManager.ID_WG_BASE + m.id))
+                    // the place this profile has in the order of an app bound to several (KojikiWgOrder)
+                    .put("orderPlaces", com.celzero.bravedns.service.KojikiWgOrder.exportFor(ProxyManager.ID_WG_BASE + m.id))
                     // the profile's local proxy: switch and port; the password is not exported
                     .put("localProxy", com.celzero.bravedns.service.KojikiWgProxy.isOn(m.id))
+                    .put("localProxyApps", JSONArray(com.celzero.bravedns.service.KojikiWgProxy.allowed(context, m.id).sorted()))
                     .put("localProxyPort", com.celzero.bravedns.service.KojikiWgProxy.port(context, m.id))
             )
         }
+        // the page's tree of groups (KojikiWgTree): an entry without "conf", which an older build skips
+        arr.put(JSONObject().put("kojikiTree", com.celzero.bravedns.service.KojikiWgTree.export(context)))
         return arr.toString(2)
     }
 
@@ -729,8 +736,11 @@ object KojikiExport : KoinComponent {
         WireguardManager.getAllMappings().forEach { runCatching { WireguardManager.deleteConfig(it.id) } }
         val byPkg = appInfoRepo.getAppInfo().associateBy { it.packageName } // package -> current AppInfo
         var n = 0
+        val kojikiIds = HashMap<Int, Int>() // the export's id of a profile → its id here
+        var kojikiTree: JSONObject? = null
         for (i in 0 until arr.length()) {
             val o = arr.optJSONObject(i) ?: continue
+            o.optJSONObject("kojikiTree")?.let { kojikiTree = it }
             val conf = o.optString("conf")
             if (conf.isBlank()) continue
             val name = o.optString("name", "wg")
@@ -742,6 +752,7 @@ object KojikiExport : KoinComponent {
             }
             WireguardManager.addConfig(config, name) ?: continue
             val id = wgConfigRepo.getLastAddedConfigId()
+            if (o.has("exportId")) kojikiIds[o.optInt("exportId")] = id
             val lock = o.optBoolean("isLockdown")
             val proxyId = ProxyManager.ID_WG_BASE + id
             // Activate first (if it was active). enableConfig REWRITES the WgConfigFiles row from the
@@ -775,7 +786,12 @@ object KojikiExport : KoinComponent {
             com.celzero.bravedns.service.KojikiWgDestinations.importFor(
                 context, proxyId, o.optJSONObject("destinations"))
             com.celzero.bravedns.service.KojikiWgApps.importFor(context, proxyId, o.optJSONArray("roster"))
+            com.celzero.bravedns.service.KojikiWgOrder.importFor(context, proxyId, o.optJSONObject("orderPlaces"))
             proxyId.removePrefix(ProxyManager.ID_WG_BASE).toIntOrNull()?.let { newId ->
+                o.optJSONArray("localProxyApps")?.let { a ->
+                    val pkgs = (0 until a.length()).map { a.optString(it) }.filter { it.isNotBlank() }
+                    com.celzero.bravedns.service.KojikiWgProxy.allow(context, newId, pkgs)
+                }
                 if (o.has("localProxyPort")) {
                     com.celzero.bravedns.service.KojikiWgProxy.setPort(context, newId, o.optInt("localProxyPort"))
                 }
@@ -789,6 +805,9 @@ object KojikiExport : KoinComponent {
             wgImportDetail = "$name (lockdown=$lock, $bound app${if (bound == 1) "" else "s"})"
             n++
         }
+        // the tree last: every profile has its id by now. An export without one leaves the profiles
+        // at the top level.
+        com.celzero.bravedns.service.KojikiWgTree.import(context, kojikiTree, kojikiIds)
         return n
     }
 

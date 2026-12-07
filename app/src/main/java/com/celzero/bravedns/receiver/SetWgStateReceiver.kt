@@ -114,7 +114,7 @@ class SetWgStateReceiver : BroadcastReceiver(), KoinComponent {
             toast(context, "SET_WG_STATE: missing 'wg' (id or name)")
             return
         }
-        val map = resolveConfig(wgArg)
+        val map = resolveConfig(context, wgArg)
         if (map == null) {
             Logger.w(LOG_TAG_PROXY, "$TAG: WG not found: $wgArg")
             toast(context, "SET_WG_STATE: WG not found: $wgArg")
@@ -155,9 +155,11 @@ class SetWgStateReceiver : BroadcastReceiver(), KoinComponent {
     }
 
     /** Resolve a WG config: numeric id first, then case-insensitive name match. */
-    private fun resolveConfig(arg: String): WgConfigFilesImmutable? {
+    private fun resolveConfig(context: android.content.Context, arg: String): WgConfigFilesImmutable? {
         arg.toIntOrNull()?.let { id -> WireguardManager.getConfigFilesById(id)?.let { return it } }
         return WireguardManager.getAllMappings().firstOrNull { it.name.equals(arg, ignoreCase = true) }
+            // Fork (白い熊 考直): a name the profile had before the fork renamed it (KojikiWgArrange)
+            ?: com.celzero.bravedns.service.KojikiWgTree.aliasId(context, arg)?.let { WireguardManager.getConfigFilesById(it) }
     }
 
     private fun onOff(enable: Boolean) = if (enable) "on" else "off"
