@@ -10,7 +10,7 @@ A fork of [RethinkDNS](https://github.com/celzero/rethink-app) with **major addi
 
 Installs **side-by-side** with RethinkDNS (app id `shiroikuma.kojiki`).
 
-**📥 Latest release: [`0.5.8+064`](https://github.com/ShiroiKuma0/shiroikuma-kojiki/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-kojiki/releases)
+**📥 Latest release: [`0.5.8+090`](https://github.com/ShiroiKuma0/shiroikuma-kojiki/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-kojiki/releases)
 
 </div>
 
@@ -64,6 +64,11 @@ Binding an app to a full-tunnel profile sends everything it does through the tun
 Every WireGuard profile card lists its apps, each with a switch and a line that says where the app's traffic really goes: through the profile, directly because the profile is off, or blocked by Lockdown. A switched-off app stays on the list, a switch cuts the app's open connections so the change holds from the next request, and a switch that would leave an app blocked asks first. The same switch is an intent (`SET_WG_APP`) for automation.
 
 Each profile can also open a **local proxy** on the phone (HTTP CONNECT on 127.0.0.1, with a password): what an app sends to it leaves through that profile and nowhere else, names are resolved inside the tunnel, and with the profile off the port simply refuses. It is the door a browser needs to send some tabs through a VPN and the rest not.
+
+---
+
+## 🌳 Ninety WireGuard profiles, kept in order — and off until needed
+The WireGuard page is a tree: groups and subgroups you fold, drag and switch — one tap turns a whole country or continent on or off. Most profiles can stay off: an app that may use a profile's local proxy asks for it, the profile is turned on within a second and turned off again after ten idle minutes. Compare measures the profiles through their own tunnels, nearest first, turning each on only for its test, and sorts them by speed while you watch. And the engine holds all ninety 0.6 s after it starts, where stock needed two seconds for each.
 
 ---
 
