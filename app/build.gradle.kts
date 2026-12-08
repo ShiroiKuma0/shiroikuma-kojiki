@@ -137,22 +137,15 @@ fun getVersionCode(): Int {
 val appVersionCode = getVersionCode()
 
 // --- Fork versioning (白い熊 考直) ---
-// VERSION_NAME / VERSION_CODE track the upstream release tag; BUILD_NUMBER is our fork increment.
-// UPSTREAM_AHEAD = commits our base sits past tag v<VERSION_NAME> (`git rev-list --count
-// v<VERSION_NAME>..main`), maintained at rebase time by the upstream-new-version skill; it keeps the
-// name honest if we ever track upstream's main past a tag.
-//   Fork versionName = "<VERSION_NAME>-<UPSTREAM_AHEAD>+<NNN>"  (the "-N" is dropped when 0,
-//   so building exactly on a release reads as the clean "<VERSION_NAME>+<NNN>").
-//   <NNN> = BUILD_NUMBER zero-padded to three digits (+001, +014, +142), so APK filenames and
-//   release tags sort in build order. BUILD_NUMBER itself stays a plain integer in gradle.properties.
-//   Fork versionCode = VERSION_CODE*10000 + BUILD_NUMBER  (UPSTREAM_AHEAD does not affect the code).
-// The per-ABI override below turns the arm64-v8a code into 3*10000000 + forkVersionCode (monotonic).
-val upstreamAhead = project.property("UPSTREAM_AHEAD").toString().toInt()
-val aheadSuffix = if (upstreamAhead > 0) "-$upstreamAhead" else ""
+// VERSION_NAME = the upstream tag we sit on; BUILD_NUMBER = the counter (zero-padded to three
+// digits, back to 0 on a new tag); FORK_VERSION_CODE = the installed versionCode, a plain number
+// raised by one with every build and never computed. All three live in gradle.properties.
+//   Fork versionName = "<VERSION_NAME>+<NNN>", e.g. 0.5.8+091.
+// The full flavor's outputs take FORK_VERSION_CODE as it is (no per-ABI arithmetic; see androidComponents).
 val buildNumber = project.property("BUILD_NUMBER").toString().toInt()
 val paddedBuildNumber = String.format("%03d", buildNumber)
-val forkVersionName = "${project.property("VERSION_NAME")}$aheadSuffix+$paddedBuildNumber"
-val forkVersionCode = project.property("VERSION_CODE").toString().toInt() * 10000 + buildNumber
+val forkVersionName = "${project.property("VERSION_NAME")}+$paddedBuildNumber"
+val forkVersionCode = project.property("FORK_VERSION_CODE").toString().toInt()
 
 try {
     if (keystorePropertiesFile.exists()) {
@@ -376,7 +369,7 @@ android {
             // value is set in AndroidManifest.xml so setting it here
             // for build type alpha, versionCode is set in env overriding gradle.properties
             // Fork: use our forkVersionCode/forkVersionName instead of upstream's gitVersion/getVersionCode().
-            // The per-ABI override (arm64-v8a = 3*10000000 + forkVersionCode) keeps codes monotonic.
+            // The per-ABI override below leaves the full flavor's code as it is.
             versionCode = forkVersionCode
             versionName = forkVersionName
             // add base version code to the build config, so that if there is override of
@@ -432,6 +425,11 @@ kotlin {
 
 androidComponents {
     onVariants(selector().all()) { variant ->
+        // Fork: the full flavor installs with FORK_VERSION_CODE exactly, whatever the ABI.
+        if (variant.productFlavors.any { it.second == "full" }) {
+            variant.outputs.forEach { it.versionCode.set(forkVersionCode) }
+            return@onVariants
+        }
         variant.outputs.forEach { output ->
             val abi =
                 output.filters.find { it.filterType == FilterConfiguration.FilterType.ABI }?.identifier
@@ -696,11 +694,11 @@ dependencies {
 
 // --- Fork build helper (白い熊 考直) ---
 // Build the de-Googled FOSS release (fdroidFullRelease), copy the arm64-v8a split APK to ~/tmp
-// renamed to shiroikuma-kojiki_<version>_arm64-v8a.apk, then bump BUILD_NUMBER for the next build.
-// See the build-apk skill. Config cache is enabled, so everything that touches project/layout/System
+// renamed to shiroikuma-kojiki_<version>_arm64-v8a.apk, then raise BUILD_NUMBER and FORK_VERSION_CODE
+// for the next build. Config cache is enabled, so everything that touches project/layout/System
 // is captured at configuration time; doLast only uses those captured locals + plain file IO.
 tasks.register("buildFoss") {
-    description = "Build the fdroidFull release APK, copy arm64-v8a to ~/tmp, and bump BUILD_NUMBER."
+    description = "Build the fdroidFull release APK, copy arm64-v8a to ~/tmp, and raise BUILD_NUMBER and FORK_VERSION_CODE."
     group = "build"
     dependsOn("assembleFdroidFullRelease")
 
@@ -710,8 +708,6 @@ tasks.register("buildFoss") {
     val propsFile = rootProject.file("gradle.properties")
     val currentBuildNumber = buildNumber
     val fvc = forkVersionCode
-    // arm64-v8a installed code = upstream per-ABI multiplier (3) * 10000000 + forkVersionCode.
-    val arm64Code = 3 * 10000000 + forkVersionCode
 
     doLast {
         val srcApk = outputDir.listFiles()?.find {
@@ -722,16 +718,16 @@ tasks.register("buildFoss") {
         // Never overwrite an earlier build: a stale BUILD_NUMBER fails here instead.
         srcApk.copyTo(targetFile, overwrite = false)
         println("\u001B[1;36m>>> ${targetFile.absolutePath}\u001B[0m")
-        println("\u001B[1;36m>>> versionCode $arm64Code (arm64-v8a; forkVersionCode $fvc)\u001B[0m")
+        println("\u001B[1;36m>>> versionCode $fvc\u001B[0m")
 
-        // Auto-increment BUILD_NUMBER for the next build.
+        // Raise both counters for the next build.
         val nextBuildNumber = currentBuildNumber + 1
+        val nextCode = fvc + 1
         propsFile.writeText(
-            propsFile.readText().replace(
-                "BUILD_NUMBER=$currentBuildNumber",
-                "BUILD_NUMBER=$nextBuildNumber"
-            )
+            propsFile.readText()
+                .replace(Regex("(?m)^BUILD_NUMBER=$currentBuildNumber$"), "BUILD_NUMBER=$nextBuildNumber")
+                .replace(Regex("(?m)^FORK_VERSION_CODE=$fvc$"), "FORK_VERSION_CODE=$nextCode")
         )
-        println("\u001B[1;36m>>> BUILD_NUMBER bumped to $nextBuildNumber\u001B[0m")
+        println("\u001B[1;36m>>> BUILD_NUMBER bumped to $nextBuildNumber, FORK_VERSION_CODE to $nextCode\u001B[0m")
     }
 }
