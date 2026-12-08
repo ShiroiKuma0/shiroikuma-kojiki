@@ -16,11 +16,15 @@ and layer our own customizations on top of it.
 This is the most important section. The whole point of this repo is to maintain a small set of
 customizations on top of upstream and rebuild as upstream releases new versions.
 
+**Sync, commit and release are the global skills “up”, “c” and “p”**, with this repository’s sheet
+`~/.claude/skills/up/repos/shiroikuma-kojiki.md` (build command, version keys, checks after a sync) and the
+rules `~/.claude/skills/up/RULES.md`. What follows is what is particular to this app’s code.
+
 ### Git remotes & branches
 
 - `origin` → `git@github.com:ShiroiKuma0/shiroikuma-kojiki` — our fork (push here).
-- `upstream` → `https://github.com/celzero/rethink-app` — the original (read-only, for rebasing).
-- **`main`** mirrors upstream's `main`. We do **not** develop on it.
+- `upstream` → `https://github.com/celzero/rethink-app` — the original (fetch only; its push address is `DISABLED`).
+- **`main`** is the mirror branch: it sits on the upstream release tag we are based on (now `v0.5.8`). We do **not** develop on it.
 - **`custom`** is our development branch. **All our work lives here.** This is the default working branch.
 
 Keep our changes **additive / in new files** wherever possible, to minimize rebase conflicts.
@@ -91,15 +95,13 @@ foreground). Never material yellow `#FFEB3B`.
 
 ### Versioning & APK naming
 
-We base our version on the upstream **release tag** we track and add a fork increment (`BUILD_NUMBER`).
+We base our version on the upstream **release tag** we track and add a fork counter (`BUILD_NUMBER`).
 
 **We track a released tag, not `main`.** As of 2026-10-30 the base is the **`v0.5.8` tag** (`VERSION_CODE 70`,
 commit `b750334a3`, 2026-10-13), whose pinned engine is firestack **`d3d530ea3e`** — and we ship that engine's
-commit with three patches on top; see the firestack note below. We deliberately do
+commit with nine patches on top; see the firestack note below. We deliberately do
 **not** sync to `upstream/main`: a bleeding-edge firestack (`379ac52ace`, the `TNT/TZZ` wgproxy rework) once
 reset the first SSH flow after the WireGuard double-hop relay idled, so we stay on the released tag's engine.
-The `UPSTREAM_AHEAD` field still exists to keep the name honest *if* we ever track `main` past a tag; tracking
-the tag exactly makes it `0` and the suffix drops.
 
 > **When the next tag lands, check the DB migration FIRST.** Every upstream release that adds a Room migration
 > collides with ours, because the fork's `SnoopEvent` migration claims a version number too — so one version
@@ -118,30 +120,18 @@ the tag exactly makes it `0` and the suffix drops.
 > meant last release; read the new chain before renumbering. Sanity-check four paths: fresh install ·
 > pre-collision version · fork lineage · upstream lineage.
 
-- `VERSION_NAME` / `VERSION_CODE` in `gradle.properties` **track the chosen tag** (currently `0.5.8` / `70`).
-- `UPSTREAM_AHEAD` = commits our base sits past tag `v<VERSION_NAME>` (`git rev-list --count v0.5.8..main`).
-  Tracking the tag exactly → **`0`**. **Recomputed at rebase time** by the **upstream-new-version** skill; it
-  does **not** change between builds, and does **not** affect `versionCode`.
-- `BUILD_NUMBER` is **our** increment. It starts at `1` and bumps by `1` on every build with changes.
-  It is stored in `gradle.properties` as a **plain integer** and **zero-padded to three digits** (`%03d`)
-  wherever it is *displayed* — versionName, APK filename, release tag — so builds sort in build order.
-- Fork `versionName` = `"<VERSION_NAME>-<UPSTREAM_AHEAD>+<NNN>"`, where `<NNN>` is the padded
-  `BUILD_NUMBER`. The `-<UPSTREAM_AHEAD>` is **dropped when it is `0`**, so on the tag it reads as the
-  clean `"<VERSION_NAME>+<NNN>"` (e.g. `0.5.6+003`).
-- Fork `versionCode` = `VERSION_CODE * 10000 + BUILD_NUMBER` (unpadded arithmetic;
-  e.g. `67 * 10000 + 3 = 670003`).
-- The arm64-v8a APK then gets upstream's per-ABI override: `3 * 10000000 + forkVersionCode`
-  (e.g. `30670003`). This is **higher** than the previous `v0.5.5y` line (`3063xxxx`), so it installs as a
-  normal **upgrade** — no uninstall needed.
-- Output APK (copied to `~/tmp` by `buildFoss`) =
-  `shiroikuma-kojiki_<VERSION_NAME>-<UPSTREAM_AHEAD>+<NNN>_arm64-v8a.apk`
-  (e.g. `shiroikuma-kojiki_0.5.6+003_arm64-v8a.apk`).
+- `VERSION_NAME` / `VERSION_CODE` in `gradle.properties` are the tag's (currently `0.5.8` / `70`);
+  `VERSION_CODE` is upstream's own key and no longer feeds our code.
+- `BUILD_NUMBER` is **our** counter, zero-padded to three digits wherever it is displayed. It starts again
+  at `+000` on every new upstream tag and rises by one with every build.
+- `FORK_VERSION_CODE` is the installed `versionCode` (since 2026-12-08, from `30700091`): a plain number,
+  one higher with every build, never reset and not computed. The full flavor's outputs take it as it is —
+  upstream's per-ABI `3 * 10000000 + …` no longer applies to ours.
+- Fork `versionName` = `"<VERSION_NAME>+<NNN>"`; the APK in `~/tmp` is
+  `shiroikuma-kojiki_<VERSION_NAME>+<NNN>_arm64-v8a.apk`.
 
-So the first build on this base was `0.5.6+1` (`670001` → `30670001`), then `0.5.6+2`. **Zero-padding
-landed on 2026-08-10** at `BUILD_NUMBER = 3`, so that build is named `0.5.6+003` (`670003` → `30670003`)
-and everything after it is `+004`, `+005`, … — only the two pre-padding names (`0.5.6+1`, `0.5.6+2`) sort
-out of order. Release tags in this repo are the version string verbatim, matching the APK filename exactly
-(`0.5.5y+13`, `0.5.6+2`, `0.5.6+003`) — see the **publish-version** skill.
+Only the two pre-padding names (`0.5.6+1`, `0.5.6+2`) sort out of order. Release tags are the version
+string verbatim. Our changelog is `CHANGELOG-shiroikuma.md`.
 
 ### Building
 
@@ -152,13 +142,11 @@ Requires **JDK 21** (the default `java` on this machine is too old for the toolc
 JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 ./gradlew buildFoss < /dev/null
 ```
 
-See the **build-apk** skill for the full build-and-push procedure.
-
 `buildFoss` (defined at the end of `app/build.gradle.kts`):
 1. builds `assembleFdroidFullRelease` (the de-Googled FOSS release; signed via `keystore.properties`),
 2. copies the **arm64-v8a** split APK to `~/tmp/shiroikuma-kojiki_<version>_arm64-v8a.apk` — and **fails
    rather than overwrite** one already there (a stale `BUILD_NUMBER` must never replace an earlier build),
-3. **auto-increments `BUILD_NUMBER`** in `gradle.properties` for the next build.
+3. **raises `BUILD_NUMBER` and `FORK_VERSION_CODE`** in `gradle.properties` for the next build.
 
 **Flavors:** dimension `releaseChannel` = {`play`, `fdroid`, `website`}, dimension `releaseType` = {`full`}.
 We ship **`fdroidFull`** (de-Googled). The upstream gate is `fdroidBuild = taskNames.contains("fdroid")`,
@@ -316,28 +304,7 @@ Lockdown ON** (per-app split wedges the resolver); the hub supplies internet via
 > then `git rebase --onto main <rewritten-old-main> custom`. Every modify/delete conflict then became an
 > ordinary content conflict. Enable `rerere` first; it replays repeated resolutions.
 
-When the user says a new upstream version is out, follow the **upstream-new-version** skill. In short:
-1. `git fetch upstream --tags`.
-2. Advance `main` to the new upstream release.
-3. Rebase `custom` onto `main`, preserving every customization in the table above.
-4. Set `VERSION_NAME` / `VERSION_CODE` to the new upstream values and **reset `BUILD_NUMBER` to `1`**.
-5. Build the new `+1` version with `./gradlew buildFoss`; continue further changes as `+2`, `+3`, …
-
-### HARD RULES (do not violate)
-
-- **Deliver every build automatically — never ask.** The global **/after-build** skill owns delivery
-  and this repo follows it without exception: on `BUILD SUCCESSFUL`, run `/adb-check` **unsandboxed**,
-  then `/adb-push` the APK to `/sdcard/tmp/` if the phone is reachable, otherwise `/scp` it to
-  `skhw:~/tmp/` — one target, first success wins. Do **not** ask "shall I push it?", do **not** ask
-  whether the phone is connected, and do **not** raise an `AskUserQuestion` about the transfer.
-  (Superseded 2026-08-24: this rule used to demand that prompt. It does not any more.)
-- **Never install the APK.** 白い熊 installs it manually from `/sdcard/tmp/`; `adb install` / `pm install`
-  are forbidden under all circumstances. Never delete or overwrite an APK already sitting there.
-- **Build freely without asking**, and deliver freely too. **STOP after each build** for 白い熊 to
-  test — the build-and-deliver ends the turn; do not start the next piece of work on your own.
-- **Never commit or push on your own.** Develop and build, let the user test, and **only commit/push
-  when the user explicitly types "Push".** Then `git commit` and `git push origin custom`
-  (use `--force-with-lease` if `custom` was rebased).
+The conflict loop for the replay is `tools/rebase-loop.sh` (tracked, although `.gitignore` lists `/tools`).
 
 ## Architecture (orientation)
 
@@ -406,7 +373,7 @@ mappings (firestack falls back to Base when a bound WG is inactive).
 
 ## Key Configuration Files
 
-- `gradle.properties` — fork app id/namespace, version name/code, `BUILD_NUMBER`, firestack pin.
+- `gradle.properties` — fork app id/namespace, version name, `BUILD_NUMBER`, `FORK_VERSION_CODE`, firestack pin.
 - `app/build.gradle.kts` (Kotlin DSL since v0.5.8) — Android config, flavors, signing, fork version logic, the `buildFoss` task.
 - `settings.gradle.kts` — repositories, including the `firestackRepo=local` `flatDir`; `gradle/lib.toml` — dependency versions.
 - `keystore.properties` — signing config (gitignored; points to `~/.android-keystores/shiroikuma-denwa.jks`).
