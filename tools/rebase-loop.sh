@@ -8,6 +8,7 @@
 #   Groovy build files deleted upstream (app/build.gradle, build.gradle, settings.gradle,
 #   benchmark/build.gradle) -> `git rm`; the fork's build delta is ported to the .kts files at the end.
 # Anything else: prints the stopped commit + the conflicted paths and exits 2 for a hand resolution.
+# Used by the global "up" skill (sheet ~/.claude/skills/up/repos/shiroikuma-kojiki.md, heading 8).
 # Re-run after resolving (and `git add`-ing) each stop. Exit 0 + "DONE" when the rebase has finished.
 set -u
 cd "$(git rev-parse --show-toplevel)"
