@@ -2,15 +2,17 @@
 
 Everything built on top of stock [RethinkDNS](https://github.com/celzero/rethink-app). Current base: the **`v0.5.8`** upstream tag with its pinned firestack engine (`d3d530ea3e`) plus the fork’s DoH idle-pool, ALG stale-mapping, orphaned-ALG, IPv4-fallback, DoT-refusal, DNS64-question and proxy-credentials patches, and a Go runtime that counts the time the phone slept.
 
-## Unreleased
+## 0.5.8+091 — 2026-12-08
 
 ### 白い熊 考直
 - **The version code is a plain number now.** `gradle.properties` carries `FORK_VERSION_CODE`, raised by one with every build and set as the installed code as it is; it is no longer computed as `3 × 10000000 + VERSION_CODE × 10000 + BUILD_NUMBER`. It continues from 0.5.8+090's `30700090` with `30700091`, so the update installs as an upgrade.
 - The build counter starts again at `+000` on the next upstream tag (it was `+001`). The unused `UPSTREAM_AHEAD` key and its `-N` name suffix are gone.
 - This changelog moved from `CHANGELOG.md` to `CHANGELOG-shiroikuma.md`, each release with its date and upstream's notes for the base it newly brought.
+- The repository's own build and sync instructions were retired in favour of shared ones; the conflict loop used when replaying the fork onto a new upstream tag is kept as `tools/rebase-loop.sh`.
+- No change in the app's behaviour, and no engine change.
 
-### Upstream RethinkDNS
-Nothing new: the base stays `v0.5.8`.
+### Upstream RethinkDNS v0.5.8
+Nothing new: the same base as 0.5.8+001.
 
 ## 0.5.8+090 — 2026-12-07
 
