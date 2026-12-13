@@ -128,7 +128,7 @@ object KojikiWgGlobal {
      * null, nothing does and everything is blocked. The profile left is remembered as the one to
      * return to, unless a failover had already moved away from another.
      */
-    suspend fun failover(context: Context, id: Int?, why: String): String? =
+    suspend fun failover(context: Context, id: Int?, why: String, turnedOn: Boolean = false): String? =
         lock.withLock {
             val app = context.applicationContext
             if (!on()) return@withLock "off"
@@ -140,7 +140,7 @@ object KojikiWgGlobal {
                 return@withLock null
             }
             val was = current
-            val err = take(app, id, why)
+            val err = take(app, id, why, turnedOn)
             if (err == null && preferred == NONE) {
                 preferred = was
                 save(app, why)
@@ -149,10 +149,10 @@ object KojikiWgGlobal {
         }
 
     /** From the failure watch: the preferred profile responds again — back to it. */
-    suspend fun returnTo(context: Context, id: Int, why: String): String? =
+    suspend fun returnTo(context: Context, id: Int, why: String, turnedOn: Boolean = false): String? =
         lock.withLock {
             if (!on()) return@withLock "off"
-            take(context.applicationContext, id, why)
+            take(context.applicationContext, id, why, turnedOn)
         }
 
     /** The profile that was blocked for not responding does again. */
@@ -247,6 +247,23 @@ object KojikiWgGlobal {
             take(app, id, "hold on ${nameOf(id)} $by")
         }
 
+    /**
+     * Use profile [id] from now on **without holding it**: global routing is turned on if it was
+     * off, a hold on another profile is released, and failover stays free to move on from it.
+     * From the speed card's "use ›", the "you are in another country" notification, and the move
+     * to the nearest profile after a change of country ([turnedOn]: the caller turned it on).
+     */
+    suspend fun use(context: Context, id: Int, by: String, turnedOn: Boolean = false): String? =
+        lock.withLock {
+            val app = context.applicationContext
+            if (!exists(id)) return@withLock "no such profile"
+            enabled = true
+            direct = false
+            hold = NONE
+            preferred = NONE
+            take(app, id, "use ${nameOf(id)} $by", turnedOn)
+        }
+
     /** "Go direct": the upstream path until [back]. The profile stays as it is. */
     suspend fun goDirect(context: Context, by: String) =
         lock.withLock {
@@ -332,7 +349,7 @@ object KojikiWgGlobal {
      * Make [id] the profile in use: turn it on if it is off, store it, close every open connection
      * (they would keep their old route), and let go of the one used before. Null, or why not.
      */
-    private suspend fun take(app: Context, id: Int, why: String): String? {
+    private suspend fun take(app: Context, id: Int, why: String, turnedOnForUs: Boolean = false): String? {
         val cfg = WireguardManager.getConfigFilesById(id) ?: return "no such profile"
         var turnedOn = false
         if (!cfg.isActive) {
@@ -347,7 +364,7 @@ object KojikiWgGlobal {
         dead = false
         if (id == preferred) preferred = NONE
         // taken again while it was ours: still ours
-        ours = turnedOn || (old == id && oldOurs)
+        ours = turnedOn || turnedOnForUs || (old == id && oldOurs)
         current = id
         save(app, why)
         trace("$why → ${cfg.name} (wg$id)" + if (turnedOn) ", turned on" else ", was on")

@@ -590,7 +590,7 @@
     <string name="kojiki_gw_n_back_title">全体 WireGuard: %1$s に戻りました</string>
     <string name="kojiki_gw_n_back_text">応答が戻りました。</string>
     <string name="kojiki_gw_n_place_title">現在地は %1$s のようです</string>
-    <string name="kojiki_gw_n_place_text">最寄りの設定は %1$s になりました。使用中は %2$s です。変えるには、最初の画面で場所を保持してください。</string>
+    <string name="kojiki_gw_n_place_text">最寄りの設定は %1$s になりました。使用中は %2$s です。画面が消えて通信が静かになると自動で切り替えます。今すぐ使うこともできます。</string>
     <string name="kojiki_gw_apps">個別 WG のアプリ</string>
     <string name="kojiki_gw_apps_n">個別 WG のアプリ · %1$d ›</string>
     <string name="kojiki_gw_apps_help">独自の WireGuard 設定を持つアプリは、まずその設定を使い、それが応答しないときは全体の設定を使います。</string>
@@ -633,7 +633,7 @@
     <string name="kojiki_gwh_measure">回線そのものと WireGuard の設定で、小さな受信を交互に 3 巡行い、それぞれの中央値を表示します。最大 14 MB、従量制のネットワークでは 7 MB。設定は何も変わりません。</string>
     <string name="kojiki_gwh_stop">実行中の受信が終わったところで測定を止めます。測定済みの結果はそのまま残ります。</string>
     <string name="kojiki_gwh_nearby">最寄りのほか 3 つの設定も測定し、より速いものがあるかを調べます。最大 30 MB。切の設定は測定の間だけ入にして、また切にします。</string>
-    <string name="kojiki_gwh_use">この設定を保持します。以後すべてがこの設定を経由し、全体 WireGuard が切なら入にします。</string>
+    <string name="kojiki_gwh_use">以後この設定を使います。すべてがこの設定を経由し、全体 WireGuard が切なら入にします。保持はしません。応答しなくなれば、ほかの設定へ移ります。保持中の場所は解除します。</string>
     <string name="kojiki_gwh_release">アプリをこの設定から外します。以後は全体の設定を経由し、全体 WireGuard が切のときはアプリの規則に従います。</string>
     <string name="kojiki_home_dns">DNS</string>
     <string name="kojiki_homeh_dns">端末の名前解決に答えるリゾルバー、その接続状態、応答にかかる時間を表示します。押すと DNS の設定を開きます。</string>
@@ -652,4 +652,11 @@
     <string name="kojiki_cfg_stats_desc">アプリの名前解決と接続を数字で見る</string>
     <string name="kojiki_cfg_about_desc">版、作者、ライセンス、アプリの道具</string>
     <string name="kojiki_about_changelog">変更履歴</string>
+    <string name="kojiki_gw_n_place_text_held">最寄りの設定は %1$s になりました。%2$s を保持しているため、そのままです。最寄りを使うか、先に比較できます。</string>
+    <string name="kojiki_gw_n_use">%1$s を使う</string>
+    <string name="kojiki_gw_n_compare">近くを比較</string>
+    <string name="kojiki_gw_n_moved_title">全体 WireGuard: %1$s に移りました</string>
+    <string name="kojiki_gw_n_moved_text">国が変わり、これが最寄りの設定になりました。以前: %1$s。</string>
+    <string name="kojiki_gw_n_compared_title">近くの設定を比較しました</string>
+    <string name="kojiki_gw_n_compared_text">最速: %1$s、%2$.1f Mbit/s。使用中: %3$s、%4$.1f Mbit/s。</string>
 </resources>

@@ -58,8 +58,8 @@ import kotlinx.coroutines.sync.withLock
  * **Return**: the profile a failover moved away from is tried again once its penalty is over,
  * only with the screen off and next to no traffic, so that nothing in use is cut.
  *
- * When the country changes (the time zone says so) a notification names the profile now nearest;
- * nothing is switched by it.
+ * When the country changes (the time zone says so) a notification names the profile now nearest
+ * and offers it; with no location held the move is made by itself once the phone is quiet.
  */
 object KojikiWgGlobalProbe {
     const val ACTION_BLOCKED = "com.celzero.bravedns.intent.action.KOJIKI_GLOBAL_BLOCKED"
@@ -70,6 +70,7 @@ object KojikiWgGlobalProbe {
     private const val HEALTH_EVERY_MS = 5 * 60_000L
     private const val RETURN_EVERY_MS = 60_000L
     private const val PLACE_EVERY_MS = 5 * 60_000L
+    private const val LOOKUP_EVERY_MS = 10 * 60_000L
     private const val SUSPECT_TX = 2048L
     private const val IDLE_BYTES = 4096L
     private const val ROUND = 5
@@ -105,6 +106,8 @@ object KojikiWgGlobalProbe {
     private var minuteAt = 0L
     private var idleMinute = false
     private var lastPlaceAt = 0L
+    @Volatile private var netDirty = true
+    private var lastLookupAt = 0L
 
     private fun now() = SystemClock.elapsedRealtime()
 
@@ -128,6 +131,7 @@ object KojikiWgGlobalProbe {
     fun onNetwork(up: Boolean) {
         networkUp = up
         graceUntil = now() + GRACE_MS
+        if (up) netDirty = true // perhaps another network: ask again where it is
         // a new network is a new chance for whatever was blocked
         if (up && KojikiWgGlobal.dead()) nextRetryAt = graceUntil
     }
@@ -159,6 +163,21 @@ object KojikiWgGlobalProbe {
         if (lastTick != 0L && t - lastTick > 3 * TICK_MS) graceUntil = t + GRACE_MS
         lastTick = t
 
+        // Where the network is: asked after a network change, at most every LOOKUP_EVERY_MS (this
+        // hotel line reports a "change" every 20–60 s), and only while global WireGuard is enabled.
+        if (netDirty && networkUp && t >= graceUntil && KojikiWgGlobal.enabled() &&
+            (lastLookupAt == 0L || t - lastLookupAt >= LOOKUP_EVERY_MS)
+        ) {
+            lastLookupAt = t
+            val err = KojikiWgGeo.lookup(context)
+            if (err == null) {
+                netDirty = false
+                lastPlaceAt = t
+                checkPlace(context)
+            } else {
+                trace("place lookup failed: $err")
+            }
+        }
         if (t - lastPlaceAt >= PLACE_EVERY_MS) {
             lastPlaceAt = t
             checkPlace(context)
@@ -217,7 +236,7 @@ object KojikiWgGlobalProbe {
             }
             return
         }
-        maybeReturn(context, t)
+        if (!maybeMove(context, t)) maybeReturn(context, t)
     }
 
     private fun trackIdle(t: Long, bytes: Long) {
@@ -296,7 +315,7 @@ object KojikiWgGlobalProbe {
             if (changedByHand(deadId)) return null
             val ok = tryProfile(c.id)
             if (ok) {
-                val err = KojikiWgGlobal.failover(context, c.id, "${nameOf(deadId)} did not answer; failover")
+                val err = KojikiWgGlobal.failover(context, c.id, "${nameOf(deadId)} did not answer; failover", leftOn)
                 if (err == null) return c.id
                 trace("failover to ${c.name} (wg${c.id}) refused: $err")
             } else {
@@ -312,6 +331,7 @@ object KojikiWgGlobalProbe {
      * it fails — when it passes it is left on for the caller to take.
      */
     private suspend fun tryProfile(id: Int): Boolean {
+        leftOn = false
         val cfg = WireguardManager.getConfigFilesById(id) ?: return false
         val pid = ProxyManager.ID_WG_BASE + id
         var turnedOn = false
@@ -333,8 +353,12 @@ object KojikiWgGlobalProbe {
             val fresh = WireguardManager.getConfigFilesById(id)
             if (fresh != null && fresh.isActive && WireguardManager.canDisableConfig(fresh)) WireguardManager.disableConfig(fresh)
         }
+        leftOn = ok && turnedOn
         return ok
     }
+
+    // the profile the last tryProfile passed was turned on by it, and is left on for the caller
+    private var leftOn = false
 
     /** While blocked: does the profile answer again? If not, and it is not held, another round. */
     private suspend fun retry(context: Context, why: String) {
@@ -384,7 +408,7 @@ object KojikiWgGlobalProbe {
         val pm = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
         if (pm?.isInteractive != false) return
         if (tryProfile(pref)) {
-            val err = KojikiWgGlobal.returnTo(context, pref, "${nameOf(pref)} answers again; back to it")
+            val err = KojikiWgGlobal.returnTo(context, pref, "${nameOf(pref)} answers again; back to it", leftOn)
             if (err == null) {
                 penalties.remove(pref)
                 notify(
@@ -430,28 +454,105 @@ object KojikiWgGlobalProbe {
         return false
     }
 
-    /** The country changed: say which profile is nearest now. Nothing is switched. */
+    /**
+     * The country changed (白い熊, 2026-12-13: after a flight the phone must not sit on a profile a
+     * continent away). A notification names the nearest profile and offers "Use" and "Compare
+     * nearby"; and when no location is held, the move to the nearest profile is made by itself
+     * once the screen is off and the phone is quiet ([maybeMove]) — a change of place, not a
+     * ranking by speed. A held location is never left.
+     */
     private fun checkPlace(context: Context) {
-        val label = KojikiWgGeo.origin(context)?.label ?: return
+        val label = KojikiWgGeo.originText(context).ifEmpty { return }
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val was = prefs.getString("place", "").orEmpty()
-        if (was == label) return
-        prefs.edit().putString("place", label).apply()
-        if (was.isEmpty() || !KojikiWgGlobal.enabled()) return
         val nearest = KojikiWgGlobal.nearest(context) ?: return
+        // "the place changed" = another profile is nearest now: that also sees a move inside a
+        // large country, and says nothing about a move that changes nothing
+        val key = nearest.toString()
+        val was = prefs.getString("place_nearest", "").orEmpty()
+        if (was == key) return
+        prefs.edit().putString("place_nearest", key).apply()
+        if (was.isEmpty() || !KojikiWgGlobal.enabled()) return
         if (nearest == KojikiWgGlobal.currentId()) return
-        trace("place changed: $was → $label; nearest now ${nameOf(nearest)}, in use ${KojikiWgGlobal.currentName()}")
+        val held = KojikiWgGlobal.holdId() != null
+        prefs.edit().putBoolean("move", !held).apply()
+        trace(
+            "place changed: now $label; nearest now ${nameOf(nearest)}, in use ${KojikiWgGlobal.currentName()}" +
+                if (held) " (held: stays)" else "; to be moved when the phone is quiet")
         notify(
             context,
             context.getString(R.string.kojiki_gw_n_place_title, label),
-            context.getString(R.string.kojiki_gw_n_place_text, nameOf(nearest), KojikiWgGlobal.currentName()),
-            actions = false)
+            context.getString(
+                if (held) R.string.kojiki_gw_n_place_text_held else R.string.kojiki_gw_n_place_text,
+                nameOf(nearest), KojikiWgGlobal.currentName()),
+            actions = false, placeFor = nearest)
+    }
+
+    /** After a change of country: move to the nearest profile, unseen. True when it tried. */
+    private suspend fun maybeMove(context: Context, t: Long): Boolean {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (!prefs.getBoolean("move", false)) return false
+        fun done() = prefs.edit().putBoolean("move", false).apply()
+        val nearest = KojikiWgGlobal.nearest(context)
+        // settled by hand meanwhile, or nothing to move to
+        if (nearest == null || KojikiWgGlobal.holdId() != null || nearest == KojikiWgGlobal.currentId()) {
+            done()
+            return false
+        }
+        if (t - lastMoveAt < RETURN_EVERY_MS) return false
+        if (!idleMinute) return false
+        val pm = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
+        if (pm?.isInteractive != false) return false
+        if ((penalties[nearest]?.until ?: 0L) > t) return false
+        lastMoveAt = t
+        val was = KojikiWgGlobal.currentName()
+        if (tryProfile(nearest)) {
+            val err = KojikiWgGlobal.use(context, nearest, "after a change of country", leftOn)
+            if (err == null) {
+                done()
+                notify(
+                    context,
+                    context.getString(R.string.kojiki_gw_n_moved_title, nameOf(nearest)),
+                    context.getString(R.string.kojiki_gw_n_moved_text, was),
+                    actions = false)
+            } else {
+                trace("move to ${nameOf(nearest)} refused: $err")
+            }
+        } else {
+            penalise(nearest)
+        }
+        return true
+    }
+    private var lastMoveAt = 0L
+
+    /** "Compare nearby" from the notification: the speed check's nearby run, and its outcome. */
+    private fun compareNearby(context: Context) {
+        KojikiSpeedCheck.onDone = { run ->
+            KojikiSpeedCheck.onDone = null
+            val best = run.sides.filter { it.id != KojikiSpeedCheck.DIRECT && it.median() != null }.maxByOrNull { it.median()!! }
+            val inUse = run.sides.firstOrNull { it.id == KojikiWgGlobal.currentId() }
+            if (best != null) {
+                val text =
+                    if (KojikiSpeedCheck.unstable(run)) context.getString(R.string.kojiki_speed_unstable)
+                    else context.getString(
+                        R.string.kojiki_gw_n_compared_text,
+                        best.name, best.median(), inUse?.name ?: KojikiWgGlobal.currentName(), inUse?.median() ?: 0.0)
+                notify(
+                    context, context.getString(R.string.kojiki_gw_n_compared_title), text,
+                    actions = false,
+                    placeFor = best.id.takeIf { it != KojikiWgGlobal.currentId() }, compare = false)
+            }
+        }
+        KojikiSpeedCheck.start(context, nearby = true)
     }
 
     private fun nameOf(id: Int): String =
         WireguardManager.getAllMappings().firstOrNull { it.id == id }?.name ?: "wg$id"
 
-    private fun notify(context: Context, title: String, text: String, actions: Boolean) {
+    /** [placeFor]: a profile to offer with "Use …" (and, with [compare], "Compare nearby"). */
+    private fun notify(
+        context: Context, title: String, text: String, actions: Boolean,
+        placeFor: Int? = null, compare: Boolean = true
+    ) {
         try {
             val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
             if (isAtleastO()) {
@@ -473,16 +574,20 @@ object KojikiWgGlobalProbe {
                     .setStyle(NotificationCompat.BigTextStyle().bigText(text))
                     .setContentIntent(open)
                     .setAutoCancel(true)
+            fun action(code: Int, what: String, label: String, id: Int = -1) =
+                b.addAction(
+                    0, label,
+                    Utilities.getBroadcastPendingIntent(
+                        context, code,
+                        Intent(context, Actions::class.java).setAction(what).putExtra(Actions.EXTRA_ID, id),
+                        PendingIntent.FLAG_UPDATE_CURRENT, mutable = false))
             if (actions) {
-                fun action(code: Int, what: String, label: Int) =
-                    b.addAction(
-                        0, context.getString(label),
-                        Utilities.getBroadcastPendingIntent(
-                            context, code,
-                            Intent(context, Actions::class.java).setAction(what),
-                            PendingIntent.FLAG_UPDATE_CURRENT, mutable = false))
-                action(1, Actions.DIRECT, R.string.kojiki_gw_go_direct)
-                action(2, Actions.RETRY, R.string.kojiki_gw_retry)
+                action(1, Actions.DIRECT, context.getString(R.string.kojiki_gw_go_direct))
+                action(2, Actions.RETRY, context.getString(R.string.kojiki_gw_retry))
+            }
+            if (placeFor != null) {
+                action(3, Actions.USE, context.getString(R.string.kojiki_gw_n_use, nameOf(placeFor)), placeFor)
+                if (compare) action(4, Actions.COMPARE, context.getString(R.string.kojiki_gw_n_compare))
             }
             nm.notify(NOTIF_ID, b.build())
         } catch (e: Exception) {
@@ -495,6 +600,9 @@ object KojikiWgGlobalProbe {
         companion object {
             const val DIRECT = "com.celzero.bravedns.kojiki.GLOBAL_DIRECT"
             const val RETRY = "com.celzero.bravedns.kojiki.GLOBAL_RETRY"
+            const val USE = "com.celzero.bravedns.kojiki.GLOBAL_USE"
+            const val COMPARE = "com.celzero.bravedns.kojiki.GLOBAL_COMPARE"
+            const val EXTRA_ID = "id"
         }
 
         override fun onReceive(context: Context, intent: Intent) {
@@ -502,6 +610,20 @@ object KojikiWgGlobalProbe {
             (appCtx.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager)?.cancel(NOTIF_ID)
             when (intent.action) {
                 RETRY -> retryNow()
+                COMPARE -> compareNearby(appCtx)
+                USE -> {
+                    val id = intent.getIntExtra(EXTRA_ID, -1)
+                    if (id < 0) return
+                    val pending = goAsync()
+                    scope.launch {
+                        try {
+                            KojikiWgGlobal.use(appCtx, id, "from the notification")
+                            appCtx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("move", false).apply()
+                        } finally {
+                            pending.finish()
+                        }
+                    }
+                }
                 DIRECT -> {
                     val pending = goAsync()
                     scope.launch {
