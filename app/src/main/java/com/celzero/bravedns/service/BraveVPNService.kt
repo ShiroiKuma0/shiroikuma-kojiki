@@ -2633,6 +2633,7 @@ class BraveVPNService : VpnService(), ConnectionMonitor.NetworkListener, Network
             // force restart if no networks before or after
             val forceRestart  = (prevSize == 0 && currSize > 0) || (prevSize > 0 && currSize == 0)
             KojikiDnsWatchdog.onNetwork(currSize > 0) // fork: the watchdog idles without a network
+            KojikiWgGlobalProbe.onNetwork(currSize > 0) // fork: and so does global WireGuard's failure watch
             if (currSize > 0) {
                 kojikiEndNwHold()
                 onNetworkConnected(networks, forceRestart)
@@ -4359,6 +4360,9 @@ class BraveVPNService : VpnService(), ConnectionMonitor.NetworkListener, Network
         vpnAdapter?.addWgProxy(id, force)
     }
 
+    // Fork (白い熊 考直): a TCP reach test through a proxy; see KojikiWgGlobalProbe
+    suspend fun kojikiReaches(id: String, ipPort: String): Boolean? = vpnAdapter?.kojikiReaches(id, ipPort)
+
     // Fork (白い熊 考直): close the open connections of a uid and report the engine's answer
     suspend fun kojikiCloseUid(uid: Int, reason: String): Boolean? {
         if (uid == INVALID_UID) return null
@@ -4849,7 +4853,8 @@ class BraveVPNService : VpnService(), ConnectionMonitor.NetworkListener, Network
                 val isOneWg = WireguardManager.getOneWireGuardProxyId() == c.getId()
                 val isCatchAll = WireguardManager.getActiveCatchAllConfig().any { it.id == c.getId()}
                 val isPartOfHop = WgHopManager.isWgEitherHopOrSrc(c.getId())
-                if (isOneWg || isCatchAll || isPartOfHop) {
+                // Fork (白い熊 考直): and the global profile (KojikiWgGlobal)
+                if (isOneWg || isCatchAll || isPartOfHop || KojikiWgGlobal.isGlobal(c.getId())) {
                     val id = ID_WG_BASE + c.getId()
                     if (persistentState.smartPersistentKeepalive) wgProxyPingController.startPing(id)
                     else initiateWgPing(id) // ping once

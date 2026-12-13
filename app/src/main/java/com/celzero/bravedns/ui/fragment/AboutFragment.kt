@@ -283,6 +283,7 @@ class AboutFragment : Fragment(R.layout.fragment_about), View.OnClickListener, K
         b.tokenTextView.setOnClickListener(this)
         b.aboutConsoleLogs.setOnClickListener(this)
         b.aboutEventLogs.setOnClickListener(this)
+        com.celzero.bravedns.customui.KojikiAbout.apply(b.root) // fork: the fork's own About
 
         val gestureDetector = GestureDetector(
             requireContext(),

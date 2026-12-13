@@ -68,6 +68,19 @@
 
             </androidx.constraintlayout.widget.ConstraintLayout>
 
+            <!-- Fork (白い熊 考直): the host of the fork's own home cards, filled in code
+                 (KojikiHomeWgCard — global WireGuard). The first row of upstream's cards hangs
+                 below it instead of below the protection bar. -->
+            <LinearLayout
+                android:id="@+id/fhs_kojiki_host"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="2dp"
+                android:layout_marginTop="8dp"
+                android:layout_marginBottom="6dp"
+                android:orientation="vertical"
+                app:layout_constraintTop_toBottomOf="@id/fhs_protection_bar" />
+
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/fhs_card_dns_ll"
                 android:layout_width="0dp"
@@ -75,7 +88,7 @@
                 app:cardBackgroundColor="?attr/cardBackgroundColor"
                 app:cardCornerRadius="24dp"
                 app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@id/fhs_protection_bar"
+                app:layout_constraintTop_toBottomOf="@id/fhs_kojiki_host"
                 app:layout_constraintWidth_percent="0.65">
 
                 <androidx.constraintlayout.widget.ConstraintLayout

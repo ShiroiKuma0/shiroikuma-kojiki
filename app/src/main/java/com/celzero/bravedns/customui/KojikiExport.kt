@@ -475,6 +475,8 @@ object KojikiExport : KoinComponent {
         }
         // the page's tree of groups (KojikiWgTree): an entry without "conf", which an older build skips
         arr.put(JSONObject().put("kojikiTree", com.celzero.bravedns.service.KojikiWgTree.export(context)))
+        // global WireGuard (KojikiWgGlobal): on / direct, the held profile and the one in use
+        arr.put(JSONObject().put("kojikiGlobal", com.celzero.bravedns.service.KojikiWgGlobal.export()))
         return arr.toString(2)
     }
 
@@ -738,9 +740,11 @@ object KojikiExport : KoinComponent {
         var n = 0
         val kojikiIds = HashMap<Int, Int>() // the export's id of a profile → its id here
         var kojikiTree: JSONObject? = null
+        var kojikiGlobal: JSONObject? = null
         for (i in 0 until arr.length()) {
             val o = arr.optJSONObject(i) ?: continue
             o.optJSONObject("kojikiTree")?.let { kojikiTree = it }
+            o.optJSONObject("kojikiGlobal")?.let { kojikiGlobal = it }
             val conf = o.optString("conf")
             if (conf.isBlank()) continue
             val name = o.optString("name", "wg")
@@ -808,6 +812,9 @@ object KojikiExport : KoinComponent {
         // the tree last: every profile has its id by now. An export without one leaves the profiles
         // at the top level.
         com.celzero.bravedns.service.KojikiWgTree.import(context, kojikiTree, kojikiIds)
+        // an export without the entry leaves global WireGuard as it is on this phone — but every
+        // profile was deleted above, so what it held is gone (KojikiWgGlobal.forget)
+        com.celzero.bravedns.service.KojikiWgGlobal.import(context, kojikiGlobal, kojikiIds)
         return n
     }
 

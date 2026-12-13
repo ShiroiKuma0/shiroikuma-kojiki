@@ -381,6 +381,9 @@ object VpnController : KoinComponent {
     // Fork (白い熊 考直): see BraveVPNService.kojikiCloseUid
     suspend fun kojikiCloseUid(uid: Int, reason: String): Boolean? = rvpn?.kojikiCloseUid(uid, reason)
 
+    // Fork (白い熊 考直): a TCP reach test through a proxy (KojikiWgGlobalProbe)
+    suspend fun kojikiReaches(id: String, ipPort: String): Boolean? = rvpn?.kojikiReaches(id, ipPort)
+
     // Fork (白い熊 考直): the local proxy of a WireGuard profile; see KojikiWgProxy
     suspend fun kojikiProxyServer(sid: String, url: String?): String? {
         val vpn = rvpn ?: return "the VPN is not running"

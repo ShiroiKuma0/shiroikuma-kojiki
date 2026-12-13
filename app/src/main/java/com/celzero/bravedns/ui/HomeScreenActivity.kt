@@ -192,11 +192,13 @@ class HomeScreenActivity : BaseActivity(R.layout.activity_home_screen) {
         // the system is restoring the task itself; leave its stack alone
         if (savedInstanceState != null) return
         val i = intent ?: return
+        // fork: sent here by the bottom bar of another screen, for a tab of this one
+        if (com.celzero.bravedns.customui.KojikiBottomBar.onHomeIntent(this, i)) return
         val fromLauncher =
             i.getBooleanExtra(KojikiLastScreen.EXTRA_RESTORE_LAST, false) ||
                     i.hasCategory(Intent.CATEGORY_LAUNCHER)
         if (!fromLauncher) return
-        KojikiLastScreen.restoreIfAny(this)
+        if (!KojikiLastScreen.restoreIfAny(this)) com.celzero.bravedns.customui.KojikiBottomBar.restoreHomeTab(this)
     }
 
     override fun onResume() {
@@ -930,6 +932,7 @@ class HomeScreenActivity : BaseActivity(R.layout.activity_home_screen) {
         // Keep the rethinkPlus bottom-nav item highlighted whenever the user is on the
         // dashboard (a child destination of rethinkPlus that is not itself a menu item).
         navController.addOnDestinationChangedListener { _, destination, _ ->
+            btmNavView.post { com.celzero.bravedns.customui.KojikiBottomBar.refresh(btmNavView) } // fork
             when (destination.id) {
                 R.id.rethinkPlusDashboardFragment -> {
                     // Dashboard is a child of the rethinkPlus flow keep rethinkPlus checked.
@@ -948,6 +951,10 @@ class HomeScreenActivity : BaseActivity(R.layout.activity_home_screen) {
         }
 
         btmNavView.setOnItemSelectedListener { item ->
+            // fork: Apps, Logs and WireGuard are screens of their own, not tabs
+            if (com.celzero.bravedns.customui.KojikiBottomBar.open(this, item.itemId)) {
+                return@setOnItemSelectedListener false
+            }
             val currentId = navController.currentDestination?.id
 
             // Prevent re-navigating if we are already on this destination (or its child).
@@ -1011,6 +1018,7 @@ class HomeScreenActivity : BaseActivity(R.layout.activity_home_screen) {
 
         // Tapping an already-selected tab is a no-op (don't re-navigate or recreate).
         btmNavView.setOnItemReselectedListener { /* intentional no-op */ }
+        com.celzero.bravedns.customui.KojikiBottomBar.style(btmNavView) // fork: colour icon pills
         // Fork (白い熊 考直): long-press the "Configure" (cog) bottom-nav tab → open the
         // 白い熊 考直 UI customization page directly (a normal tap still navigates to Configure).
         btmNavView.findViewById<View>(R.id.configureFragment)?.setOnLongClickListener {

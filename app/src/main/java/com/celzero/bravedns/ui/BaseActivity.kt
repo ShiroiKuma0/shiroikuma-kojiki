@@ -177,6 +177,7 @@ abstract class BaseActivity(@LayoutRes contentLayoutId: Int = 0) :
         // Fork (白い熊 考直): remember this screen so re-opening the app from the launcher lands
         // back on it instead of on the home screen (see KojikiLastScreen for the why).
         KojikiLastScreen.record(this)
+        com.celzero.bravedns.customui.KojikiBottomBar.attach(this) // fork: the bar on Apps, Logs, WireGuard
     }
 
     /**

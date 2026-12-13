@@ -105,6 +105,9 @@ class RethinkDnsApplication : Application() {
         com.celzero.bravedns.service.KojikiWgDestinations.load(this)
         com.celzero.bravedns.service.KojikiWgProxy.load(this)
         com.celzero.bravedns.service.KojikiWgOnDemand.load(this)
+        // Fork (白い熊 考直): global WireGuard's state, before the first flow.
+        com.celzero.bravedns.service.KojikiWgGlobal.load(this)
+        com.celzero.bravedns.service.KojikiWgGlobalProbe.start(this)
         // Fork (白い熊 考直): the order of the profiles of an app bound to several, before the first flow.
         com.celzero.bravedns.service.KojikiWgOrder.load(this)
         // Fork (白い熊 考直): the app's own language is put back at every start (KojikiLanguage).

@@ -658,7 +658,8 @@ object WireguardManager : KoinComponent {
 
         // once the app-specific config is added, check if any catch-all config is enabled
         // if catch-all config is enabled, then add the config id to the list
-        val cac = mappings.filter { it.isActive && it.isCatchAll }
+        // Fork (白い熊 考直): the global profile (KojikiWgGlobal) counts where a catch-all does.
+        val cac = mappings.filter { it.isActive && (it.isCatchAll || KojikiWgGlobal.isGlobal(it.id)) }
         cac.forEach {
             if (isEligibleForNetwork(it.id, usesMobileNw, ssid, it.useOnlyOnMetered, it.ssidEnabled) &&
                 !proxyIds.contains(ID_WG_BASE + it.id)
@@ -670,6 +671,10 @@ object WireguardManager : KoinComponent {
                 )
             }
         }
+
+        // Fork (白い熊 考直): global WireGuard never falls back to the default exit — the list as
+        // it is, and Block when nothing is left (KojikiWgGlobal.close).
+        if (KojikiWgGlobal.on()) return KojikiWgGlobal.close(proxyIds)
 
         if (proxyIds.isEmpty()) {
             Logger.i(
@@ -896,6 +901,7 @@ object WireguardManager : KoinComponent {
             KojikiWgOrder.forget(applicationContext, proxyId) // fork: and its place in the apps' orders
             KojikiWgTree.forget(applicationContext, id) // fork: and its place in the page's tree
             KojikiWgOnDemand.forget(applicationContext, id) // fork: and its on-demand mark
+            KojikiWgGlobal.forget(applicationContext, id) // fork: and its place as the global profile
             mappings.remove(mappings.find { it.id == id })
             if (config != null) configs.remove(config)
             WgHopManager.handleWgDelete(id)

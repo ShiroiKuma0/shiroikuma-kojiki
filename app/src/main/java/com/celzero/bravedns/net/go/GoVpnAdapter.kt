@@ -1438,6 +1438,22 @@ class GoVpnAdapter : KoinComponent {
         return closed
     }
 
+    /**
+     * Fork (白い熊 考直): does proxy [id] reach [ipPort] ("1.1.1.1:443") — a TCP connection dialled
+     * through it by the engine (`Reaches`). true / false, null = no tunnel or no such proxy. Blocks
+     * for as long as the dial takes; call it off the main thread (KojikiWgGlobalProbe).
+     */
+    suspend fun kojikiReaches(id: String, ipPort: String): Boolean? {
+        if (!tunnel.isConnected) return null
+        return try {
+            val px = kojikiProxyOrNull(id) ?: return null
+            px.router().reaches(ipPort)
+        } catch (e: Exception) {
+            Logger.w(LOG_TAG_VPN, "$TAG kojikiReaches($id, $ipPort): ${e.message}")
+            false
+        }
+    }
+
     suspend fun closeConnections(connIds: List<String>, isUid: Boolean = false, reason: String) {
         if (!tunnel.isConnected) {
             Logger.e(LOG_TAG_VPN, "$TAG no tunnel, skip closeConns")

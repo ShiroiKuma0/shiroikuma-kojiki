@@ -275,6 +275,20 @@
                 <action android:name="com.celzero.bravedns.intent.action.SET_WG_APP" />
             </intent-filter>
         </receiver>
+        <!-- Fork (白い熊 考直): external automation for global WireGuard — on / off / direct / back
+             and the held profile. Same gate as its siblings. See SetWgGlobalReceiver. -->
+        <receiver
+            android:name=".receiver.SetWgGlobalReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.celzero.bravedns.intent.action.SET_WG_GLOBAL" />
+            </intent-filter>
+        </receiver>
+        <!-- Fork (白い熊 考直): the two buttons of global WireGuard's "blocked" notification
+             (Go direct / Retry). Not exported: only this app sends them. -->
+        <receiver
+            android:name=".service.KojikiWgGlobalProbe$Actions"
+            android:exported="false" />
         <!-- Fork (白い熊 考直): the guard intents for 自由作業盤's 生存管理 VPN/internet guard —
              STATUS / RECYCLE / VPN_STOP / VPN_START, answered by a broadcast to the caller's
              package. Same `token` as SetAppRuleReceiver. See KojikiGuardReceiver. -->

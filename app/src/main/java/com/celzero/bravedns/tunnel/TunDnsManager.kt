@@ -11,6 +11,7 @@ import com.celzero.bravedns.service.ConnectionMonitor
 import com.celzero.bravedns.service.DomainRulesManager
 import com.celzero.bravedns.service.FirewallManager
 import com.celzero.bravedns.service.KojikiRoaming
+import com.celzero.bravedns.service.KojikiWgGlobal
 import com.celzero.bravedns.service.FirewallRuleset
 import com.celzero.bravedns.service.IpRulesManager
 import com.celzero.bravedns.service.LogActivityAggregator
@@ -275,6 +276,15 @@ object TunDnsManager: KoinComponent {
         if (forceBypassLocalBlocklists) {
             val opts = makeNsOpts(uid, tid, fqdn, true, isIfaceCellular, ssid)
             logd("onQuery: makeNsOpts(force-bypass) for $fqdn")
+            return opts
+        }
+        // Fork (白い熊 考直): global WireGuard is on and no profile carries this lookup — it is
+        // refused outright, so that neither a name nor a cached answer gets out. Here, ahead of
+        // the protected-uid branch: with Split DNS off nearly every lookup arrives as the system
+        // resolver's (uid 1051), so while blocked every lookup is refused (KojikiWgGlobal).
+        if (KojikiWgGlobal.refusesDns(uid, isIfaceCellular, ssid.orEmpty())) {
+            val opts = makeNsOpts(uid, Pair(Backend.BlockAll, ""), fqdn, false, isIfaceCellular, ssid)
+            logd("onQuery: makeNsOpts(global-wg-blocked) for $fqdn")
             return opts
         }
 
