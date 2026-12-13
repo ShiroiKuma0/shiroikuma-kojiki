@@ -2,6 +2,48 @@
 
 Everything built on top of stock [RethinkDNS](https://github.com/celzero/rethink-app). Current base: the **`v0.5.8`** upstream tag with its pinned firestack engine (`d3d530ea3e`) plus the fork’s DoH idle-pool, ALG stale-mapping, orphaned-ALG, IPv4-fallback, DoT-refusal, DNS64-question and proxy-credentials patches, and a Go runtime that counts the time the phone slept.
 
+## 0.5.8+100 — 2026-12-13
+
+### 白い熊 考直
+
+**Global WireGuard: every tunnelled app leaves through one WireGuard profile, failing closed — with a failure watch, a speed check, a new bottom bar and an About page of the fork's own.**
+
+Built on upstream `v0.5.8`. No engine change. Builds 0.5.8+092 to +100.
+
+**Global WireGuard**
+
+- **One switch on the home screen** sends every app in the tunnel through one WireGuard profile. Until now only the DNS questions were hidden from the network's operator; the host name and address of every connection stayed readable.
+- **Nothing falls back to direct.** When the profile is off or gone, connections and lookups are blocked. “Go direct” is one tap on the card, lasts until “Back to WireGuard”, and survives a restart.
+- **Which profile**: the nearest one by the phone's time zone, or one you hold with “Hold a location ›” (search, nearest first or by the tree's groups).
+- **Apps with a profile of their own keep it**: an app bound to a Lockdown profile uses that alone; an app bound to another profile uses its own first and the global one when that does not respond. “Apps with separate WG ›” on the card lists them, releases one, or adds one (pick the apps, then the profile).
+- **DNS rides the same profile**: the resolver's connection goes through it, and while blocked every lookup is refused. The DNS watchdog takes no resolver failover while global is on, and idles while blocked.
+- The global profile is never turned off by the on-demand timer, and a profile that global turned on is not turned off while an app is bound to it.
+- **Failure watch.** When data goes out and nothing comes back, when the engine reports no route, and every five minutes in any case, a test connection is made through the profile and the same one directly. Only “the profile fails while direct works”, twice at least 15 seconds apart, counts as a dead profile; when both fail the line is bad and nothing is switched. The watch pauses without a network, for 20 seconds after a network change, and after the phone slept.
+- **Failover.** The five nearest other profiles are tried in turn; the first that responds takes over, open connections are closed, and a notification names both. A dead profile is passed over for 30 minutes, longer each time, up to 6 hours. **A held location is never left**: if it dies, everything is blocked at once.
+- **When no profile works** everything is blocked, the card says so, and a notification offers **Go direct** and **Retry**; the app retries by itself after 1, 2 and 5 minutes, then every 15, and at once on a network change.
+- **Back to the first choice**: the profile a failover left is taken back later, only with the screen off and the phone quiet. **Speed never switches anything.**
+- When the time zone moves to another country, a notification names the profile now nearest; nothing is switched.
+- **Automation**: intent `SET_WG_GLOBAL` (`state` on / off / toggle / direct / back, `hold` id / name / none, the shared token gate; result `OK:<state>:<profile>`); `KOJIKI_STATUS` carries `global_state`, `global_profile`, `global_hold`, `global_since_ms`, `global_reason`, `global_dead`; broadcast `KOJIKI_GLOBAL_BLOCKED` (`reason`, `at_ms`).
+- Export and import carry the switch, the hold and the profile in use. Diagnostics → VPN restarts records `global wg: …`, `global wg watch: …` and `speed check: …`.
+- Not yet seen in the field: a real profile failure, so the failover, the block notification and the return are unproven.
+
+**Speed check**
+
+- **A Speed card** under the WireGuard card. “Measure” downloads small samples over the line itself and over the profile in turn, three rounds, and shows per side the median rate, lowest–highest, the time to connect, a bar as long as the rate, and the profile's rate as a percentage of direct. By hand only; at most 14 MB (7 MB on a metered network).
+- When the direct samples differ more than twofold the card says the line is unstable and compares nothing.
+- “Nearby profiles ›” also measures the three nearest other profiles (at most 30 MB, said first); each has “use ›”, which holds it. Profiles that are off are turned on for the run and off again.
+
+**Home screen, bottom bar, About**
+
+- **Bottom bar: Home · Apps · Logs · WireGuard · Configure** — low outlined pills with a colour icon at the left of the label, thick-framed for the tab that shows. RPN is gone from it. The bar stays on the Apps, Logs and WireGuard screens, and a tap changes the view at once, with no slide.
+- **Statistics and About** are the last two rows of Configure. The Configure tab is remembered across a launch from the launcher, as Apps, Logs and WireGuard already were.
+- **About** no longer describes or links to Rethink: the paragraphs about it, sponsorship, Telegram, the bug report by email, Translate, the Web and Connect sections and the funders' logos are gone. Kept: the app's name and repository link, Authors, the licence, the version, the app's own tools. New: a link to the changelog.
+- **Home cards** each carry a colour icon; the Global WireGuard card's shield and state dot are green while protected and red while blocked or direct; the pills of the two new cards have colour icons.
+- **A long tap explains**: every pill of the two new cards, the Global WireGuard switch and every card of the home screen opens a dialog saying what it does.
+
+### Upstream RethinkDNS v0.5.8
+Nothing new: the same base as 0.5.8+001.
+
 ## 0.5.8+091 — 2026-12-08
 
 ### 白い熊 考直

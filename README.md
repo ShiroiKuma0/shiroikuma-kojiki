@@ -6,13 +6,18 @@
 
 **DNS + firewall + WireGuard VPN for Android — rebuilt in black and yellow, with eyes on every snoop.**
 
-A fork of [RethinkDNS](https://github.com/celzero/rethink-app) with **major additions**: self-healing DNS (a watchdog + a patched engine), connections that recover instead of dying when a DNS mapping ages out, per-app time-ordered logs, an on-device Snooping panel, a per-app Roaming toggle and bypasses that can be limited to one network, per-app notes and app groups, frozen apps that keep their rules, a fully configurable UI theme + global font, portable category-based Export/Import that can be driven from outside the app, honest WireGuard status, switchable diagnostics, and external automation intents — including a guard that lets a companion app check the internet and cure a wedged VPN.
+A fork of [RethinkDNS](https://github.com/celzero/rethink-app) with **major additions**: Global WireGuard (the whole phone behind one profile, failing closed, with automatic failover), self-healing DNS (a watchdog + a patched engine), connections that recover instead of dying when a DNS mapping ages out, per-app time-ordered logs, an on-device Snooping panel, a per-app Roaming toggle and bypasses that can be limited to one network, per-app notes and app groups, frozen apps that keep their rules, a fully configurable UI theme + global font, portable category-based Export/Import that can be driven from outside the app, honest WireGuard status, switchable diagnostics, and external automation intents — including a guard that lets a companion app check the internet and cure a wedged VPN.
 
 Installs **side-by-side** with RethinkDNS (app id `shiroikuma.kojiki`).
 
-**📥 Latest release: [`0.5.8+091`](https://github.com/ShiroiKuma0/shiroikuma-kojiki/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-kojiki/releases)
+**📥 Latest release: [`0.5.8+100`](https://github.com/ShiroiKuma0/shiroikuma-kojiki/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-kojiki/releases)
 
 </div>
+
+---
+
+## 🛡️ Global WireGuard
+Hiding the DNS questions is not enough: the host name and address of every connection stay readable to whoever runs the network. One switch on the home screen sends **every app in the tunnel through one WireGuard profile** — the nearest one, or a location you hold — and **nothing ever falls back to direct**: if the profile is down, traffic and lookups are blocked until you tap “Go direct” yourself. A watch tells a dead profile from a bad line by testing through the profile and directly, side by side; a dead one is replaced by the next-nearest that works, and when none does the phone says so with a notification. Apps with a profile of their own keep it and fall to the global one when theirs fails. A **Speed card** beside it measures the line against the profile in interleaved rounds, so you can see what the protection costs — and admits it when the line is too unstable to say.
 
 ---
 
