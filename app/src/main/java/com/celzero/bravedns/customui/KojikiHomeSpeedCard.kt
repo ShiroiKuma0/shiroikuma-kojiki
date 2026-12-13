@@ -176,8 +176,8 @@ object KojikiHomeSpeedCard {
                     KojikiHomeWgCard.pill(context, context.getString(R.string.kojiki_speed_use), main = false, help = context.getString(R.string.kojiki_gwh_use), icon = R.drawable.ic_tick, iconRole = "section_controls") {
                         owner.lifecycleScope.launch {
                             withContext(Dispatchers.IO) {
-                                KojikiWgGlobal.setHold(context, s.id, "from the speed check")
-                                    ?: if (!KojikiWgGlobal.enabled()) KojikiWgGlobal.turnOn(context, "from the speed check") else null
+                                // used, not held: failover stays free to move on from it
+                                KojikiWgGlobal.use(context, s.id, "from the speed check")
                             }
                             KojikiHomeWgCard.refresh(host, owner)
                             paint(box, host, owner)

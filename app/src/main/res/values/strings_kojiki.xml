@@ -664,7 +664,7 @@
     <string name="kojiki_gw_n_back_title">Global WireGuard: on %1$s again</string>
     <string name="kojiki_gw_n_back_text">It responds again.</string>
     <string name="kojiki_gw_n_place_title">You seem to be in %1$s now</string>
-    <string name="kojiki_gw_n_place_text">The nearest profile is now %1$s; %2$s is in use. To change it, hold a location on the home screen.</string>
+    <string name="kojiki_gw_n_place_text">The nearest profile is now %1$s; %2$s is in use. The app moves to it by itself once the screen is off and the phone is quiet — or use it now.</string>
     <!-- Global WireGuard: apps on hold, and the speed card -->
     <string name="kojiki_gw_apps">Apps with separate WG</string>
     <string name="kojiki_gw_apps_n">Apps with separate WG · %1$d ›</string>
@@ -709,7 +709,7 @@
     <string name="kojiki_gwh_measure">Downloads a small sample over the line itself and over the WireGuard profile in turn, three rounds, and shows the median of each. At most 14 MB, 7 MB on a metered network. Nothing is changed by it.</string>
     <string name="kojiki_gwh_stop">Ends the run after the download that is under way. What was measured stays on the card.</string>
     <string name="kojiki_gwh_nearby">Also measures the three nearest other profiles, to see whether one of them is faster. At most 30 MB. Profiles that are off are turned on for the run and off again.</string>
-    <string name="kojiki_gwh_use">Holds this profile: everything leaves through it from now on, and global WireGuard is turned on if it was off.</string>
+    <string name="kojiki_gwh_use">Uses this profile from now on: everything leaves through it, and global WireGuard is turned on if it was off. It is not held — if it stops responding, the app still moves to another. A held location is released.</string>
     <string name="kojiki_gwh_release">Unbinds the app from this profile. It then leaves through the global profile, or as its own rules say when global WireGuard is off.</string>
     <!-- Home screen: upstream's cards explained on a long tap; Configure rows; About -->
     <string name="kojiki_home_dns">DNS</string>
@@ -729,4 +729,11 @@
     <string name="kojiki_cfg_stats_desc">What the apps asked for and connected to, in figures</string>
     <string name="kojiki_cfg_about_desc">Version, authors, licence, the app\'s own tools</string>
     <string name="kojiki_about_changelog">Changelog</string>
+    <string name="kojiki_gw_n_place_text_held">The nearest profile is now %1$s; you hold %2$s, so it stays. Use the nearest one, or compare first.</string>
+    <string name="kojiki_gw_n_use">Use %1$s</string>
+    <string name="kojiki_gw_n_compare">Compare nearby</string>
+    <string name="kojiki_gw_n_moved_title">Global WireGuard: moved to %1$s</string>
+    <string name="kojiki_gw_n_moved_text">The country changed, and it is the nearest profile now. Before: %1$s.</string>
+    <string name="kojiki_gw_n_compared_title">Nearby profiles compared</string>
+    <string name="kojiki_gw_n_compared_text">Fastest: %1$s, %2$.1f Mbit/s. In use: %3$s, %4$.1f Mbit/s.</string>
 </resources>

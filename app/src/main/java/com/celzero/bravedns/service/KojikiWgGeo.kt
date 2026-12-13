@@ -128,9 +128,77 @@ object KojikiWgGeo {
             null
         }
 
-    /** Where "here" is: its label and point; null when neither a choice nor the time zone says. */
+    // ---- where the network says we are ---------------------------------------------------------
+
+    /** What the last lookup of the network's own address answered. */
+    class Seen(val cc: String, val country: String, val city: String, val lat: Double, val lon: Double, val atMs: Long)
+
+    private const val LOOKUP_URL = "https://api.ivpn.net/v4/geo-lookup"
+
+    fun seen(context: Context): Seen? {
+        val p = prefs(context)
+        val cc = p.getString("net_cc", null) ?: return null
+        return Seen(
+            cc, p.getString("net_country", "").orEmpty(), p.getString("net_city", "").orEmpty(),
+            p.getFloat("net_lat", 0f).toDouble(), p.getFloat("net_lon", 0f).toDouble(), p.getLong("net_at", 0L))
+    }
+
+    /** "Banjar Badung, Indonesia" from the lookup, else the label of [origin]; "" when unknown. */
+    fun originText(context: Context): String {
+        if (chosen(context) == null) {
+            seen(context)?.let { s ->
+                val country = countries[s.cc]?.label ?: s.country
+                return if (s.city.isNotEmpty()) "${s.city}, $country" else country
+            }
+        }
+        return origin(context)?.label.orEmpty()
+    }
+
+    /**
+     * Ask IVPN's geo lookup where the network's own address is (白い熊, 2026-12-13: the phone
+     * carries no SIM, so after a flight its time zone does not move by itself, and a GPS fix
+     * indoors is slow or fails). The request is made on the app's own socket, which leaves
+     * outside the tunnel, so the answer is about the line and not about a profile; an answer
+     * that says "an IVPN server" is thrown away. One small request; the service sees the
+     * address, as the network's operator does. Blocking — call it off the main thread.
+     * Returns null when a place was stored, else why not.
+     */
+    fun lookup(context: Context): String? {
+        var c: java.net.HttpURLConnection? = null
+        return try {
+            c = java.net.URL(LOOKUP_URL).openConnection() as java.net.HttpURLConnection
+            c.connectTimeout = 6000
+            c.readTimeout = 6000
+            c.setRequestProperty("User-Agent", "curl/8")
+            if (c.responseCode != 200) return "http ${c.responseCode}"
+            val o = org.json.JSONObject(c.inputStream.bufferedReader().use { it.readText() })
+            if (o.optBoolean("isIvpnServer", false)) return "the answer is about an IVPN server"
+            val cc = o.optString("country_code").uppercase()
+            if (cc.length != 2 || !o.has("latitude") || !o.has("longitude")) return "no place in the answer"
+            prefs(context).edit()
+                .putString("net_cc", cc)
+                .putString("net_country", o.optString("country"))
+                .putString("net_city", o.optString("city"))
+                .putFloat("net_lat", o.optDouble("latitude").toFloat())
+                .putFloat("net_lon", o.optDouble("longitude").toFloat())
+                .putLong("net_at", System.currentTimeMillis())
+                .apply()
+            null
+        } catch (e: Exception) {
+            "${e.javaClass.simpleName}: ${e.message.orEmpty()}".take(120)
+        } finally {
+            c?.disconnect()
+        }
+    }
+
+    /**
+     * Where "here" is: its label and point. A country chosen by hand first; then what the network
+     * said ([lookup], with its own coordinates); then the country of the time zone. Null when
+     * none of them says.
+     */
     fun origin(context: Context): Place? {
         chosen(context)?.let { return countries[it] }
+        seen(context)?.let { s -> return Place(countries[s.cc]?.label ?: s.country.ifEmpty { s.cc }, s.lat, s.lon) }
         val c = countries[zoneCountry() ?: return null] ?: return null
         val z = zones[java.util.TimeZone.getDefault().id] ?: return c
         return Place(c.label, z.first, z.second)

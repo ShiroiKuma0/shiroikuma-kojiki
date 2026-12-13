@@ -66,6 +66,8 @@ object KojikiSpeedCheck {
     // main thread only
     val run = Run()
     var listener: (() -> Unit)? = null
+    /** Called once when a run ends (the notification's "Compare nearby"). Main thread. */
+    var onDone: ((Run) -> Unit)? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     /** The most a run may download, in MB, to say before it starts. */
@@ -142,6 +144,7 @@ object KojikiSpeedCheck {
                     run.running = false
                     run.at = System.currentTimeMillis()
                     listener?.invoke()
+                    try { onDone?.invoke(run) } catch (_: Exception) {}
                 }
             }
     }
