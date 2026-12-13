@@ -2,6 +2,25 @@
 
 Everything built on top of stock [RethinkDNS](https://github.com/celzero/rethink-app). Current base: the **`v0.5.8`** upstream tag with its pinned firestack engine (`d3d530ea3e`) plus the fork’s DoH idle-pool, ALG stale-mapping, orphaned-ALG, IPv4-fallback, DoT-refusal, DNS64-question and proxy-credentials patches, and a Go runtime that counts the time the phone slept.
 
+## 0.5.8+102 — 2026-12-13
+
+### 白い熊 考直
+
+**After a change of country — read from the network, not the time zone — Global WireGuard moves to the nearest profile.**
+
+Built on upstream `v0.5.8`. No engine change. Builds 0.5.8+101 and +102.
+
+- **A new country, no location held**: the app moves to the profile now nearest by itself, once the screen is off and the phone has been quiet for a minute, after testing that the profile responds — and says so in a notification that names the one it left. A change of place is not a ranking by speed; speed still switches nothing.
+- **Where the phone is comes from the network.** The phone carries no SIM, so its time zone does not move by itself after a flight. While Global WireGuard is enabled the app asks IVPN's geo lookup, after a network change and at most every ten minutes, where the network's own address is — on its own connection, outside the tunnel — and takes the country, city and coordinates from the answer. “Nearest” is then measured from that point. A country chosen by hand still comes first; the time zone is the fallback when the lookup fails.
+- The move and its notification now follow a change of the nearest profile, not of the country's name, so a move inside a large country counts too.
+- **A held location is never left**, here either: the notification says that it stays.
+- **The notification about the new country has two buttons**: “Use <nearest>”, which moves at once, and “Compare nearby”, which runs the speed check's nearby comparison and then reports the fastest profile beside the one in use, with “Use” for it.
+- **“use ›” on the Speed card no longer holds the profile**: it is used from now on, failover stays free to move on from it, and a held location is released.
+- A profile that the failure watch turned on for a failover or a return is turned off again when it is left; until now it stayed on.
+
+### Upstream RethinkDNS v0.5.8
+Nothing new: the same base as 0.5.8+001.
+
 ## 0.5.8+100 — 2026-12-13
 
 ### 白い熊 考直

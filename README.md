@@ -10,14 +10,14 @@ A fork of [RethinkDNS](https://github.com/celzero/rethink-app) with **major addi
 
 Installs **side-by-side** with RethinkDNS (app id `shiroikuma.kojiki`).
 
-**📥 Latest release: [`0.5.8+100`](https://github.com/ShiroiKuma0/shiroikuma-kojiki/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-kojiki/releases)
+**📥 Latest release: [`0.5.8+102`](https://github.com/ShiroiKuma0/shiroikuma-kojiki/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-kojiki/releases)
 
 </div>
 
 ---
 
 ## 🛡️ Global WireGuard
-Hiding the DNS questions is not enough: the host name and address of every connection stay readable to whoever runs the network. One switch on the home screen sends **every app in the tunnel through one WireGuard profile** — the nearest one, or a location you hold — and **nothing ever falls back to direct**: if the profile is down, traffic and lookups are blocked until you tap “Go direct” yourself. A watch tells a dead profile from a bad line by testing through the profile and directly, side by side; a dead one is replaced by the next-nearest that works, and when none does the phone says so with a notification. Apps with a profile of their own keep it and fall to the global one when theirs fails. A **Speed card** beside it measures the line against the profile in interleaved rounds, so you can see what the protection costs — and admits it when the line is too unstable to say.
+Hiding the DNS questions is not enough: the host name and address of every connection stay readable to whoever runs the network. One switch on the home screen sends **every app in the tunnel through one WireGuard profile** — the nearest one, or a location you hold — and **nothing ever falls back to direct**: if the profile is down, traffic and lookups are blocked until you tap “Go direct” yourself. A watch tells a dead profile from a bad line by testing through the profile and directly, side by side; a dead one is replaced by the next-nearest that works, and when none does the phone says so with a notification. Apps with a profile of their own keep it and fall to the global one when theirs fails. Fly to another country and the phone notices where the network is (a geo lookup outside the tunnel — no SIM, no GPS needed), offers the nearest profile with one tap, and moves to it by itself when nothing is held. A **Speed card** beside it measures the line against the profile in interleaved rounds, so you can see what the protection costs — and admits it when the line is too unstable to say.
 
 ---
 
