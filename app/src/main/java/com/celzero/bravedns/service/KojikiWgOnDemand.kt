@@ -120,6 +120,8 @@ object KojikiWgOnDemand {
                             val bytes = if (st == null) -1L else st.rx + st.tx
                             if (bytes >= 0 && w.bytes >= 0 && bytes - w.bytes > BUSY_BYTES) w.lastUse = now()
                             if (bytes >= 0) w.bytes = bytes
+                            // the global profile carries everything: it is never idle
+                            if (KojikiWgGlobal.keeps(id)) w.lastUse = now()
                             if (now() - w.lastUse < IDLE_MS) continue
                             if (WireguardManager.canDisableConfig(cfg)) {
                                 WireguardManager.disableConfig(cfg)

@@ -8,4 +8,5 @@
     <item name="kojiki_wg_apps_refresh" type="id" />
     <item name="kojiki_wg_batch" type="id" />
     <item name="kojiki_keep_stroke" type="id" />
+    <item name="kojiki_home_icon" type="id" />
 </resources>

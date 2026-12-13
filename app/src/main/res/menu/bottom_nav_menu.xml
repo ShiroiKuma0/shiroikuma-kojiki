@@ -1,27 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
-<menu xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto">
+<!-- Fork (白い熊 考直): Home · Apps · Logs · WireGuard · Configure (白い熊, 2026-12-13). Upstream had
+     Home · Stats · RPN · Configure · About; Stats and About are rows of Configure now
+     (KojikiConfigureRows). Apps, Logs and WireGuard are screens of their own: KojikiBottomBar
+     opens them. On a rebase keep ours. -->
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
     <item
         android:id="@+id/homeScreenFragment"
         android:icon="@drawable/ic_home_black_24dp"
         android:title="@string/txt_home" />
     <item
-        android:id="@+id/summaryStatisticsFragment"
-        android:icon="@drawable/ic_statistics"
-        android:title="@string/title_statistics" />
-
-   <item
-        android:id="@+id/rethinkPlus"
-        android:icon="@drawable/ic_rethink_plus_sparkle"
-        app:showAsAction="always"
-        android:title="@string/rpn_title" />
-
+        android:id="@+id/kojikiNavApps"
+        android:icon="@drawable/ic_app_info"
+        android:title="@string/apps_info_title" />
+    <item
+        android:id="@+id/kojikiNavLogs"
+        android:icon="@drawable/ic_logs"
+        android:title="@string/lbl_logs" />
+    <item
+        android:id="@+id/kojikiNavWg"
+        android:icon="@drawable/ic_wireguard_icon"
+        android:title="@string/lbl_wireguard" />
     <item
         android:id="@+id/configureFragment"
         android:icon="@drawable/ic_settings"
         android:title="@string/lbl_configure" />
-    <item
-        android:id="@+id/aboutFragment"
-        android:icon="@drawable/ic_about"
-        android:title="@string/title_about" />
 </menu>

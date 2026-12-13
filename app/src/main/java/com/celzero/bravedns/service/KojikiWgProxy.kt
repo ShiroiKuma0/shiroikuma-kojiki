@@ -291,7 +291,9 @@ object KojikiWgProxy {
      * 3 MB or 6 s. It goes through the profile's local proxy server; where that is switched
      * off the server is started for the measurement only and removed after it.
      */
-    suspend fun measure(context: Context, id: Int): Measure {
+    suspend fun measure(
+        context: Context, id: Int, bytes: Int = SPEED_BYTES, maxMs: Long = SPEED_MAX_MS, label: String = "compare"
+    ): Measure {
         val name = WireguardManager.getConfigName(id).ifBlank { "#$id" }
         if (!VpnController.hasTunnel()) return Measure(0, 0.0, context.getString(R.string.kojiki_wgproxy_no_vpn))
         if (WireguardManager.getConfigFilesById(id)?.isActive != true) {
@@ -305,7 +307,7 @@ object KojikiWgProxy {
             }
             if (err != null) {
                 probing.remove(id)
-                trace("compare $name: the measuring server did not start — $err")
+                trace("$label $name: the measuring server did not start — $err")
                 return Measure(0, 0.0, context.getString(R.string.kojiki_wgproxy_failed, err))
             }
         }
@@ -325,7 +327,7 @@ object KojikiWgProxy {
             val status = readHead(raw).lineSequence().firstOrNull().orEmpty().trim()
             if (!status.contains(" 200")) {
                 raw.close()
-                trace("compare $name: refused — ${status.ifEmpty { "connection closed" }}")
+                trace("$label $name: refused — ${status.ifEmpty { "connection closed" }}")
                 return Measure(
                     0, 0.0,
                     if (status.isEmpty()) context.getString(R.string.kojiki_wgproxy_err_closed)
@@ -338,7 +340,7 @@ object KojikiWgProxy {
                 val connectMs = android.os.SystemClock.elapsedRealtime() - t0
                 tls.getOutputStream().apply {
                     write(
-                        ("GET /__down?bytes=$SPEED_BYTES HTTP/1.1\r\nHost: $SPEED_HOST\r\n" +
+                        ("GET /__down?bytes=$bytes HTTP/1.1\r\nHost: $SPEED_HOST\r\n" +
                             "User-Agent: curl/8\r\nConnection: close\r\n\r\n").toByteArray())
                     flush()
                 }
@@ -354,20 +356,20 @@ object KojikiWgProxy {
                     if (first == 0L) first = now
                     last = now
                     total += n
-                    if (now - first > SPEED_MAX_MS) break
+                    if (now - first > maxMs) break
                 }
                 val ms = (last - first).coerceAtLeast(1)
                 // a few bytes are an error page, not a download
                 if (total < 50_000) {
-                    trace("compare $name: connected in $connectMs ms, but only $total bytes came")
+                    trace("$label $name: connected in $connectMs ms, but only $total bytes came")
                     return Measure(connectMs, 0.0, context.getString(R.string.kojiki_wgorder_no_download))
                 }
                 val mbit = total * 8.0 / ms / 1000.0
-                trace("compare $name: connected in $connectMs ms, $total bytes in $ms ms = ${"%.1f".format(mbit)} Mbit/s")
+                trace("$label $name: connected in $connectMs ms, $total bytes in $ms ms = ${"%.1f".format(mbit)} Mbit/s")
                 return Measure(connectMs, mbit, "")
             }
         } catch (e: Exception) {
-            trace("compare $name: failed — ${e.javaClass.simpleName}: ${e.message.orEmpty()}")
+            trace("$label $name: failed — ${e.javaClass.simpleName}: ${e.message.orEmpty()}")
             return Measure(0, 0.0, plain(context, e))
         } finally {
             if (temp) {
@@ -377,6 +379,56 @@ object KojikiWgProxy {
                     probing.remove(id)
                 }
             }
+        }
+    }
+
+    /**
+     * The same measurement without a profile, for the home screen's speed check: kojiki's own
+     * sockets leave outside the tunnel, so this is the line itself.
+     */
+    fun measureDirect(context: Context, bytes: Int, maxMs: Long): Measure {
+        try {
+            val t0 = android.os.SystemClock.elapsedRealtime()
+            val raw = Socket()
+            raw.soTimeout = 10_000
+            raw.connect(InetSocketAddress(SPEED_HOST, 443), 6_000)
+            val factory = SSLSocketFactory.getDefault() as SSLSocketFactory
+            (factory.createSocket(raw, SPEED_HOST, 443, true) as SSLSocket).use { tls ->
+                tls.soTimeout = 10_000
+                tls.startHandshake()
+                val connectMs = android.os.SystemClock.elapsedRealtime() - t0
+                tls.getOutputStream().apply {
+                    write(
+                        ("GET /__down?bytes=$bytes HTTP/1.1\r\nHost: $SPEED_HOST\r\n" +
+                            "User-Agent: curl/8\r\nConnection: close\r\n\r\n").toByteArray())
+                    flush()
+                }
+                val input = tls.getInputStream()
+                val buf = ByteArray(32 * 1024)
+                var total = 0L
+                var first = 0L
+                var last = 0L
+                while (true) {
+                    val n = try { input.read(buf) } catch (e: java.net.SocketTimeoutException) { -1 }
+                    if (n < 0) break
+                    val now = android.os.SystemClock.elapsedRealtime()
+                    if (first == 0L) first = now
+                    last = now
+                    total += n
+                    if (now - first > maxMs) break
+                }
+                val ms = (last - first).coerceAtLeast(1)
+                if (total < 50_000) {
+                    trace("speed check direct: connected in $connectMs ms, but only $total bytes came")
+                    return Measure(connectMs, 0.0, context.getString(R.string.kojiki_wgorder_no_download))
+                }
+                val mbit = total * 8.0 / ms / 1000.0
+                trace("speed check direct: connected in $connectMs ms, $total bytes in $ms ms = ${"%.1f".format(mbit)} Mbit/s")
+                return Measure(connectMs, mbit, "")
+            }
+        } catch (e: Exception) {
+            trace("speed check direct: failed — ${e.javaClass.simpleName}: ${e.message.orEmpty()}")
+            return Measure(0, 0.0, plain(context, e))
         }
     }
 

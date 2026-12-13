@@ -338,6 +338,8 @@ object KojikiWgAppRows {
                     warn = true
                     context.getString(
                         if (config.isLockdown) R.string.kojiki_wgapps_profile_off_blocked
+                        // under global WireGuard nothing goes out directly (KojikiWgGlobal)
+                        else if (com.celzero.bravedns.service.KojikiWgGlobal.on()) R.string.kojiki_wgapps_profile_off_global
                         else R.string.kojiki_wgapps_profile_off_direct)
                 }
                 else -> {

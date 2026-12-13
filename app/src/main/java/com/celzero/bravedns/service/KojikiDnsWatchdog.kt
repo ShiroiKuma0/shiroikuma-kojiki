@@ -244,6 +244,8 @@ object KojikiDnsWatchdog : KoinComponent {
     }
 
     private fun onStall(stalledFor: Long, asked: Int) {
+        // global WireGuard blocked: questions are refused, not lost
+        if (KojikiWgGlobal.state() == KojikiWgGlobal.State.BLOCKED) return
         alarm("STALL: $asked questions over ${stalledFor / 1000} s, not one answered")
         KojikiThreadDump.auto("dns stall: $asked questions over ${stalledFor / 1000} s, no answer")
         val now = SystemClock.elapsedRealtime()
@@ -326,6 +328,8 @@ object KojikiDnsWatchdog : KoinComponent {
             // noise, not a wedge. Drop the event outright so it can't count later either.
             if (now - armedAt < WARMUP_MS || !resolvedSinceArm) return
             if (!networkUp) return // no network: every lookup fails, and no action would help
+            // global WireGuard blocked: lookups are refused on purpose
+            if (KojikiWgGlobal.state() == KojikiWgGlobal.State.BLOCKED) return
             failTimes.addLast(now)
             prune(now)
             val fails = failTimes.size
@@ -348,8 +352,11 @@ object KojikiDnsWatchdog : KoinComponent {
             okTimes.clear()
             statusFailNames.clear()
             lastActionAt = now
+            // Under global WireGuard the resolver is reached through the profile: another
+            // resolver would ride the same profile, so the cure is a recycle, never a failover.
             failover =
-                lastRestartAt != 0L &&
+                !KojikiWgGlobal.on() &&
+                    lastRestartAt != 0L &&
                     now - lastRestartAt < FAILOVER_WINDOW_MS &&
                     now - lastSuccessAt < RECENT_SUCCESS_MS
             if (!failover) lastRestartAt = now

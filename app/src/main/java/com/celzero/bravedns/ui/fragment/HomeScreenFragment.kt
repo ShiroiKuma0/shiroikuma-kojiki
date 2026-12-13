@@ -425,6 +425,12 @@ class HomeScreenFragment : Fragment(R.layout.fragment_home_screen) {
         updateCardsUi()
         updateLogsToggleUi(savedLogsDisplayMode == ActivityDisplayMode.BLOCKED)
         observeLogActivity()
+        // Fork (白い熊 考直): the global WireGuard card, built in code into its empty host
+        b.fhsKojikiHost?.let {
+            com.celzero.bravedns.customui.KojikiHomeWgCard.attach(it, viewLifecycleOwner)
+            com.celzero.bravedns.customui.KojikiHomeSpeedCard.attach(it, viewLifecycleOwner)
+            com.celzero.bravedns.customui.KojikiHomeLook.apply(view)
+        }
         observeTrafficPulse()
         parentFragmentManager.setFragmentResultListener(
             FirewallAssistBottomSheet.RESULT_KEY,
@@ -3364,6 +3370,8 @@ class HomeScreenFragment : Fragment(R.layout.fragment_home_screen) {
         maybeAutoStartVpn()
         // Fork (白い熊 考直): "Block any app not in use" wanted but the accessibility service missing
         activity?.let { com.celzero.bravedns.customui.KojikiNotInUse.check(it, persistentState) }
+        // Fork (白い熊 考直): the global WireGuard card shows the state as it is now
+        b.fhsKojikiHost?.let { com.celzero.bravedns.customui.KojikiHomeWgCard.refresh(it, viewLifecycleOwner) }
         updateCardsUi()
         refreshTopAppsHistogram(force = true)
         syncDnsStatus()

@@ -26,6 +26,7 @@ import com.celzero.bravedns.BuildConfig
 import com.celzero.bravedns.service.KojikiDnsWatchdog
 import com.celzero.bravedns.service.KojikiNetDiag
 import com.celzero.bravedns.service.KojikiStopRecord
+import com.celzero.bravedns.service.KojikiWgGlobal
 import com.celzero.bravedns.service.PersistentState
 import com.celzero.bravedns.service.VpnController
 import com.celzero.bravedns.util.Logger
@@ -368,6 +369,13 @@ class KojikiGuardReceiver : BroadcastReceiver(), KoinComponent {
             .putExtra("resolver", persistentState.connectedDnsName)
             .putExtra("resolver_fallback", KojikiDnsWatchdog.onFallback().toString())
             .putExtra("wg", try { KojikiNetDiag.wgSummary() } catch (_: Exception) { "" })
+            // global WireGuard (KojikiWgGlobal): off / protected / blocked / direct
+            .putExtra("global_state", KojikiWgGlobal.state().name.lowercase())
+            .putExtra("global_profile", KojikiWgGlobal.currentName())
+            .putExtra("global_hold", KojikiWgGlobal.holdId()?.toString().orEmpty())
+            .putExtra("global_since_ms", KojikiWgGlobal.sinceMs().toString())
+            .putExtra("global_reason", KojikiWgGlobal.reason())
+            .putExtra("global_dead", KojikiWgGlobal.dead().toString())
             // the last stop, so a stop 白い熊 did not ask for never reads as a deliberate one
             .putExtra("last_stop_user", KojikiStopRecord.last(ctx)?.user?.toString().orEmpty())
             .putExtra("last_stop_reason", KojikiStopRecord.last(ctx)?.reason.orEmpty())
