@@ -223,6 +223,9 @@
     <string name="kojiki_qf_hide">Hide this pill</string>
     <string name="kojiki_qf_manage">Manage pills</string>
     <string name="kojiki_qf_reset">Reset</string>
+    <string name="kojiki_qf_fold_cd">Show only the first line of pills</string>
+    <string name="kojiki_qf_unfold_cd">Show all pills</string>
+    <string name="kojiki_qf_manage_menu">Show or hide pills</string>
     <string name="kojiki_qf_manage_hint">Unticked pills stay out of the row. To reorder, hold a pill in the row and move it.</string>
     <string name="kojiki_note_filter_suffix">, &lt;b&gt;with a note&lt;/b&gt;</string>
     <!-- hidden / frozen apps (KojikiFrozenApps) — the row marker and the filter -->

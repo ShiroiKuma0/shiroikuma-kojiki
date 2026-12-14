@@ -191,6 +191,9 @@
     <string name="kojiki_qf_hide">このピルを隠す</string>
     <string name="kojiki_qf_manage">ピルの管理</string>
     <string name="kojiki_qf_reset">元に戻す</string>
+    <string name="kojiki_qf_fold_cd">ピルを最初の1行だけ表示</string>
+    <string name="kojiki_qf_unfold_cd">すべてのピルを表示</string>
+    <string name="kojiki_qf_manage_menu">ピルの表示・非表示</string>
     <string name="kojiki_qf_manage_hint">チェックを外したピルは列に出ません。並べ替えるには、列のピルを長押しして動かします。</string>
     <string name="kojiki_note_filter_suffix">、&lt;b&gt;メモあり&lt;/b&gt;</string>
     <string name="kojiki_filter_frozen">非表示 / 凍結</string>
