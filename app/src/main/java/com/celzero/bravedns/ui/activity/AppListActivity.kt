@@ -49,6 +49,7 @@ import com.celzero.bravedns.customui.KojikiQuickFilters
 import com.celzero.bravedns.adapter.KojikiQuickFilterAdapter
 import com.celzero.bravedns.customui.KojikiAppSort
 import com.celzero.bravedns.customui.KojikiFirewallHelp
+import com.celzero.bravedns.customui.KojikiRuleFilterRow
 import com.celzero.bravedns.customui.KojikiFrozenApps
 import com.celzero.bravedns.customui.KojikiSharedUid
 import com.celzero.bravedns.database.EventSource
@@ -167,7 +168,17 @@ class AppListActivity :
         BLOCKED_MOBILE_DATA(4),
         BYPASS(5),
         EXCLUDED(6),
-        LOCKDOWN(7);
+        LOCKDOWN(7),
+
+        // Fork (白い熊 考直): the three filters only the row-filter icons use (KojikiRuleFilterRow) —
+        // Bypass Universal and Bypass DNS & Firewall apart (BYPASS is both), and "no rule".
+        BYPASS_UNIVERSAL(8),
+        BYPASS_DNS(9),
+        NO_RULE(10);
+
+        /** Not a pill of the quick-filter bar: the row-filter icons own these. */
+        val iconRowOnly: Boolean
+            get() = this == BYPASS_UNIVERSAL || this == BYPASS_DNS || this == NO_RULE
 
         fun getFilter(): Set<Int> {
             return when (this) {
@@ -179,6 +190,9 @@ class AppListActivity :
                 BYPASS -> setOf(2, 7)
                 EXCLUDED -> setOf(3)
                 LOCKDOWN -> setOf(4)
+                BYPASS_UNIVERSAL -> setOf(2)
+                BYPASS_DNS -> setOf(7)
+                NO_RULE -> setOf(5)
             }
         }
 
@@ -192,6 +206,9 @@ class AppListActivity :
                 BYPASS -> setOf(0, 1, 2, 3)
                 EXCLUDED -> setOf(0, 1, 2, 3)
                 LOCKDOWN -> setOf(0, 1, 2, 3)
+                BYPASS_UNIVERSAL -> setOf(0, 1, 2, 3)
+                BYPASS_DNS -> setOf(0, 1, 2, 3)
+                NO_RULE -> setOf(0, 1, 2, 3)
             }
         }
 
@@ -205,6 +222,9 @@ class AppListActivity :
                 BYPASS -> context.getString(R.string.fapps_firewall_filter_bypass_universal)
                 EXCLUDED -> context.getString(R.string.fapps_firewall_filter_excluded)
                 LOCKDOWN -> context.getString(R.string.fapps_firewall_filter_isolate)
+                BYPASS_UNIVERSAL -> context.getString(R.string.ada_app_bypass_univ)
+                BYPASS_DNS -> context.getString(R.string.ada_app_bypass_dns_firewall)
+                NO_RULE -> context.getString(R.string.kojiki_filter_no_rule)
             }
         }
 
@@ -219,6 +239,9 @@ class AppListActivity :
                     BYPASS.id -> BYPASS
                     EXCLUDED.id -> EXCLUDED
                     LOCKDOWN.id -> LOCKDOWN
+                    BYPASS_UNIVERSAL.id -> BYPASS_UNIVERSAL
+                    BYPASS_DNS.id -> BYPASS_DNS
+                    NO_RULE.id -> NO_RULE
                     else -> ALL
                 }
             }
@@ -257,6 +280,18 @@ class AppListActivity :
         // 白い熊 応用管理). A post-query filter like the group one: that state lives in the
         // PackageManager, not in the AppInfo table — see KojikiFrozenApps.
         var frozenOnly = false
+
+        // Fork (白い熊 考直): show only apps whose Roaming toggle is off (KojikiRoaming). Prefs-backed,
+        // not a column, so a post-query filter; the set is taken when the filter is set.
+        var roamingOnly = false
+            private set
+        var roamingPackages: Set<String> = emptySet()
+            private set
+
+        fun setRoaming(context: Context, on: Boolean) {
+            roamingOnly = on
+            roamingPackages = if (on) KojikiRoaming.blockedPackages(context).toSet() else emptySet()
+        }
 
         // Fork (白い熊 考直): the list's sort order. It rides on Filters because that is the one
         // object the view model is handed, but its home is the persisted store — every place that
@@ -328,6 +363,7 @@ class AppListActivity :
             updateFilterText(it)
             // the sheet writes the same Filters object, so the bar re-reads its checked states here
             refreshQuickFilterBar()
+            KojikiRuleFilterRow.refresh(this, b, it)
         }
     }
 
@@ -339,7 +375,8 @@ class AppListActivity :
         // must, for the same reason: a filter the toolbar is aimed at cannot be invisible.
         val note =
             (if (filter.notesOnly) getString(R.string.kojiki_note_filter_suffix) else "") +
-                (if (filter.frozenOnly) getString(R.string.kojiki_frozen_filter_suffix) else "")
+                (if (filter.frozenOnly) getString(R.string.kojiki_frozen_filter_suffix) else "") +
+                (if (filter.roamingOnly) getString(R.string.kojiki_roaming_filter_suffix) else "")
         // Fork (白い熊 考直): an active group filter leads the line — it is the narrowest filter and
         // the one the bulk-rule toolbar is then aimed at, so it must never be invisible.
         if (filter.groupFilters.isNotEmpty()) {
@@ -452,77 +489,9 @@ class AppListActivity :
             }
         }
 
-        b.ffaToggleAllWifi.setOnClickListener {
-            showBulkRulesUpdateDialog(
-                getBulkActionDialogTitle(BlockType.UNMETER),
-                getBulkActionDialogMessage(BlockType.UNMETER),
-                BlockType.UNMETER)
-        }
-
-        // Fork (白い熊 考直): bulk Roaming — its own dialog, since it is not one of the firewall
-        // statuses the other toolbar buttons cycle through.
-        b.ffaToggleAllRoaming.setImageDrawable(KojikiToggleBadge.roaming(this, blocked = false))
-        b.ffaToggleAllRoaming.setOnClickListener { showKojikiRoamingBulkDialog() }
-
-        b.ffaToggleAllMobileData.setOnClickListener {
-            showBulkRulesUpdateDialog(
-                getBulkActionDialogTitle(BlockType.METER),
-                getBulkActionDialogMessage(BlockType.METER),
-                BlockType.METER)
-        }
-
-        b.ffaToggleAllLockdown.setOnClickListener {
-            showBulkRulesUpdateDialog(
-                getBulkActionDialogTitle(BlockType.LOCKDOWN),
-                getBulkActionDialogMessage(BlockType.LOCKDOWN),
-                BlockType.LOCKDOWN)
-        }
-
-        // fork: long-press any of the three status actions for the full explanation, the same
-        // dialog the app screen opens. Upstream's one-line platform tooltip on the first of them
-        // was a white unthemed flash, and said far less than the rule actually does.
-        b.ffaToggleAllBypassDnsFirewall.setOnLongClickListener {
-            KojikiFirewallHelp.show(this, KojikiFirewallHelp.Rule.BYPASS_DNS_FIREWALL)
-            true
-        }
-        b.ffaToggleAllBypass.setOnLongClickListener {
-            KojikiFirewallHelp.show(this, KojikiFirewallHelp.Rule.BYPASS_UNIVERSAL)
-            true
-        }
-        b.ffaToggleAllExclude.setOnLongClickListener {
-            KojikiFirewallHelp.show(this, KojikiFirewallHelp.Rule.EXCLUDE)
-            true
-        }
-
-        b.ffaToggleAllBypassDnsFirewall.setOnClickListener {
-            // explain once before the first bulk apply (upstream flashed its tooltip here)
-            if (showBypassToolTip) {
-                showBypassToolTip = false
-                KojikiFirewallHelp.show(this, KojikiFirewallHelp.Rule.BYPASS_DNS_FIREWALL)
-                return@setOnClickListener
-            }
-
-            showBulkRulesUpdateDialog(
-                getBulkActionDialogTitle(BlockType.BYPASS_DNS_FIREWALL),
-                getBulkActionDialogMessage(BlockType.BYPASS_DNS_FIREWALL),
-                BlockType.BYPASS_DNS_FIREWALL)
-        }
-
-        b.ffaToggleAllBypass.setOnClickListener {
-            showBulkRulesUpdateDialog(
-                getBulkActionDialogTitle(BlockType.BYPASS),
-                getBulkActionDialogMessage(BlockType.BYPASS),
-                BlockType.BYPASS)
-        }
-
-        b.ffaToggleAllExclude.setOnClickListener {
-            showBulkRulesUpdateDialog(
-                getBulkActionDialogTitle(BlockType.EXCLUDE),
-                getBulkActionDialogMessage(BlockType.EXCLUDE),
-                BlockType.EXCLUDE)
-        }
-
-        b.ffaAppInfoIcon.setOnClickListener { showInfoDialog() }
+        // Fork (白い熊 考直): the row under the pill bar FILTERS (it used to apply a rule to every
+        // app the list showed) — KojikiRuleFilterRow; the info icon's dialog is its own too.
+        KojikiRuleFilterRow.bind(this, b)
     }
 
     private fun getBulkActionDialogTitle(type: BlockType): String {

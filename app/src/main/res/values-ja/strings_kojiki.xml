@@ -662,4 +662,19 @@
     <string name="kojiki_gw_n_moved_text">国が変わり、これが最寄りの設定になりました。以前: %1$s。</string>
     <string name="kojiki_gw_n_compared_title">近くの設定を比較しました</string>
     <string name="kojiki_gw_n_compared_text">最速: %1$s、%2$.1f Mbit/s。使用中: %3$s、%4$.1f Mbit/s。</string>
+    <string name="kojiki_filter_no_rule">規則なし</string>
+    <string name="kojiki_filter_roaming">ローミング遮断</string>
+    <string name="kojiki_roaming_filter_suffix">、&lt;b&gt;ローミング遮断&lt;/b&gt;</string>
+    <string name="kojiki_rowfilter_hint">絞り込み：</string>
+    <string name="kojiki_rowfilter_clear">絞り込みを解除</string>
+    <string name="kojiki_rowfilter_wifi">Wi-Fi で遮断</string>
+    <string name="kojiki_rowfilter_data">モバイルデータで遮断</string>
+    <string name="kojiki_rowfilter_info_title">規則・通信で絞り込む</string>
+    <string name="kojiki_rowfilter_info_intro">これらのアイコンは一覧を絞り込むだけで、規則は変更しません。タップするとその条件のアプリだけを表示し、もう一度タップすると解除します。規則のアイコンは同時に1つだけ選べ、ローミングはそれと組み合わせられます。</string>
+    <string name="kojiki_rowfilter_info_none">四つの規則のどれも設定されていないアプリ。</string>
+    <string name="kojiki_rowfilter_info_rule">「%1$s」に設定されたアプリ。</string>
+    <string name="kojiki_rowfilter_info_wifi">Wi-Fi で遮断されているアプリ。</string>
+    <string name="kojiki_rowfilter_info_data">モバイルデータで遮断されているアプリ。</string>
+    <string name="kojiki_rowfilter_info_roaming">ローミングが遮断されているアプリ。</string>
+    <string name="kojiki_rowfilter_info_footer">1つのアプリに規則を設定するには、その行の四つのアイコンを使います。アプリのページは名前をタップして開きます。</string>
 </resources>

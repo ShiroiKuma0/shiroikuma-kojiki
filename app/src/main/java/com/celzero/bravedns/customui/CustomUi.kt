@@ -415,6 +415,12 @@ object CustomUi {
                 // The per-app note glyph carries state in its tint (accent = has a note, dimmed = "+"),
                 // set by KojikiAppNotes.styleGlyph at bind time — a flat accent tint here would erase it.
                 R.id.firewall_app_note_iv,
+                // The one-tap rule icons tint themselves (FirewallAppListAdapter.bindRules).
+                R.id.ffa_toggle_all_norule, R.id.ffa_toggle_all_exclude, R.id.ffa_toggle_all_bypass,
+                R.id.ffa_toggle_all_bypass_dns_firewall, R.id.ffa_toggle_all_lockdown,
+                R.id.ffa_toggle_all_wifi, R.id.ffa_toggle_all_mobile_data, R.id.ffa_rule_filter_clear,
+                R.id.firewall_app_rule_exclude, R.id.firewall_app_rule_bypass,
+                R.id.firewall_app_rule_bypass_dns, R.id.firewall_app_rule_isolate,
                 R.id.connection_app_icon, R.id.dns_app_icon ->
                     Unit
                 else -> {

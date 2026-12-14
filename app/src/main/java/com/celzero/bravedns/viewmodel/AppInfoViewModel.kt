@@ -76,6 +76,10 @@ class AppInfoViewModel(private val appInfoDAO: AppInfoDAO) : ViewModel() {
     private var frozenOnly = false
     private var frozenPackages: Set<String> = emptySet()
 
+    // Fork (白い熊 考直): the "roaming off" filter of the row-filter icons (KojikiRuleFilterRow).
+    private var roamingOnly = false
+    private var roamingPackages: Set<String> = emptySet()
+
     // Fork (白い熊 考直): the sort order, bound straight into the DAO's ORDER BY. Unlike the group and
     // non-app filters this cannot be applied after the query — a page stream is fetched page by page,
     // so re-ordering in Kotlin would only ever sort within a page.
@@ -117,6 +121,8 @@ class AppInfoViewModel(private val appInfoDAO: AppInfoDAO) : ViewModel() {
         this.nonAppOnly = filters.topLevelFilter == AppListActivity.TopLevelFilter.NON_APP
         this.frozenOnly = filters.frozenOnly
         this.frozenPackages = KojikiFrozenApps.packages()
+        this.roamingOnly = filters.roamingOnly
+        this.roamingPackages = filters.roamingPackages
 
         this.sortKey = filters.sortBy.id
         this.sortDesc = if (filters.sortDesc) 1 else 0
@@ -173,17 +179,20 @@ class AppInfoViewModel(private val appInfoDAO: AppInfoDAO) : ViewModel() {
     private fun applyRowFilters(
         source: LiveData<PagingData<AppInfo>>
     ): LiveData<PagingData<AppInfo>> {
-        if (!groupFilterActive && !nonAppOnly && !frozenOnly) return source
+        if (!groupFilterActive && !nonAppOnly && !frozenOnly && !roamingOnly) return source
         val pkgs = groupPackages
         val groups = groupFilterActive
         val nonApp = nonAppOnly
         val frozen = frozenOnly
         val frozenPkgs = frozenPackages
+        val roaming = roamingOnly
+        val roamingPkgs = roamingPackages
         return source.map { pagingData ->
             pagingData.filter { app ->
                 (!groups || pkgs.contains(app.packageName)) &&
                     (!nonApp || Utilities.isNonApp(app.packageName)) &&
-                    (!frozen || frozenPkgs.contains(app.packageName))
+                    (!frozen || frozenPkgs.contains(app.packageName)) &&
+                    (!roaming || roamingPkgs.contains(app.packageName))
             }
         }
     }
@@ -194,12 +203,13 @@ class AppInfoViewModel(private val appInfoDAO: AppInfoDAO) : ViewModel() {
         // the fork's own getSortedApps, which binds the predicate in SQL, while this bulk path runs
         // upstream's getFilteredApps, which knows nothing about notes. Both must agree, because the
         // bulk-rule toolbar acts on exactly what the list shows.
-        if (!groupFilterActive && !nonAppOnly && !notesOnly && !frozenOnly) return apps
+        if (!groupFilterActive && !nonAppOnly && !notesOnly && !frozenOnly && !roamingOnly) return apps
         return apps.filter { app ->
             (!groupFilterActive || groupPackages.contains(app.packageName)) &&
                 (!nonAppOnly || Utilities.isNonApp(app.packageName)) &&
                 (!notesOnly || app.notes.isNotBlank()) &&
-                (!frozenOnly || frozenPackages.contains(app.packageName))
+                (!frozenOnly || frozenPackages.contains(app.packageName)) &&
+                (!roamingOnly || roamingPackages.contains(app.packageName))
         }
     }
 

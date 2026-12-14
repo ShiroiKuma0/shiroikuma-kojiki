@@ -211,6 +211,63 @@
             </androidx.appcompat.widget.LinearLayoutCompat>
         </androidx.constraintlayout.widget.ConstraintLayout>
 
+        <!-- Fork (白い熊 考直): one-tap rule icons, a strip above the WiFi / data / roaming toggles —
+             Exclude, Bypass Universal, Bypass DNS & Firewall, Isolate, drawn with the glyphs the
+             bulk toolbar and the toggle badges already use. Lit = the row's current rule; tapping
+             the lit one returns the app to None. Styled by FirewallAppListAdapter.bindRules, not by
+             the CustomUi tree pass (ids are in its skip list). The toggles hang below it. -->
+        <LinearLayout
+            android:id="@+id/firewall_app_rules"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:layout_marginEnd="8dp"
+            android:orientation="horizontal"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="parent">
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/firewall_app_rule_exclude"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:layout_marginStart="4dp"
+                android:background="@drawable/bg_firewall_action_outlined"
+                android:contentDescription="@string/ada_app_exclude"
+                android:foreground="?android:attr/selectableItemBackgroundBorderless"
+                android:padding="8dp"
+                app:srcCompat="@drawable/ic_firewall_exclude_off" />
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/firewall_app_rule_bypass"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:layout_marginStart="4dp"
+                android:background="@drawable/bg_firewall_action_outlined"
+                android:contentDescription="@string/ada_app_bypass_univ"
+                android:foreground="?android:attr/selectableItemBackgroundBorderless"
+                android:padding="8dp"
+                app:srcCompat="@drawable/ic_firewall_bypass_off" />
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/firewall_app_rule_bypass_dns"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:layout_marginStart="4dp"
+                android:background="@drawable/bg_firewall_action_outlined"
+                android:contentDescription="@string/ada_app_bypass_dns_firewall"
+                android:foreground="?android:attr/selectableItemBackgroundBorderless"
+                android:padding="8dp"
+                app:srcCompat="@drawable/ic_bypass_dns_firewall_off" />
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/firewall_app_rule_isolate"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:layout_marginStart="4dp"
+                android:background="@drawable/bg_firewall_action_outlined"
+                android:contentDescription="@string/ada_app_isolate"
+                android:foreground="?android:attr/selectableItemBackgroundBorderless"
+                android:padding="8dp"
+                app:srcCompat="@drawable/ic_firewall_lockdown_off" />
+        </LinearLayout>
+
         <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/firewall_app_toggle_wifi"
             android:layout_width="48dp"
@@ -221,7 +278,7 @@
             android:padding="12dp"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toStartOf="@id/firewall_app_toggle_mobile_data"
-            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/firewall_app_rules"
             app:srcCompat="@drawable/ic_firewall_wifi_on" />
 
         <androidx.appcompat.widget.AppCompatImageView
@@ -234,7 +291,7 @@
             android:padding="12dp"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toStartOf="@id/firewall_app_toggle_roaming"
-            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/firewall_app_rules"
             app:srcCompat="@drawable/ic_firewall_data_on" />
 
         <!-- Fork (白い熊 考直): the per-app Roaming toggle (KojikiRoaming) — the one control that
@@ -250,7 +307,7 @@
             android:padding="12dp"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/firewall_app_rules"
             app:srcCompat="@drawable/ic_kojiki_roaming_on" />
 
         <!-- Fork (白い熊 考直): the configurable row divider (CustomUi.applyFirewallRow themes its

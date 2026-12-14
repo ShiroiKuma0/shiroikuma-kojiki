@@ -141,134 +141,122 @@
         </com.google.android.material.card.MaterialCardView>
     </LinearLayout>
 
-    <RelativeLayout
+    <!-- Fork (白い熊 考直): the filter row. Upstream's row here was a bulk toolbar that applied a
+         rule to EVERY app the list showed — one stray tap rewrote the firewall. These icons only
+         FILTER the list (nothing they do changes a rule), in the order a row shows its own icons:
+         the four rules, then WiFi / data / roaming. KojikiRuleFilterRow owns them; the ids keep the
+         old names so the binding stays. -->
+    <LinearLayout
         android:id="@+id/ffa_toggle_all_container"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_below="@id/ffa_search_view_top"
         android:layout_marginStart="5dp"
-        android:layout_marginEnd="5dp">
+        android:layout_marginEnd="5dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
 
         <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/ffa_app_info_icon"
             android:layout_width="24dp"
             android:layout_height="24dp"
-            android:layout_centerVertical="true"
             android:alpha="0.5"
             android:src="@drawable/ic_info_white" />
 
-        <androidx.appcompat.widget.AppCompatImageView
-            android:id="@+id/ffa_toggle_all_lockdown"
-            android:layout_width="wrap_content"
+        <androidx.appcompat.widget.AppCompatTextView
+            android:id="@+id/ffa_rule_filter_hint"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_centerVertical="true"
-            android:layout_marginStart="5dp"
-            android:layout_marginTop="5dp"
-            android:layout_marginEnd="5dp"
-            android:layout_marginBottom="5dp"
-            android:layout_toStartOf="@id/ffa_toggle_all_exclude"
-            android:maxWidth="24dp"
-            android:maxHeight="24dp"
-            android:padding="5dp"
-            android:src="@drawable/ic_firewall_lockdown_off"
-            android:tag="0" />
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="@string/kojiki_rowfilter_hint"
+            android:textSize="13sp" />
+
+        <androidx.appcompat.widget.AppCompatImageView
+            android:id="@+id/ffa_rule_filter_clear"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:layout_marginStart="2dp"
+            android:contentDescription="@string/kojiki_rowfilter_clear"
+            android:padding="6dp"
+            android:src="@drawable/ic_kojiki_rf_clear" 
+            android:visibility="gone" />
+
+        <androidx.appcompat.widget.AppCompatImageView
+            android:id="@+id/ffa_toggle_all_norule"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:layout_marginStart="2dp"
+            android:contentDescription="@string/kojiki_filter_no_rule"
+            android:padding="6dp"
+            android:src="@drawable/ic_kojiki_rf_norule" />
 
         <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/ffa_toggle_all_exclude"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_centerVertical="true"
-            android:layout_marginStart="5dp"
-            android:layout_marginTop="5dp"
-            android:layout_marginEnd="5dp"
-            android:layout_marginBottom="5dp"
-            android:layout_toStartOf="@id/ffa_toggle_all_bypass"
-            android:maxWidth="24dp"
-            android:maxHeight="24dp"
-            android:padding="5dp"
-            android:src="@drawable/ic_firewall_exclude_off"
-            android:tag="0" />
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:layout_marginStart="2dp"
+            android:contentDescription="@string/ada_app_exclude"
+            android:padding="6dp"
+            android:src="@drawable/ic_firewall_exclude_on" />
 
         <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/ffa_toggle_all_bypass"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_centerVertical="true"
-            android:layout_marginStart="5dp"
-            android:layout_marginTop="5dp"
-            android:layout_marginEnd="5dp"
-            android:layout_marginBottom="5dp"
-            android:layout_toStartOf="@id/ffa_toggle_all_bypass_dns_firewall"
-            android:maxWidth="24dp"
-            android:maxHeight="24dp"
-            android:padding="5dp"
-            android:src="@drawable/ic_firewall_bypass_off"
-            android:tag="0" />
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:layout_marginStart="2dp"
+            android:contentDescription="@string/ada_app_bypass_univ"
+            android:padding="6dp"
+            android:src="@drawable/ic_firewall_bypass_on" />
 
         <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/ffa_toggle_all_bypass_dns_firewall"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_centerVertical="true"
-            android:layout_marginStart="5dp"
-            android:layout_marginTop="5dp"
-            android:layout_marginEnd="5dp"
-            android:layout_marginBottom="5dp"
-            android:layout_toStartOf="@id/ffa_toggle_all_wifi"
-            android:maxWidth="24dp"
-            android:maxHeight="24dp"
-            android:padding="5dp"
-            android:src="@drawable/ic_bypass_dns_firewall_off"
-            android:tag="0" />
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:layout_marginStart="2dp"
+            android:contentDescription="@string/ada_app_bypass_dns_firewall"
+            android:padding="6dp"
+            android:src="@drawable/ic_bypass_dns_firewall_on" />
+
+        <androidx.appcompat.widget.AppCompatImageView
+            android:id="@+id/ffa_toggle_all_lockdown"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:layout_marginStart="2dp"
+            android:contentDescription="@string/ada_app_isolate"
+            android:padding="6dp"
+            android:src="@drawable/ic_firewall_lockdown_on" />
 
         <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/ffa_toggle_all_wifi"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_centerVertical="true"
-            android:layout_marginStart="5dp"
-            android:layout_marginTop="5dp"
-            android:layout_marginEnd="5dp"
-            android:layout_marginBottom="5dp"
-            android:layout_toStartOf="@id/ffa_toggle_all_mobile_data"
-            android:maxWidth="24dp"
-            android:maxHeight="24dp"
-            android:padding="5dp"
-            android:src="@drawable/ic_firewall_wifi_on_grey"
-            android:tag="0" />
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:layout_marginStart="2dp"
+            android:contentDescription="@string/kojiki_rowfilter_wifi"
+            android:padding="6dp"
+            android:src="@drawable/ic_firewall_wifi_off" />
 
         <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/ffa_toggle_all_mobile_data"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_centerVertical="true"
-            android:layout_marginStart="5dp"
-            android:layout_marginTop="5dp"
-            android:layout_marginEnd="5dp"
-            android:layout_marginBottom="5dp"
-            android:layout_toStartOf="@id/ffa_toggle_all_roaming"
-            android:maxWidth="24dp"
-            android:maxHeight="24dp"
-            android:padding="5dp"
-            android:src="@drawable/ic_firewall_data_on_grey"
-            android:tag="0" />
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:layout_marginStart="2dp"
+            android:contentDescription="@string/kojiki_rowfilter_data"
+            android:padding="6dp"
+            android:src="@drawable/ic_firewall_data_off" />
 
-        <!-- Fork (白い熊 考直): bulk Roaming allow/block for the listed apps (KojikiRoaming) -->
         <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/ffa_toggle_all_roaming"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_alignParentEnd="true"
-            android:layout_centerVertical="true"
-            android:layout_marginTop="5dp"
-            android:layout_marginBottom="5dp"
-            android:contentDescription="@string/kojiki_roaming"
-            android:maxWidth="24dp"
-            android:maxHeight="24dp"
-            android:padding="5dp"
-            android:src="@drawable/ic_kojiki_roaming_on" />
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:layout_marginStart="2dp"
+            android:contentDescription="@string/kojiki_filter_roaming"
+            android:padding="6dp"
+            android:src="@drawable/ic_kojiki_roaming_off" />
 
-    </RelativeLayout>
+    </LinearLayout>
 
     <com.simplecityapps.recyclerview_fastscroll.views.FastScrollRecyclerView
         android:id="@+id/ffa_app_list"
