@@ -16,6 +16,7 @@
 package com.celzero.bravedns.ui.activity
 
 import android.content.Context
+import com.celzero.bravedns.customui.KojikiLastScreen
 import android.content.res.Configuration
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffColorFilter
@@ -336,10 +337,53 @@ class AppListActivity :
             window.isNavigationBarContrastEnforced = false
         }
 
-        filters.value = Filters().loadSort(this)
+        val restored = intent?.getBooleanExtra(KojikiLastScreen.EXTRA_RESTORED, false) == true
+        filters.value = (if (restored) loadViewState() else null) ?: Filters().loadSort(this)
         initView()
         initObserver()
         setupClickListener()
+        if (restored) filters.value?.searchString?.takeIf { it.isNotEmpty() }?.let {
+            b.ffaSearch.setQuery(it, false)
+            searchQuery.value = it
+        }
+    }
+
+    // Fork (白い熊 考直): the view's search and filters, kept so that coming back to the screen from
+    // the launcher (KojikiLastScreen) shows it exactly as it was left.
+    private fun saveViewState() {
+        val f = filters.value ?: return
+        val o = org.json.JSONObject()
+            .put("search", f.searchString)
+            .put("top", f.topLevelFilter.name)
+            .put("fw", f.firewallFilter.name)
+            .put("cats", org.json.JSONArray(f.categoryFilters.toList()))
+            .put("groups", org.json.JSONArray(f.groupFilters.toList()))
+            .put("notes", f.notesOnly)
+            .put("frozen", f.frozenOnly)
+            .put("roaming", f.roamingOnly)
+        getSharedPreferences("kojiki_apps_view", Context.MODE_PRIVATE).edit()
+            .putString("state", o.toString()).apply()
+    }
+
+    private fun loadViewState(): Filters? {
+        val raw = getSharedPreferences("kojiki_apps_view", Context.MODE_PRIVATE)
+            .getString("state", null) ?: return null
+        return try {
+            val o = org.json.JSONObject(raw)
+            fun list(k: String) = o.optJSONArray(k)?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: emptyList()
+            Filters().loadSort(this).also { f ->
+                f.searchString = o.optString("search")
+                f.topLevelFilter = TopLevelFilter.values().firstOrNull { it.name == o.optString("top") } ?: TopLevelFilter.ALL
+                f.firewallFilter = FirewallFilter.values().firstOrNull { it.name == o.optString("fw") } ?: FirewallFilter.ALL
+                f.categoryFilters = list("cats").toMutableSet()
+                f.setGroups(this, list("groups"))
+                f.notesOnly = o.optBoolean("notes")
+                f.frozenOnly = o.optBoolean("frozen")
+                f.setRoaming(this, o.optBoolean("roaming"))
+            }
+        } catch (e: Exception) {
+            null
+        }
     }
 
     override fun onResume() {
@@ -409,6 +453,7 @@ class AppListActivity :
     }
 
     override fun onPause() {
+        saveViewState()
         b.ffaSearch.clearFocus()
         b.ffaAppList.requestFocus()
         super.onPause()

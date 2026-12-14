@@ -46,7 +46,10 @@
             android:name=".ui.activity.SnoopActivity"
             android:exported="false"
             android:finishOnTaskLaunch="true" />
+        <!-- Fork (白い熊 考直): alwaysRetainTaskState — after a long absence Android resets the task
+             to its root, which threw the user from the Apps view back onto the home screen. -->
         <activity android:name=".ui.HomeScreenActivity"
+            android:alwaysRetainTaskState="true"
             android:launchMode="singleTask" />
         <activity
             android:name=".ui.activity.AppLockActivity"
@@ -301,6 +304,7 @@
                 <action android:name="com.celzero.bravedns.intent.action.KOJIKI_VPN_STOP" />
                 <action android:name="com.celzero.bravedns.intent.action.KOJIKI_VPN_START" />
                 <action android:name="com.celzero.bravedns.intent.action.KOJIKI_DIAG_PROBE" />
+                <action android:name="com.celzero.bravedns.intent.action.KOJIKI_CONN_EXPORT" />
                 <action android:name="com.celzero.bravedns.intent.action.KOJIKI_WG_PROXY" />
                 <action android:name="com.celzero.bravedns.intent.action.KOJIKI_WG_PROFILES" />
             </intent-filter>

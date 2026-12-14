@@ -190,6 +190,7 @@ class HomeScreenActivity : BaseActivity(R.layout.activity_home_screen) {
      */
     private fun maybeRestoreLastScreen(savedInstanceState: Bundle?) {
         // the system is restoring the task itself; leave its stack alone
+        KojikiLastScreen.trace(this, "home maybeRestore: saved=${savedInstanceState != null} action=${intent?.action} cats=${intent?.categories} restoreExtra=${intent?.getBooleanExtra(KojikiLastScreen.EXTRA_RESTORE_LAST, false)} tab=${intent?.getStringExtra("kojiki_tab")}")
         if (savedInstanceState != null) return
         val i = intent ?: return
         // fork: sent here by the bottom bar of another screen, for a tab of this one

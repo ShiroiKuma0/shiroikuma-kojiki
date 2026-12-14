@@ -49,6 +49,9 @@ object KojikiLastScreen {
     /** Set by `AppLockActivity` when the home-screen start came from a plain launcher tap. */
     const val EXTRA_RESTORE_LAST = "kojiki_restore_last_screen"
 
+    /** Set on the re-launched screen: it should also take back its own saved state (search, filters). */
+    const val EXTRA_RESTORED = "kojiki_restored_screen"
+
     /**
      * Entry points and transient/one-shot screens. These are never restored, and landing on one
      * clears the stored screen — sitting on the home screen *is* "nothing to restore".
@@ -65,6 +68,8 @@ object KojikiLastScreen {
             "com.celzero.bravedns.ui.activity.CheckoutActivity"
         )
 
+    private const val HOME = "com.celzero.bravedns.ui.HomeScreenActivity"
+
     /** Last value written, so the common case (a resume on the screen we already recorded) is free. */
     @Volatile private var lastUri: String? = null
 
@@ -75,7 +80,15 @@ object KojikiLastScreen {
     fun record(activity: Activity) {
         val cls = activity.javaClass.name
         if (SKIP.contains(cls)) {
-            clear(activity)
+            // Only the home screen means "nothing to restore". The app-lock gate resumes first on
+            // every launcher start, before the home screen reads the record — clearing there threw
+            // the screen away just before it was needed (traced 2026-12-14).
+            if (cls == HOME) {
+                trace(activity, "resume of $cls: clear (had ${prefs(activity).getString(KEY_INTENT, null) != null})")
+                clear(activity)
+            } else {
+                trace(activity, "resume of $cls: left alone")
+            }
             return
         }
         // rebuild a clean, explicit intent: component + extras only. Flags, action, categories and
@@ -88,6 +101,7 @@ object KojikiLastScreen {
             // the subset that is safe to replay later
             val uri = copy.toUri(Intent.URI_INTENT_SCHEME)
             if (uri == lastUri) return
+            trace(activity, "record $cls")
             prefs(activity).edit().putString(KEY_INTENT, uri).apply()
             lastUri = uri
         } catch (e: Exception) {
@@ -104,7 +118,9 @@ object KojikiLastScreen {
      */
     fun restoreIfAny(activity: Activity): Boolean {
         val p = prefs(activity)
-        val uri = p.getString(KEY_INTENT, null) ?: return false
+        val uri = p.getString(KEY_INTENT, null)
+        trace(activity, "restoreIfAny: stored=${uri?.substringAfter("component=")?.substringBefore(";")}")
+        if (uri == null) return false
         p.edit().remove(KEY_INTENT).apply()
         // the restored screen must be free to record itself again on resume
         lastUri = null
@@ -127,14 +143,21 @@ object KojikiLastScreen {
         intent.selector = null
         intent.setPackage(activity.packageName)
         intent.flags = Intent.FLAG_ACTIVITY_NO_ANIMATION
+        intent.putExtra(EXTRA_RESTORED, true)
         return try {
             activity.startActivity(intent)
+            trace(activity, "restoreIfAny: started ${cn.className}")
             Logger.i(LOG_TAG_UI, "$TAG restored last screen: ${cn.className}")
             true
         } catch (e: Exception) {
             Logger.e(LOG_TAG_UI, "$TAG err restoring last screen: ${cn.className}", e)
             false
         }
+    }
+
+    /** Diagnostics → Last screen: why a launcher start did or did not return to the screen left. */
+    fun trace(@Suppress("UNUSED_PARAMETER") ctx: Context, msg: String) {
+        KojikiDiag.log(KojikiDiag.Group.LAST_SCREEN, msg)
     }
 
     fun clear(ctx: Context) {

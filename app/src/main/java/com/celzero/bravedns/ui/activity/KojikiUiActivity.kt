@@ -639,6 +639,8 @@ class KojikiUiActivity : AppCompatActivity(R.layout.activity_kojiki_ui) {
         addDiagView(KojikiDiag.Group.ENGINE, R.string.kojiki_diag_engine)
         addDiagToggle(R.string.kojiki_diag_inuse, R.string.kojiki_diag_inuse_desc, KojikiDiag.Group.IN_USE)
         addDiagView(KojikiDiag.Group.IN_USE, R.string.kojiki_diag_inuse)
+        addDiagToggle(R.string.kojiki_diag_lastscreen, R.string.kojiki_diag_lastscreen_desc, KojikiDiag.Group.LAST_SCREEN)
+        addDiagView(KojikiDiag.Group.LAST_SCREEN, R.string.kojiki_diag_lastscreen)
         addDiagStoredRows()
     }
 
