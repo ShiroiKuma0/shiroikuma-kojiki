@@ -72,7 +72,12 @@ object KojikiBottomBar {
     /** True when [itemId] is one of the fork's own items; its screen is opened. */
     fun open(activity: Activity, itemId: Int): Boolean {
         val target = target(itemId) ?: return false
-        activity.startActivity(Intent(activity, target).addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION))
+        // a screen reached from the bar takes back its own saved state (search, filters) — the
+        // bar replaces the screen, it does not start a new task
+        activity.startActivity(
+            Intent(activity, target)
+                .addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION)
+                .putExtra(KojikiLastScreen.EXTRA_RESTORED, true))
         noAnimation(activity)
         return true
     }
@@ -210,7 +215,10 @@ object KojikiBottomBar {
                 if (id == tab) return@buildRow
                 val other = target(id)
                 if (other != null) {
-                    activity.startActivity(Intent(activity, other).addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION))
+                    activity.startActivity(
+                        Intent(activity, other)
+                            .addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION)
+                            .putExtra(KojikiLastScreen.EXTRA_RESTORED, true)) // takes back its own search / filters
                 } else {
                     activity.startActivity(
                         Intent(activity, com.celzero.bravedns.ui.HomeScreenActivity::class.java)

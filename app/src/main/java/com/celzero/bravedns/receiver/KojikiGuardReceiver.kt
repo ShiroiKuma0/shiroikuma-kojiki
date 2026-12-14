@@ -90,6 +90,10 @@ class KojikiGuardReceiver : BroadcastReceiver(), KoinComponent {
         // list of apps `reply_package` stands, so a stranger learns no profile name; never a
         // password. A profile without a list (catch-all, Simple mode) is left out.
         const val ACTION_WG_PROFILES = "com.celzero.bravedns.intent.action.KOJIKI_WG_PROFILES"
+        // The connection log of one app and one window, written to diag/conns_<pkg>_<stamp>.txt
+        // (KojikiConnExport). Extras: `pkg`, `from_ms`, `to_ms` (epoch ms), optional `limit`
+        // (default 50000), `token`. No reply; the file name is traced under VPN restarts.
+        const val ACTION_CONN_EXPORT = "com.celzero.bravedns.intent.action.KOJIKI_CONN_EXPORT"
         private const val TAG = "KojikiGuardReceiver"
 
         // a background broadcast may run 60 s under goAsync; the guard waits 20 s per step
@@ -105,6 +109,32 @@ class KojikiGuardReceiver : BroadcastReceiver(), KoinComponent {
                 "probe asked for by intent: " + (no ?: "started"), force = true
             )
             if (no == null) com.celzero.bravedns.service.KojikiEngineDiag.startProbe()
+            return
+        }
+        if (intent.action == ACTION_CONN_EXPORT) {
+            val no = persistentState.refuseAutomation(intent.getStringExtra("token"))
+            val diag = com.celzero.bravedns.customui.KojikiDiag
+            if (no != null) {
+                diag.log(com.celzero.bravedns.customui.KojikiDiag.Group.VPN, "conn export refused: $no", force = true)
+                return
+            }
+            val pkg = intent.getStringExtra("pkg") ?: return
+            val from = intent.getStringExtra("from_ms")?.toLongOrNull() ?: return
+            val to = intent.getStringExtra("to_ms")?.toLongOrNull() ?: return
+            val limit = intent.getStringExtra("limit")?.toIntOrNull() ?: 50_000
+            val app = context.applicationContext
+            val pending = goAsync()
+            CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+                try {
+                    val dao by inject<com.celzero.bravedns.database.ConnectionTrackerDAO>()
+                    val r = com.celzero.bravedns.service.KojikiConnExport.export(app, dao, pkg, from, to, limit)
+                    diag.log(com.celzero.bravedns.customui.KojikiDiag.Group.VPN, "conn export of $pkg: $r", force = true)
+                } catch (e: Exception) {
+                    diag.log(com.celzero.bravedns.customui.KojikiDiag.Group.VPN, "conn export of $pkg failed: ${e.message}", force = true)
+                } finally {
+                    pending.finish()
+                }
+            }
             return
         }
         if (intent.action == ACTION_WG_PROXY) {
