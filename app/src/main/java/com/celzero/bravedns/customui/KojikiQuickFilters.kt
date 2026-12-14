@@ -78,7 +78,8 @@ object KojikiQuickFilters {
     }
 
     /** Upstream's row, unchanged — what the bar shows until the user reorders or hides anything. */
-    fun defaultOrder(): List<String> = FirewallFilter.entries.map { "fw:${it.id}" }
+    fun defaultOrder(): List<String> =
+        FirewallFilter.entries.filter { !it.iconRowOnly }.map { "fw:${it.id}" }
 
     fun order(context: Context): List<String> =
         readList(context, KEY_ORDER).ifEmpty { defaultOrder() }
@@ -164,7 +165,7 @@ object KojikiQuickFilters {
      */
     fun allKeys(context: Context, categories: List<String>): List<String> {
         val keys = mutableListOf<String>()
-        FirewallFilter.entries.forEach { keys.add("fw:${it.id}") }
+        FirewallFilter.entries.filter { !it.iconRowOnly }.forEach { keys.add("fw:${it.id}") }
         listOf(TopLevelFilter.INSTALLED, TopLevelFilter.SYSTEM, TopLevelFilter.NON_APP)
             .forEach { keys.add("top:${it.id}") }
         keys.add(KEY_NOTE)

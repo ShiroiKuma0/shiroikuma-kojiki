@@ -38,6 +38,7 @@ import com.celzero.bravedns.customui.CustomUi
 import com.celzero.bravedns.customui.KojikiAppGroups
 import com.celzero.bravedns.customui.KojikiAppNotes
 import com.celzero.bravedns.customui.KojikiAppSort
+import com.celzero.bravedns.customui.KojikiFirewallHelp
 import com.celzero.bravedns.customui.KojikiFrozenApps
 import com.celzero.bravedns.customui.KojikiSharedUid
 import com.celzero.bravedns.customui.KojikiToggleBadge
@@ -183,18 +184,141 @@ class FirewallAppListAdapter(
                         b.firewallAppToggleWifi.visibility = View.GONE
                         b.firewallAppToggleMobileData.visibility = View.GONE
                         b.firewallAppToggleRoaming.visibility = View.GONE
+                        b.firewallAppRules.visibility = View.GONE
                     } else {
+                        b.firewallAppRules.visibility = View.VISIBLE
                         // show the wi-fi and mobile data icons for other apps
                         b.firewallAppToggleWifi.visibility = View.VISIBLE
                         b.firewallAppToggleMobileData.visibility = View.VISIBLE
                         b.firewallAppToggleRoaming.visibility = View.VISIBLE
                         displayConnectionStatus(appStatus, connStatus)
                         displayRoaming(appInfo)
+                        bindRules(appInfo, appStatus)
                     }
                     displayDataUsage(appInfo)
                 }
             }
         }
+
+        /**
+         * Fork (白い熊 考直): the one-tap rule icons above the toggles — Exclude, Bypass Universal,
+         * Bypass DNS & Firewall, Isolate. The lit one is the row's current rule; a tap sets that
+         * rule, a tap on the lit one returns the app to None. Same glyphs as the bulk toolbar and the
+         * toggle badges; same code path as the app screen (status + ALLOW on the row's own toggles).
+         */
+        private fun bindRules(appInfo: AppInfo, status: FirewallManager.FirewallStatus) {
+            val rules =
+                listOf(
+                    Triple(
+                        b.firewallAppRuleExclude,
+                        FirewallManager.FirewallStatus.EXCLUDE,
+                        R.drawable.ic_firewall_exclude_on to R.drawable.ic_firewall_exclude_off),
+                    Triple(
+                        b.firewallAppRuleBypass,
+                        FirewallManager.FirewallStatus.BYPASS_UNIVERSAL,
+                        R.drawable.ic_firewall_bypass_on to R.drawable.ic_firewall_bypass_off),
+                    Triple(
+                        b.firewallAppRuleBypassDns,
+                        FirewallManager.FirewallStatus.BYPASS_DNS_FIREWALL,
+                        R.drawable.ic_bypass_dns_firewall_on to R.drawable.ic_bypass_dns_firewall_off),
+                    Triple(
+                        b.firewallAppRuleIsolate,
+                        FirewallManager.FirewallStatus.ISOLATE,
+                        R.drawable.ic_firewall_lockdown_on to R.drawable.ic_firewall_lockdown_off))
+            for ((v, rule, res) in rules) {
+                val lit = status == rule
+                v.setImageResource(if (lit) res.first else res.second)
+                // lit = the "allowed" colour of the Custom theme, unlit = the same, dimmed by the
+                // _off drawable's own alpha; never filled
+                CustomUi.tintToggle(context, v, CustomUi.ToggleState.ALLOWED)
+                v.isSelected = lit
+                v.setOnClickListener {
+                    enableAfterDelay(TimeUnit.SECONDS.toMillis(1L), v)
+                    io { setRule(appInfo, rule) }
+                }
+                val help =
+                    when (rule) {
+                        FirewallManager.FirewallStatus.EXCLUDE ->
+                            KojikiFirewallHelp.Rule.EXCLUDE
+                        FirewallManager.FirewallStatus.BYPASS_UNIVERSAL ->
+                            KojikiFirewallHelp.Rule.BYPASS_UNIVERSAL
+                        FirewallManager.FirewallStatus.BYPASS_DNS_FIREWALL ->
+                            KojikiFirewallHelp.Rule.BYPASS_DNS_FIREWALL
+                        else -> null
+                    }
+                if (help != null) {
+                    v.setOnLongClickListener {
+                        KojikiFirewallHelp.show(context, help)
+                        true
+                    }
+                } else {
+                    // Isolate has no help page of its own: its name as the platform tooltip
+                    v.setOnLongClickListener(null)
+                    androidx.appcompat.widget.TooltipCompat.setTooltipText(
+                        v, context.getString(R.string.ada_app_isolate))
+                }
+            }
+        }
+
+        /** Set [rule] on the row's uid, or None when it already is [rule]. */
+        private suspend fun setRule(appInfo: AppInfo, rule: FirewallManager.FirewallStatus) {
+            val current = FirewallManager.appStatus(appInfo.uid)
+            val target =
+                if (current == rule) FirewallManager.FirewallStatus.NONE else rule
+            if (rule == FirewallManager.FirewallStatus.EXCLUDE) {
+                if (VpnController.isVpnLockdown()) {
+                    uiCtx {
+                        Utilities.showToastUiCentered(
+                            context,
+                            context.getString(R.string.hsf_exclude_error),
+                            Toast.LENGTH_SHORT)
+                    }
+                    return
+                }
+                if (FirewallManager.isUnknownPackage(appInfo.uid) && current == rule) {
+                    uiCtx {
+                        Utilities.showToastUiCentered(
+                            context,
+                            context.getString(R.string.exclude_no_package_err_toast),
+                            Toast.LENGTH_LONG)
+                    }
+                    return
+                }
+            }
+            val names = FirewallManager.getAppNamesByUid(appInfo.uid)
+            if (names.count() > 1) {
+                // a rule binds to the uid: say so before it moves every package of it
+                uiCtx {
+                    KojikiSharedUid.confirm(
+                        context,
+                        appInfo.appName,
+                        appInfo.uid,
+                        names,
+                        context.getString(ruleLabel(rule))) {
+                        io { applyRule(appInfo, target) }
+                    }
+                }
+                return
+            }
+            applyRule(appInfo, target)
+        }
+
+        private suspend fun applyRule(appInfo: AppInfo, target: FirewallManager.FirewallStatus) {
+            // a bypass, Exclude or Isolate stores the row's own toggles as allowed, as the app
+            // screen does — a block stored next to a bypass would still win (appBlocked first)
+            updateFirewallStatus(appInfo.uid, target, FirewallManager.ConnectionStatus.ALLOW)
+            logEvent(
+                "UID: ${appInfo.uid}, App: ${appInfo.appName}, one-tap rule: $target")
+        }
+
+        private fun ruleLabel(rule: FirewallManager.FirewallStatus): Int =
+            when (rule) {
+                FirewallManager.FirewallStatus.EXCLUDE -> R.string.ada_app_exclude
+                FirewallManager.FirewallStatus.BYPASS_UNIVERSAL -> R.string.ada_app_bypass_univ
+                FirewallManager.FirewallStatus.BYPASS_DNS_FIREWALL ->
+                    R.string.ada_app_bypass_dns_firewall
+                else -> R.string.ada_app_isolate
+            }
 
         private fun displayDataUsage(appInfo: AppInfo) {
             val u = Utilities.humanReadableByteCount(appInfo.uploadBytes, true)

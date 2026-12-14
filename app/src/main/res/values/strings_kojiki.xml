@@ -739,4 +739,19 @@
     <string name="kojiki_gw_n_moved_text">The country changed, and it is the nearest profile now. Before: %1$s.</string>
     <string name="kojiki_gw_n_compared_title">Nearby profiles compared</string>
     <string name="kojiki_gw_n_compared_text">Fastest: %1$s, %2$.1f Mbit/s. In use: %3$s, %4$.1f Mbit/s.</string>
+    <string name="kojiki_filter_no_rule">No rule</string>
+    <string name="kojiki_filter_roaming">Roaming off</string>
+    <string name="kojiki_roaming_filter_suffix">, &lt;b&gt;roaming off&lt;/b&gt;</string>
+    <string name="kojiki_rowfilter_hint">Show only:</string>
+    <string name="kojiki_rowfilter_clear">Clear the filter</string>
+    <string name="kojiki_rowfilter_wifi">Blocked on Wi-Fi</string>
+    <string name="kojiki_rowfilter_data">Blocked on mobile data</string>
+    <string name="kojiki_rowfilter_info_title">Filter by rule or network</string>
+    <string name="kojiki_rowfilter_info_intro">These icons only filter the list; they change no rule. Tap one to show only the apps that have it, tap it again to clear. One rule icon at a time; the roaming one combines with it.</string>
+    <string name="kojiki_rowfilter_info_none">Apps with none of the four rules.</string>
+    <string name="kojiki_rowfilter_info_rule">Apps set to “%1$s”.</string>
+    <string name="kojiki_rowfilter_info_wifi">Apps blocked on Wi-Fi.</string>
+    <string name="kojiki_rowfilter_info_data">Apps blocked on mobile data.</string>
+    <string name="kojiki_rowfilter_info_roaming">Apps whose roaming is off.</string>
+    <string name="kojiki_rowfilter_info_footer">To set a rule on one app, use the four icons on its row. Tap its name to open the app’s page.</string>
 </resources>
