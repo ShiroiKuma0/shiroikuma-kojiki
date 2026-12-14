@@ -2,6 +2,24 @@
 
 Everything built on top of stock [RethinkDNS](https://github.com/celzero/rethink-app). Current base: the **`v0.5.8`** upstream tag with its pinned firestack engine (`d3d530ea3e`) plus the fork’s DoH idle-pool, ALG stale-mapping, orphaned-ALG, IPv4-fallback, DoT-refusal, DNS64-question and proxy-credentials patches, and a Go runtime that counts the time the phone slept.
 
+## 0.5.8+112 — 2026-12-14
+
+### 白い熊 考直
+
+**Coming back to the app returns to the screen you left — and the apps view comes back with its search and filters.**
+
+Built on upstream `v0.5.8`. No engine change. Builds 0.5.8+108 to +112.
+
+- **Returning to the screen left works again.** A start from the launcher always landed on the home screen: the app-lock gate comes up first on every such start, and its coming up threw the remembered screen away a few milliseconds before the home screen asked for it. Only the home screen itself forgets the remembered screen now.
+- **The apps view keeps its state.** The search text, the top-level and firewall filters, the categories, the groups and the note / hidden / roaming filters are saved when the view is left and taken back when it returns — after a start from the launcher, and after switching to Logs or WireGuard on the bottom bar and back. The scroll position is not kept.
+- **A long absence no longer resets the app to its home screen** when it is taken from the recents list (`alwaysRetainTaskState` on the home screen).
+- **Diagnostics → Last screen** (off by default, `lastscreen.txt`): each screen that is remembered, each time it is forgotten because the home screen came up, and what a start from the launcher found and did. This trace found the fault above. Two new strings, each with its Japanese.
+- **Intent `KOJIKI_CONN_EXPORT`** (+108): writes the connection log of one app and one window of time to `diag/conns_<package>_<stamp>.txt`. String extras `pkg`, `from_ms`, `to_ms` (epoch milliseconds), optional `limit` (default 50000) and `token`; behind the shared automation gate; no reply — the outcome is traced under VPN restarts.
+- Build 0.5.8+111 came out of two build runs at once and is not released.
+
+### Upstream RethinkDNS v0.5.8
+Nothing new: the same base as 0.5.8+001.
+
 ## 0.5.8+107 — 2026-12-14
 
 ### 白い熊 考直
