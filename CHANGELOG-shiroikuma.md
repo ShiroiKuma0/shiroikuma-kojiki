@@ -2,6 +2,25 @@
 
 Everything built on top of stock [RethinkDNS](https://github.com/celzero/rethink-app). Current base: the **`v0.5.8`** upstream tag with its pinned firestack engine (`d3d530ea3e`) plus the fork’s DoH idle-pool, ALG stale-mapping, orphaned-ALG, IPv4-fallback, DoT-refusal, DNS64-question and proxy-credentials patches, and a Go runtime that counts the time the phone slept.
 
+## 0.5.8+105 — 2026-12-14
+
+### 白い熊 考直
+
+**The apps view's pill bar wraps onto several lines, folds to one, and carries coloured icons.**
+
+Built on upstream `v0.5.8`. No engine change. Builds 0.5.8+103 to +105.
+
+- **The quick-filter pills wrap** onto as many lines as they need instead of scrolling sideways (a new dependency, FlexboxLayoutManager).
+- **A fold chevron** at the right of the bar shows only the first line of pills or all of them; the choice is remembered. A long-tap on the chevron opens the manager. (+103 folded with the layout manager's own line limit, which piled the lines into one row — clipped pills, gaps, slivers; since +105 the bar is clipped to the height of its first line.)
+- **Every pill has an icon** — all, allowed, blocked, Wi-Fi blocked, mobile data blocked, bypass, exclude, isolate, installed, system, non-app, has a note, hidden / frozen, groups, categories — **coloured by what the filter is about** (allowed green, every kind of block rose, bypass orange, kinds of app light blue, exclude, frozen and categories heavy blue, the rest the accent). The icon stays when the pill is on and takes the label colour on the yellow fill.
+- **The long-tap menu of a pill is the black-yellow pill menu** with coloured icons — Clear this filter (green), Hide this pill (rose), Show or hide pills › (accent) — instead of a plain dialog.
+- **Hold-and-move reordering works again**: the hold kept the list from taking over the drag; it is released once the drag starts. Dragging also works up and down now that the pills wrap.
+- **Hidden pills can be brought back** from “Show or hide pills ›” in any pill's menu, or by a long-tap on the fold chevron.
+- Three new strings, each with its Japanese.
+
+### Upstream RethinkDNS v0.5.8
+Nothing new: the same base as 0.5.8+001.
+
 ## 0.5.8+102 — 2026-12-13
 
 ### 白い熊 考直
