@@ -2,6 +2,25 @@
 
 Everything built on top of stock [RethinkDNS](https://github.com/celzero/rethink-app). Current base: the **`v0.5.8`** upstream tag with its pinned firestack engine (`d3d530ea3e`) plus the fork’s DoH idle-pool, ALG stale-mapping, orphaned-ALG, IPv4-fallback, DoT-refusal, DNS64-question and proxy-credentials patches, and a Go runtime that counts the time the phone slept.
 
+## 0.5.8+107 — 2026-12-14
+
+### 白い熊 考直
+
+**One-tap rule icons on every row of the apps view, and the toolbar row under the pill bar is a filter row now.**
+
+Built on upstream `v0.5.8`. No engine change. Builds 0.5.8+106 and +107.
+
+- **Four icons above the WiFi / data / roaming toggles** of each row: Exclude, Bypass Universal, Bypass DNS & Firewall, Isolate — the glyphs the bulk toolbar and the toggle badges already use. The lit one is the row's current rule, the others are dim; nothing is filled. A tap sets that rule, a tap on the lit one returns the app to None. A long press on the first three opens the rule-help dialog, on Isolate its name.
+- **Same behaviour as the app screen**: the rule is stored with the row's own toggles allowed; Exclude is refused in VPN lockdown and for a non-app row already excluded; a uid shared by several packages asks first, as the toggles do.
+- **The icon row under the pill bar no longer applies anything** (+107). It used to apply a rule to *every app the list showed* — one stray tap rewrote the firewall. It only filters now, in the order a row shows its own icons: *No rule*, Exclude, Bypass Universal, Bypass DNS & Firewall, Isolate, blocked on Wi-Fi, blocked on mobile data, roaming off. Lit = on, dim = off, never filled; a tap turns the filter on, a tap on the lit one turns it off; a cross appears at the left while any is on; “Show only:” names the row. The rules and Wi-Fi / data are one family (one at a time, sharing the pill bar's filter), roaming combines with them. The bulk apply code is no longer reachable.
+- **The info dialog is rewritten** in the fork's own bordered box (upstream's Material alert came out with cut corners) and describes the filters.
+- Three filters only the icon row has: Bypass Universal and Bypass DNS & Firewall apart (the pill “Bypass” is both), “No rule”, and “roaming off” (also named on the list's filter line). Fourteen new strings, each with its Japanese.
+- **`APP-RULES-shiroikuma.md`**: a knowledge base of the apps with an unusual rule and the reason — what each rule costs in privacy, the decision rule (Bypass Universal by default, Exclude only for a recorded reason), the special apps with their status, and how to check which apps are really outside the tunnel. Mahōjūtan stays Excluded (LAN only, no internet or DNS).
+- The row's own uid is left without them, like its toggles. The row icons of +106 used only existing strings.
+
+### Upstream RethinkDNS v0.5.8
+Nothing new: the same base as 0.5.8+001.
+
 ## 0.5.8+105 — 2026-12-14
 
 ### 白い熊 考直
