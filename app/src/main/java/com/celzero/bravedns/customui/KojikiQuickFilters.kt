@@ -62,6 +62,8 @@ object KojikiQuickFilters {
     // typed, and splitting on a character they could type would silently corrupt the list.
     private const val SEP = "\u0001"
 
+    private const val KEY_FOLDED = "folded"
+
     const val KEY_NOTE = "note"
     const val KEY_FROZEN = "frozen"
 
@@ -80,6 +82,64 @@ object KojikiQuickFilters {
 
     fun order(context: Context): List<String> =
         readList(context, KEY_ORDER).ifEmpty { defaultOrder() }
+
+    /** Whether the wrapped pill bar shows only its first line. */
+    fun folded(context: Context): Boolean = sp(context).getBoolean(KEY_FOLDED, false)
+
+    fun setFolded(context: Context, v: Boolean) {
+        sp(context).edit().putBoolean(KEY_FOLDED, v).apply()
+    }
+
+    /** The pill's glyph — one per filter, drawn as a mask the chip tints. */
+    fun iconOf(key: String): Int = when {
+        key == KEY_NOTE -> R.drawable.ic_kojiki_qf_note
+        key == KEY_FROZEN -> R.drawable.ic_kojiki_qf_frozen
+        key.startsWith("grp:") -> R.drawable.ic_kojiki_qf_group
+        key.startsWith("cat:") -> R.drawable.ic_kojiki_qf_category
+        key.startsWith("top:") -> when (key.removePrefix("top:").toIntOrNull()) {
+            TopLevelFilter.INSTALLED.id -> R.drawable.ic_kojiki_qf_installed
+            TopLevelFilter.SYSTEM.id -> R.drawable.ic_kojiki_qf_system
+            TopLevelFilter.NON_APP.id -> R.drawable.ic_kojiki_qf_nonapp
+            else -> R.drawable.ic_kojiki_qf_all
+        }
+        key.startsWith("fw:") -> when (key.removePrefix("fw:").toIntOrNull()) {
+            FirewallFilter.ALLOWED.id -> R.drawable.ic_kojiki_qf_allowed
+            FirewallFilter.BLOCKED.id -> R.drawable.ic_kojiki_qf_blocked
+            FirewallFilter.BLOCKED_WIFI.id -> R.drawable.ic_kojiki_qf_wifi_blocked
+            FirewallFilter.BLOCKED_MOBILE_DATA.id -> R.drawable.ic_kojiki_qf_data_blocked
+            FirewallFilter.BYPASS.id -> R.drawable.ic_kojiki_qf_bypass
+            FirewallFilter.EXCLUDED.id -> R.drawable.ic_kojiki_qf_excluded
+            FirewallFilter.LOCKDOWN.id -> R.drawable.ic_kojiki_qf_isolate
+            else -> R.drawable.ic_kojiki_qf_all
+        }
+        else -> R.drawable.ic_kojiki_qf_all
+    }
+
+    /**
+     * The colour role of a pill's glyph, by what the filter is about (black-yellow skill: an icon is
+     * coloured by what its row does): allowed green, every kind of block rose, a bypass orange, the
+     * kinds of app light blue, notes / exclusion / categories heavy blue, the rest the accent.
+     */
+    fun iconRoleOf(key: String): String = when {
+        key == KEY_NOTE -> "icon_view"
+        key == KEY_FROZEN -> "icon_message"
+        key.startsWith("grp:") -> "icon_share"
+        key.startsWith("cat:") -> "icon_message"
+        key.startsWith("top:") -> when (key.removePrefix("top:").toIntOrNull()) {
+            TopLevelFilter.INSTALLED.id, TopLevelFilter.SYSTEM.id, TopLevelFilter.NON_APP.id ->
+                "icon_contact"
+            else -> "icon_view"
+        }
+        key.startsWith("fw:") -> when (key.removePrefix("fw:").toIntOrNull()) {
+            FirewallFilter.ALLOWED.id -> "icon_connect"
+            FirewallFilter.BLOCKED.id, FirewallFilter.BLOCKED_WIFI.id,
+            FirewallFilter.BLOCKED_MOBILE_DATA.id, FirewallFilter.LOCKDOWN.id -> "icon_block"
+            FirewallFilter.BYPASS.id -> "icon_share"
+            FirewallFilter.EXCLUDED.id -> "icon_message"
+            else -> "icon_view"
+        }
+        else -> "icon_view"
+    }
 
     fun hidden(context: Context): Set<String> = readList(context, KEY_HIDDEN).toSet()
 
@@ -229,31 +289,41 @@ object KojikiQuickFilters {
      * way to say where it goes (see `KojikiQuickFilterAdapter.PillTouch`).
      */
     fun pillMenu(
-        context: Context,
+        anchor: android.view.View,
         key: String,
         checked: Boolean,
         onClear: () -> Unit,
         onHidden: () -> Unit,
         onManage: () -> Unit
     ) {
-        KojikiDialog.show(
-            context,
-            labelOf(context, key),
-            listOf(KojikiDialog.Action(context.getString(R.string.lbl_cancel)))
-        ) { body, dialog ->
-            if (checked) {
-                body.addView(KojikiDialog.row(context, context.getString(R.string.kojiki_qf_clear)) {
-                    onClear(); dialog.dismiss()
-                })
+        val context = anchor.context
+        val items = mutableListOf<CustomUi.MenuItem>()
+        if (checked) {
+            items.add(
+                CustomUi.MenuItem(
+                    MENU_CLEAR, context.getString(R.string.kojiki_qf_clear),
+                    icon = R.drawable.ic_cross, role = "icon_connect"))
+        }
+        items.add(
+            CustomUi.MenuItem(
+                MENU_HIDE, context.getString(R.string.kojiki_qf_hide),
+                icon = R.drawable.ic_kojiki_qf_hide, role = "icon_block"))
+        items.add(
+            CustomUi.MenuItem(
+                MENU_MANAGE, context.getString(R.string.kojiki_qf_manage_menu),
+                icon = R.drawable.ic_kojiki_qf_manage, opens = true, dividerBefore = true))
+        CustomUi.showMenu(anchor, items) { id ->
+            when (id) {
+                MENU_CLEAR -> onClear()
+                MENU_HIDE -> { hide(context, key); onHidden() }
+                MENU_MANAGE -> onManage()
             }
-            body.addView(KojikiDialog.row(context, context.getString(R.string.kojiki_qf_hide)) {
-                hide(context, key); onHidden(); dialog.dismiss()
-            })
-            body.addView(KojikiDialog.row(context, context.getString(R.string.kojiki_qf_manage)) {
-                onManage(); dialog.dismiss()
-            })
         }
     }
+
+    private const val MENU_CLEAR = 1
+    private const val MENU_HIDE = 2
+    private const val MENU_MANAGE = 3
 
     /**
      * The manager: every possible pill with a checkbox, so hiding and restoring are one screen. The

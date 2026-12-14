@@ -76,6 +76,7 @@ androidxSwiperefreshlayoutSwiperefreshlayout = { module = "androidx.swiperefresh
 jetbrainsKotlinxKotlinxCoroutinesCore = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
 jetbrainsKotlinxKotlinxCoroutinesAndroid = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
 androidxLifecycleLifecycleLivedataKtx = { module = "androidx.lifecycle:lifecycle-livedata-ktx", version.ref = "lifecycle" }
+googleFlexbox = { module = "com.google.android.flexbox:flexbox", version = "3.0.0" }
 googleCodeGsonGson = { module = "com.google.code.gson:gson", version.ref = "gson" }
 androidxRoomRoomRuntime = { module = "androidx.room:room-runtime", version.ref = "room" }
 androidxRoomRoomCompiler = { module = "androidx.room:room-compiler", version.ref = "room" }

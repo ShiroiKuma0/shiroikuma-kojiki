@@ -51,7 +51,7 @@ import kotlin.math.abs
 class KojikiQuickFilterAdapter(
     private val context: Context,
     private val onApply: (String) -> Unit,
-    private val onMenu: (String) -> Unit,
+    private val onMenu: (android.view.View, String) -> Unit,
     private val checked: (String) -> Boolean
 ) : RecyclerView.Adapter<KojikiQuickFilterAdapter.VH>() {
 
@@ -97,6 +97,23 @@ class KojikiQuickFilterAdapter(
             chip.isCheckable = true
             chip.isChecked = checked(key)
             chip.alpha = 1f
+            // a glyph that stays while the pill is on: the fill marks "on", not a check mark
+            chip.isCheckedIconVisible = false
+            chip.chipIcon = androidx.core.content.ContextCompat.getDrawable(
+                context, KojikiQuickFilters.iconOf(key))?.mutate()
+            chip.isChipIconVisible = true
+            // coloured by what the filter is about; on the accent fill (pill on) the label colour,
+            // since a colour or the accent itself would vanish there
+            chip.chipIconTint =
+                if (com.celzero.bravedns.customui.CustomUi.customThemeActive) {
+                    android.content.res.ColorStateList(
+                        arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
+                        intArrayOf(
+                            com.celzero.bravedns.customui.KojikiRoles.color(
+                                context, "chip_selected_label"),
+                            com.celzero.bravedns.customui.KojikiRoles.color(
+                                context, KojikiQuickFilters.iconRoleOf(key))))
+                } else chip.textColors
 
             val touch = PillTouch(this, key)
             chip.setOnTouchListener(touch)
@@ -166,6 +183,10 @@ class KojikiQuickFilterAdapter(
                         dragging = true
                         suppressClick = true
                         itemTouchHelper?.startDrag(holder)
+                        // arming shut the parent's interception; the helper's drag is carried by
+                        // the RecyclerView's own touch handling, so it must be allowed to take the
+                        // gesture over (the chip then gets a CANCEL, which is fine)
+                        v.parent?.requestDisallowInterceptTouchEvent(false)
                     } else if (!armed) {
                         // a plain swipe: let the row scroll, and do not arm mid-gesture
                         cancelArm(v)
@@ -177,7 +198,7 @@ class KojikiQuickFilterAdapter(
                     if (armed && !dragging) {
                         // held in place and let go: the menu
                         suppressClick = true
-                        onMenu(key)
+                        onMenu(v, key)
                     }
                     armed = false
                 }
@@ -204,7 +225,9 @@ class KojikiQuickFilterAdapter(
     class DragCallback(
         private val adapter: KojikiQuickFilterAdapter,
         private val onSettled: (List<String>) -> Unit
-    ) : ItemTouchHelper.SimpleCallback(ItemTouchHelper.START or ItemTouchHelper.END, 0) {
+    ) : ItemTouchHelper.SimpleCallback(
+        ItemTouchHelper.START or ItemTouchHelper.END or ItemTouchHelper.UP or ItemTouchHelper.DOWN,
+        0) {
 
         override fun isLongPressDragEnabled(): Boolean = false
 

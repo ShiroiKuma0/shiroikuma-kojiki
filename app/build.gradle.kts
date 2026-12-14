@@ -494,6 +494,8 @@ dependencies {
     // LiveData
     implementation(libs.androidxLifecycleLifecycleLivedataKtx)
     implementation(libs.googleCodeGsonGson)
+    // Fork: the apps view's wrapping quick-filter pill bar (FlexboxLayoutManager, maxLine = fold)
+    implementation(libs.googleFlexbox)
 
     implementation(libs.androidxRoomRoomRuntime)
     ksp(libs.androidxRoomRoomCompiler)

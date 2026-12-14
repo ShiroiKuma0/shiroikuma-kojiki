@@ -24,6 +24,7 @@ import android.os.Bundle
 import android.util.TypedValue
 import android.view.LayoutInflater
 import android.view.View
+import android.view.ViewGroup
 import android.view.ViewTreeObserver
 import android.view.animation.Animation
 import android.view.animation.RotateAnimation
@@ -698,11 +699,34 @@ class AppListActivity :
                     filters.postValue(f)
                     refreshQuickFilterBar()
                 },
-                onMenu = { key -> showQuickFilterMenu(key) },
+                onMenu = { anchor, key -> showQuickFilterMenu(anchor, key) },
                 checked = { key -> KojikiQuickFilters.isChecked(filters.value, key) })
         quickFilterAdapter = adapter
-        b.ffaFirewallChipGroup.layoutManager =
-            LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false)
+        // The pills wrap onto as many lines as they need; maxLine = 1 is the folded state.
+        val flex =
+            object : com.google.android.flexbox.FlexboxLayoutManager(
+                this, com.google.android.flexbox.FlexDirection.ROW,
+                com.google.android.flexbox.FlexWrap.WRAP) {
+                // the bar never scrolls: folded, it is clipped to its first line instead
+                override fun canScrollVertically() = false
+                override fun canScrollHorizontally() = false
+            }.apply {
+                justifyContent = com.google.android.flexbox.JustifyContent.FLEX_START
+            }
+        b.ffaFirewallChipGroup.layoutManager = flex
+        b.ffaFirewallChipGroup.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            clipQuickFilterBar()
+        }
+        applyQuickFilterFold(animate = false)
+        b.ffaChipFold.setOnClickListener {
+            KojikiQuickFilters.setFolded(this, !KojikiQuickFilters.folded(this))
+            applyQuickFilterFold(animate = true)
+        }
+        // holding the fold glyph is the way to the manager (show / hide pills) from the bar itself
+        b.ffaChipFold.setOnLongClickListener {
+            KojikiQuickFilters.manageDialog(this, quickFilterCategories) { refreshQuickFilterBar() }
+            true
+        }
         b.ffaFirewallChipGroup.adapter = adapter
         val helper =
             ItemTouchHelper(
@@ -733,9 +757,50 @@ class AppListActivity :
         adapter.submit(KojikiQuickFilters.visibleKeys(this, quickFilterCategories))
     }
 
-    private fun showQuickFilterMenu(key: String) {
+    /**
+     * Folded: the bar is as tall as its first line, so the rest is clipped; unfolded: it wraps to
+     * its content. (FlexboxLayoutManager's own `maxLine` piled the lines into one row.) Runs after
+     * every layout; it only changes the height when the first line's height differs from it.
+     */
+    private fun clipQuickFilterBar() {
+        val rv = b.ffaFirewallChipGroup
+        val lp = rv.layoutParams ?: return
+        val want =
+            if (!KojikiQuickFilters.folded(this)) ViewGroup.LayoutParams.WRAP_CONTENT
+            else {
+                var top = Int.MAX_VALUE
+                for (i in 0 until rv.childCount) top = minOf(top, rv.getChildAt(i).top)
+                var bottom = -1
+                for (i in 0 until rv.childCount) {
+                    val c = rv.getChildAt(i)
+                    if (c.top == top) {
+                        val m = (c.layoutParams as? ViewGroup.MarginLayoutParams)?.bottomMargin ?: 0
+                        bottom = maxOf(bottom, c.bottom + m)
+                    }
+                }
+                if (bottom < 0) return
+                bottom + rv.paddingBottom
+            }
+        if (lp.height != want) {
+            lp.height = want
+            rv.post { rv.layoutParams = lp }
+        }
+    }
+
+    /** Folded = the first line of pills only; the glyph points down to unfold, up to fold. */
+    private fun applyQuickFilterFold(animate: Boolean) {
+        val folded = KojikiQuickFilters.folded(this)
+        clipQuickFilterBar()
+        b.ffaChipFold.contentDescription =
+            getString(if (folded) R.string.kojiki_qf_unfold_cd else R.string.kojiki_qf_fold_cd)
+        val rot = if (folded) 0f else 180f
+        if (animate) b.ffaChipFold.animate().rotation(rot).setDuration(150).start()
+        else b.ffaChipFold.rotation = rot
+    }
+
+    private fun showQuickFilterMenu(anchor: View, key: String) {
         KojikiQuickFilters.pillMenu(
-            context = this,
+            anchor = anchor,
             key = key,
             checked = KojikiQuickFilters.isChecked(filters.value, key),
             onClear = {

@@ -94,17 +94,32 @@
                      single-selection is wrong, and drag-reordering needs an ItemTouchHelper, which
                      attaches to a RecyclerView. It scrolls itself — nesting it in the old
                      HorizontalScrollView would have left two horizontal scrollers fighting. -->
-                <androidx.recyclerview.widget.RecyclerView
-                    android:id="@+id/ffa_firewall_chip_group"
+                <!-- The pills wrap onto as many lines as they need (FlexboxLayoutManager, set in
+                     AppListActivity); the glyph at the right folds them to the first line. -->
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="10dp"
                     android:layout_marginEnd="10dp"
-                    android:clipToPadding="false"
-                    android:paddingTop="10dp"
-                    android:paddingBottom="5dp"
-                    android:orientation="horizontal"
-                    app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager" />
+                    android:orientation="horizontal">
+
+                    <androidx.recyclerview.widget.RecyclerView
+                        android:id="@+id/ffa_firewall_chip_group"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:clipToPadding="false"
+                        android:paddingTop="10dp"
+                        android:paddingBottom="5dp" />
+
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:id="@+id/ffa_chip_fold"
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:layout_marginTop="8dp"
+                        android:padding="8dp"
+                        android:src="@drawable/ic_kojiki_qf_fold" />
+                </LinearLayout>
 
                 <androidx.appcompat.widget.AppCompatTextView
                     android:id="@+id/firewall_app_label_tv"
