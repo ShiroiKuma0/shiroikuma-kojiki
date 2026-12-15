@@ -10,7 +10,7 @@ A fork of [RethinkDNS](https://github.com/celzero/rethink-app) with **major addi
 
 Installs **side-by-side** with RethinkDNS (app id `shiroikuma.kojiki`).
 
-**📥 Latest release: [`0.5.8+112`](https://github.com/ShiroiKuma0/shiroikuma-kojiki/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-kojiki/releases)
+**📥 Latest release: [`0.5.8+120`](https://github.com/ShiroiKuma0/shiroikuma-kojiki/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-kojiki/releases)
 
 </div>
 
@@ -114,7 +114,12 @@ Every row leads its id line with the **uid** — `10050 · yqtrack.app` — the 
 ---
 
 ## ☝️ A rule in one tap — and a toolbar that cannot rewrite your firewall
-Every app row carries four outlined icons above its Wi-Fi / data / roaming toggles — **Exclude, Bypass Universal, Bypass DNS & Firewall, Isolate**. The lit one is the app's rule; one tap sets another, a tap on the lit one clears it, a long press says what the rule waives. The icon row under the pill bar used to apply a rule to *every app the list showed*; it only **filters** now, in the same order, with “no rule” and “roaming off” added and a cross to clear. `APP-RULES-shiroikuma.md` records which apps have an unusual rule and why.
+Every app row carries four outlined icons above its Wi-Fi / data / roaming toggles — **Exclude, Bypass Universal, Bypass DNS & Firewall, Isolate**. The lit one is the app's rule; one tap sets another, a tap on the lit one clears it, a long press opens the firewall's own help page, which shows the same icon row at its top. Upstream's toolbar there applied a rule to *every app the list showed* — one stray tap rewrote the firewall; it is gone. `APP-RULES-shiroikuma.md` records which apps have an unusual rule and why.
+
+---
+
+## 🔎 One way to narrow every list
+Every list that can be narrowed — the apps, the DNS and network logs, each app's own logs, custom rules, events, the snooping panel, the console log, a WireGuard profile's apps, the blocklists — has the same head: a search field that says **how many of how many** it shows, one cross that clears every filter, and a **share bar** of the list's exclusive states (allowed, blocked, bypassed, excluded, isolated…) whose segments are as wide as their counts — tap one to see only those. Below it one row says what is on; the fold-under holds the rest, group by group. Chips you use most can be dragged into the row and stay there, with a short buzz when a held chip comes loose. **族** shows only the 白い熊 sister apps. Every colour and size is a setting on the 白い熊 考直 UI page.
 
 ---
 
