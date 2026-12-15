@@ -93,13 +93,19 @@ object KojikiBottomBar {
         val row =
             LinearLayout(context).apply {
                 tag = ROW_TAG
+                fitsSystemWindows = false
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
             }
         for (item in items) {
             val pill =
-                TextView(context).apply {
+                FitPill(context).apply {
                     tag = item.id
+                    // the app theme (values-v27) gives every view fitsSystemWindows: a pill would
+                    // take the status bar's height as top padding whenever the screen hands its
+                    // insets out again (the filter head's CoordinatorLayout does, on Apps and
+                    // Logs — 0.5.8+115 drew the labels below their frames)
+                    fitsSystemWindows = false
                     text = titles(item.id)
                     textSize = 13f
                     maxLines = 1
@@ -111,7 +117,8 @@ object KojikiBottomBar {
                         val s = dp(18f)
                         icon.setBounds(0, 0, s, s)
                         setCompoundDrawablesRelative(icon, null, null, null)
-                        compoundDrawablePadding = dp(5f)
+                        // the gap to the label: wider on the three left tabs (白い熊, 2026-12-15, variant 3)
+                        compoundDrawablePadding = dp(if (item.id in WIDE_GAP) 14f else 7f)
                     }
                     setOnClickListener { onTap(item.id) }
                     if (item.id == R.id.configureFragment) {
@@ -147,7 +154,8 @@ object KojikiBottomBar {
                     cornerRadius = dp(100f).toFloat()
                     setStroke(dp(if (on) 3f else 1.25f).coerceAtLeast(1), accent)
                 }
-            pill.setPaddingRelative(dp(10f), dp(7f), dp(8f), dp(7f))
+            // the padding is FitPill's (set while measuring, so the first frame is already right)
+            pill.requestLayout()
         }
         row.setPaddingRelative(dp(6f), dp(6f), dp(6f), dp(8f))
     }
@@ -159,6 +167,39 @@ object KojikiBottomBar {
             R.id.kojikiNavLogs to R.string.lbl_logs,
             R.id.kojikiNavWg to R.string.lbl_wireguard,
             R.id.configureFragment to R.string.lbl_configure)
+
+    private val WIDE_GAP = setOf(R.id.homeScreenFragment, R.id.kojikiNavApps, R.id.kojikiNavLogs)
+
+    /**
+     * A bar pill: icon and label centred together, the icon as tall as the pill allows
+     * (白い熊, 2026-12-15). The pill's height stays what the label line + 7 dp above and below gave
+     * it; the icon takes all but 5 dp above and below; icon + gap + label are centred by the start
+     * padding. Done in onMeasure, before the first frame: done after layout (+119) the pills drew
+     * once with the old padding and jumped sideways on every tab change.
+     */
+    private class FitPill(context: Context) : TextView(context) {
+        override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+            val icon = compoundDrawablesRelative[0]
+            if (icon != null && MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.EXACTLY) {
+                val d = resources.displayMetrics.density
+                fun dp(v: Float) = (v * d + 0.5f).toInt()
+                val width = MeasureSpec.getSize(widthMeasureSpec)
+                val height = lineHeight + dp(14f)
+                val size = (height - dp(10f)).coerceAtLeast(dp(18f))
+                val vpad = ((height - size) / 2).coerceAtLeast(0)
+                val group = size + compoundDrawablePadding + paint.measureText(text?.toString().orEmpty()).toInt()
+                val start = ((width - group) / 2).coerceAtLeast(dp(8f))
+                if (icon.bounds.height() != size) {
+                    icon.setBounds(0, 0, size, size)
+                    setCompoundDrawablesRelative(icon, null, null, null)
+                }
+                if (paddingTop != vpad || paddingBottom != vpad || paddingStart != start) {
+                    setPaddingRelative(start, vpad, dp(6f), vpad)
+                }
+            }
+            super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+        }
+    }
 
     /** The home activity's bar. */
     fun style(nav: BottomNavigationView) {
@@ -242,7 +283,8 @@ object KojikiBottomBar {
                     v.layoutParams = it
                 }
             }
-            insets
+            // used here; the pills inside must not see them (see buildRow)
+            androidx.core.view.WindowInsetsCompat.CONSUMED
         }
         row.addOnLayoutChangeListener { _, _, top, _, bottom, _, _, _, _ ->
             val lp = body.layoutParams as? ViewGroup.MarginLayoutParams ?: return@addOnLayoutChangeListener
