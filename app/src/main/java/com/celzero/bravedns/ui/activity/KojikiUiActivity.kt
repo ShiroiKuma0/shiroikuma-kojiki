@@ -56,6 +56,9 @@ import com.celzero.bravedns.customui.CustomUiConfig
 import com.celzero.bravedns.customui.KojikiDiag
 import com.celzero.bravedns.customui.KojikiThreadDump
 import com.celzero.bravedns.customui.KojikiArea
+import com.celzero.bravedns.util.Utilities
+import com.celzero.bravedns.customui.KojikiFilterHead
+import com.celzero.bravedns.customui.KojikiFilterLook
 import com.celzero.bravedns.customui.KojikiDialog
 import com.celzero.bravedns.customui.KojikiLanguage
 import com.celzero.bravedns.customui.KojikiPageState
@@ -96,9 +99,12 @@ class KojikiUiActivity : AppCompatActivity(R.layout.activity_kojiki_ui) {
     // system settings, so re-check on resume and repaint if it changed.
     private var renderedAllFilesAccess = false
 
-    private companion object {
+    companion object {
         const val KEY_SCROLL_Y = "kojiki_ui_scroll_y"
         const val WARN_COLOR = 0xFFFF5252.toInt()
+        /** Open the page on one section (unfolded, scrolled to): the key of a [Section]. */
+        const val EXTRA_SECTION = "kojiki_ui_section"
+        const val SECTION_FILTERS = "role_filters"
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -113,6 +119,9 @@ class KojikiUiActivity : AppCompatActivity(R.layout.activity_kojiki_ui) {
         val savedScroll = savedInstanceState?.getInt(KEY_SCROLL_Y, 0) ?: 0
         if (savedScroll > 0) {
             b.kojikiUiScroll.post { b.kojikiUiScroll.scrollTo(0, savedScroll) }
+        } else {
+            // Fork (白い熊 考直): a control's help dialog sends here with its section (filters, …)
+            intent?.getStringExtra(EXTRA_SECTION)?.let { key -> b.kojikiUiScroll.post { jumpTo(key) } }
         }
     }
 
@@ -378,6 +387,7 @@ class KojikiUiActivity : AppCompatActivity(R.layout.activity_kojiki_ui) {
         Section("role_" + KojikiArea.ICONS.key, getString(KojikiArea.ICONS.labelRes), R.drawable.ic_android_icon, "section_base") { addRoleRows(KojikiArea.ICONS) },
         Section("role_" + KojikiArea.CHIPS.key, getString(KojikiArea.CHIPS.labelRes), R.drawable.ic_filter, "section_controls") { addRoleRows(KojikiArea.CHIPS) },
         Section("role_" + KojikiArea.STATUS.key, getString(KojikiArea.STATUS.labelRes), R.drawable.ic_shield_check, "section_base") { addRoleRows(KojikiArea.STATUS) },
+        Section(SECTION_FILTERS, getString(KojikiArea.FILTERS.labelRes), R.drawable.ic_filter, "section_controls") { addFilterRows() },
         Section("role_" + KojikiArea.FIREWALL.key, getString(KojikiArea.FIREWALL.labelRes), R.drawable.ic_firewall_shield, "section_controls") { addRoleRows(KojikiArea.FIREWALL) },
         Section("role_" + KojikiArea.HOME.key, getString(KojikiArea.HOME.labelRes), R.drawable.ic_home_black_24dp, "section_base") { addRoleRows(KojikiArea.HOME) },
         Section("role_" + KojikiArea.SERVERS.key, getString(KojikiArea.SERVERS.labelRes), R.drawable.ic_network, "section_frame") { addRoleRows(KojikiArea.SERVERS) },
@@ -557,7 +567,29 @@ class KojikiUiActivity : AppCompatActivity(R.layout.activity_kojiki_ui) {
         }
     }
 
+    /** The section "Filters" (black-yellow skill, 2026-12-15): every colour role and every measure of the filter look. */
+    private fun addFilterRows() {
+        addRoleRows(KojikiArea.FILTERS)
+        for (m in KojikiFilterLook.MEASURES) {
+            addSliderRow(
+                m.labelRes, KojikiFilterLook.get(this, m), m.max,
+                labeler = { KojikiFilterLook.label(this, m, it) }
+            ) { KojikiFilterLook.set(this, m, it) }
+        }
+        addActionRow(R.string.kojiki_ff_m_reset, null, icon = R.drawable.ic_refresh) {
+            KojikiFilterLook.MEASURES.forEach { KojikiFilterLook.reset(this, it) }
+            recreate()
+        }
+    }
+
     private fun addMaintenanceRows() {
+        addActionRow(
+            R.string.kojiki_ff_reset_order, getString(R.string.kojiki_ff_reset_order_desc),
+            icon = R.drawable.ic_refresh
+        ) {
+            KojikiFilterHead.resetOrders(this)
+            Utilities.showToastUiCentered(this, getString(R.string.kojiki_ff_reset_order_done), Toast.LENGTH_SHORT)
+        }
         addActionRow(
             R.string.kojiki_ui_reset_order, getString(R.string.kojiki_ui_reset_order_desc),
             icon = R.drawable.ic_refresh

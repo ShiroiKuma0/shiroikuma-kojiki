@@ -28,6 +28,8 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import by.kirich1409.viewbindingdelegate.viewBinding
 import com.celzero.bravedns.R
+import com.celzero.bravedns.customui.CustomUi
+import com.celzero.bravedns.customui.KojikiFilterHead
 import com.celzero.bravedns.adapter.RethinkLogAdapter
 import com.celzero.bravedns.database.RethinkLogRepository
 import com.celzero.bravedns.databinding.FragmentConnectionTrackerBinding
@@ -73,6 +75,7 @@ class RethinkLogFragment :
         if (arguments != null) {
             val query = arguments?.getString(Constants.SEARCH_QUERY) ?: return
             b.connectionSearch.setQuery(query, true)
+            filterHead?.setQuery(query)
         }
     }
 
@@ -119,7 +122,43 @@ class RethinkLogFragment :
 
         b.connectionDeleteIcon.setOnClickListener { showDeleteDialog() }
 
+        // Fork (白い熊 考直): the filter head (KojikiFilterHead) — this log has a search and nothing
+        // to narrow it by, so only the search field with its count and the ⋮ are used.
+        val spec =
+            object : KojikiFilterHead.Spec {
+                override val screen = "rethink_log"
+                override val searchHint: String = getString(R.string.search_firewall_network_log)
+
+                override fun onSearch(query: String) {
+                    onQueryTextChange(query)
+                }
+
+                override fun counts() = KojikiFilterHead.Counts(foundCount, totalCount)
+
+                override fun menu() =
+                    listOf(
+                        CustomUi.MenuItem(1, getString(R.string.conn_track_clear_logs_title), icon = R.drawable.ic_delete, role = "icon_delete", danger = true))
+
+                override fun onMenu(id: Int) {
+                    if (id == 1) showDeleteDialog()
+                }
+            }
+        filterHead = KojikiFilterHead.install(requireActivity(), spec, b.connectionCardViewTop, b.recyclerConnection)
+        recyclerAdapter.addLoadStateListener { st ->
+            if (st.refresh is androidx.paging.LoadState.NotLoading && foundCount != recyclerAdapter.itemCount) {
+                foundCount = recyclerAdapter.itemCount
+                filterHead?.refresh()
+            }
+        }
+        rethinkLogRepository.logsCount().observe(viewLifecycleOwner) {
+            totalCount = it.toInt()
+            filterHead?.refresh()
+        }
     }
+
+    private var filterHead: KojikiFilterHead? = null
+    private var foundCount: Int? = null
+    private var totalCount: Int? = null
 
     private fun setupRecyclerScrollListener() {
         val scrollListener =

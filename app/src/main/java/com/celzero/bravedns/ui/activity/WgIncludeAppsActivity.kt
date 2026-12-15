@@ -31,6 +31,8 @@ import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import by.kirich1409.viewbindingdelegate.viewBinding
 import com.celzero.bravedns.R
+import com.celzero.bravedns.customui.KojikiFilterHead
+import com.celzero.bravedns.customui.KojikiSisterApps
 import com.celzero.bravedns.adapter.WgIncludeAppsAdapter
 import com.celzero.bravedns.database.RefreshDatabase
 import com.celzero.bravedns.databinding.DialogWgAppsBinding
@@ -109,6 +111,82 @@ class WgIncludeAppsActivity : BaseActivity(R.layout.dialog_wg_apps),
         observeApps()
         initializeClickListeners()
         syncBulkToggleState()
+        installFilterHead()
+    }
+
+    // ---- Fork (白い熊 考直): the filter head (KojikiFilterHead, black-yellow skill 2026-12-15) ----
+    // On this profile / not on it are the exclusive states (the share bar); 族 shows the sister
+    // apps only; the ⋮ refreshes the app list. The two bulk boxes under the head stay.
+
+    private var filterHead: KojikiFilterHead? = null
+    private var onProfile = 0
+    private var trackedTotal: Int? = null
+
+    private fun stateKey(f: ProxyAppsMappingViewModel.TopLevelFilter) = "s:${f.id}"
+
+    private fun installFilterHead() {
+        val spec =
+            object : KojikiFilterHead.Spec {
+                override val screen = "wg_apps"
+                override val searchHint: String = b.wgIncludeAppDialogSearchView.queryHint?.toString() ?: ""
+
+                override fun onSearch(query: String) {
+                    onQueryTextChange(query)
+                }
+
+                override fun counts() =
+                    KojikiFilterHead.Counts(
+                        if (viewModel.sisters == null) b.wgIncludeAppRecyclerViewDialog.adapter?.itemCount else null,
+                        trackedTotal)
+
+                override fun states(): List<KojikiFilterHead.Chip> {
+                    val total = trackedTotal ?: 0
+                    return listOf(
+                        KojikiFilterHead.Chip(stateKey(ProxyAppsMappingViewModel.TopLevelFilter.ALL_APPS), getString(R.string.lbl_all), R.drawable.ic_kojiki_qf_all, "filter_base", trackedTotal),
+                        KojikiFilterHead.Chip(
+                            stateKey(ProxyAppsMappingViewModel.TopLevelFilter.SELECTED_APPS),
+                            getString(ProxyAppsMappingViewModel.TopLevelFilter.SELECTED_APPS.getLabelId()),
+                            R.drawable.ic_kojiki_ff_selected, "filter_allowed", onProfile),
+                        KojikiFilterHead.Chip(
+                            stateKey(ProxyAppsMappingViewModel.TopLevelFilter.UNSELECTED_APPS),
+                            getString(ProxyAppsMappingViewModel.TopLevelFilter.UNSELECTED_APPS.getLabelId()),
+                            R.drawable.ic_kojiki_ff_unselected, "filter_note", (total - onProfile).coerceAtLeast(0)))
+                }
+
+                override fun chosenState() = stateKey(filterType)
+
+                override fun chooseState(key: String) {
+                    val f = ProxyAppsMappingViewModel.TopLevelFilter.entries.firstOrNull { stateKey(it) == key }
+                        ?: ProxyAppsMappingViewModel.TopLevelFilter.ALL_APPS
+                    applyFilter(f.id)
+                }
+
+                override fun clearAll() = applyFilter(ProxyAppsMappingViewModel.TopLevelFilter.ALL_APPS.id)
+
+                override val hasSisters = true
+                override fun sisters() = viewModel.sisters != null
+                override fun setSisters(on: Boolean) =
+                    viewModel.setSisters(if (on) KojikiSisterApps.packages(this@WgIncludeAppsActivity) else null)
+
+                override fun menu() =
+                    listOf(com.celzero.bravedns.customui.CustomUi.MenuItem(1, getString(R.string.kojiki_ff_refresh_apps), icon = R.drawable.ic_refresh_white))
+
+                override fun onMenu(id: Int) {
+                    if (id == 1) b.wgRefreshList.performClick()
+                }
+            }
+        filterHead = KojikiFilterHead.install(this, spec, b.wgIncludeAppDialogSearchLayout, b.wgIncludeAppRecyclerViewDialog)
+        b.wgIncludeAppRecyclerViewDialog.adapter?.let { filterHead?.watch(it) }
+        viewModel.getAppCountById(proxyId).observe(this) { n ->
+            onProfile = n ?: 0
+            io {
+                val total = ProxyManager.trackedApps().size
+                withContext(Dispatchers.Main) {
+                    trackedTotal = total
+                    filterHead?.refresh()
+                }
+            }
+        }
     }
 
     private fun Context.isDarkThemeOn(): Boolean {
@@ -207,6 +285,7 @@ class WgIncludeAppsActivity : BaseActivity(R.layout.dialog_wg_apps),
     }
 
     private fun applyFilter(tag: Any) {
+        filterHead?.let { h -> b.root.post { h.refresh() } }
         when (tag as Int) {
             ProxyAppsMappingViewModel.TopLevelFilter.ALL_APPS.id -> {
                 filterType = ProxyAppsMappingViewModel.TopLevelFilter.ALL_APPS

@@ -101,6 +101,10 @@ object KojikiWgPicker {
             return r
         }
 
+        var head: KojikiFilterHead? = null
+        var query = ""
+        var shown = 0
+
         fun paint() {
             orders.removeAllViews()
             fun order(label: Int, isNearest: Boolean) {
@@ -117,13 +121,15 @@ object KojikiWgPicker {
             order(R.string.kojiki_gw_pick_nearest, true)
             order(R.string.kojiki_gw_pick_groups, false)
 
-            val q = field.text?.toString().orEmpty().trim().lowercase()
+            val q = query.trim().lowercase()
             val hits =
                 all.filter { q.isEmpty() || it.name.lowercase().contains(q) || it.path.lowercase().contains(q) }
                     .let { list ->
                         if (nearest) list.sortedWith(compareBy({ it.km ?: Double.MAX_VALUE }, { it.name }))
                         else list.sortedWith(compareBy({ it.path.lowercase() }, { it.name }))
                     }
+            shown = hits.size
+            head?.refresh()
             results.removeAllViews()
             if (q.isEmpty() && noneRow) {
                 results.addView(
@@ -160,10 +166,50 @@ object KojikiWgPicker {
                 listOf(KojikiDialog.Action(context.getString(R.string.lbl_cancel))),
                 maxContentFraction = 0.72f
             ) { box, _ ->
-                box.addView(field)
+                // Fork filter look (KojikiFilterHead, 2026-12-15): the search field with "found /
+                // total" and the order as the group "Sort by" — in place of the field and the two
+                // order pills
+                val host = android.widget.FrameLayout(context)
+                box.addView(host)
                 box.addView(KojikiDialog.helper(context, help ?: context.getString(R.string.kojiki_gw_pick_help)))
-                box.addView(orders)
                 box.addView(results)
+                val spec =
+                    object : KojikiFilterHead.Spec {
+                        override val screen = "wg_picker"
+                        override val searchHint: String = context.getString(R.string.kojiki_gw_pick_hint)
+
+                        override fun onSearch(query0: String) {
+                            query = query0
+                            paint()
+                        }
+
+                        override fun counts() = KojikiFilterHead.Counts(shown, all.size)
+
+                        override fun groups() =
+                            listOf(
+                                KojikiFilterHead.Group(
+                                    "sort", context.getString(R.string.kojiki_ff_sort_by), R.drawable.ic_kojiki_ff_sort, "filter_base",
+                                    KojikiFilterHead.Mode.SORT,
+                                    listOf(
+                                        KojikiFilterHead.Chip("near", context.getString(R.string.kojiki_gw_pick_nearest), R.drawable.ic_kojiki_ff_sort, "filter_base"),
+                                        KojikiFilterHead.Chip("groups", context.getString(R.string.kojiki_gw_pick_groups), R.drawable.ic_kojiki_ff_sort, "filter_base")),
+                                    defaultKey = if (all.any { it.km != null }) "near" else "groups"))
+
+                        override fun isOn(key: String) = (key == "near") == nearest
+
+                        override fun tap(group: KojikiFilterHead.Group, chip: KojikiFilterHead.Chip) {
+                            nearest = chip.key == "near"
+                            paint()
+                        }
+
+                        override fun off(group: KojikiFilterHead.Group, chip: KojikiFilterHead.Chip) {
+                            nearest = all.any { it.km != null }
+                            paint()
+                        }
+
+                        override fun clearAll() = off(groups().first(), groups().first().chips.first())
+                    }
+                head = KojikiFilterHead.install(context, spec, host, null)
             }
         field.addTextChangedListener(
             object : TextWatcher {

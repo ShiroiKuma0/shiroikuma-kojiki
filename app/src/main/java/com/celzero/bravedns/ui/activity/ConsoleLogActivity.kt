@@ -43,6 +43,7 @@ import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import by.kirich1409.viewbindingdelegate.viewBinding
 import com.celzero.bravedns.R
+import com.celzero.bravedns.customui.KojikiFilterHead
 import com.celzero.bravedns.RethinkDnsApplication.Companion.DEBUG
 import com.celzero.bravedns.adapter.ConsoleLogAdapter
 import com.celzero.bravedns.database.ConsoleLog
@@ -140,6 +141,7 @@ class ConsoleLogActivity : BaseActivity(R.layout.activity_console_log), SearchVi
         }
         initView()
         setupClickListener()
+        installFilterHead()
         setQueryFilter()
     }
 
@@ -374,6 +376,103 @@ class ConsoleLogActivity : BaseActivity(R.layout.activity_console_log), SearchVi
         }
     }
 
+    /** The level chosen in the dialog or in the filter head's "Level" group: recorded and shown. */
+    private fun kojikiSetLevel(which: Int, label: String) {
+        Logger.uiLogLevel = which.toLong()
+        GoVpnAdapter.setLogLevel(
+            persistentState.goLoggerLevel.toInt(),
+            Logger.uiLogLevel.toInt(),
+            persistentState.includeFileTrace
+        )
+        currentMinLevel = which
+        if (isPaused) {
+            // apply the level filter on the local paging data only; do not
+            // refetch from the DB while paused.
+            lifecycleScope.launch { reapplyLocalFilter() }
+        } else {
+            viewModel.setLogLevel(which.toLong())
+        }
+        if (which < Logger.LoggerLevel.ERROR.id) {
+            consoleLogRepository.setStartTimestamp(System.currentTimeMillis())
+        }
+        Logger.i(LOG_TAG_BUG_REPORT, "Log level set to $label")
+        filterHead?.refresh()
+    }
+
+    // ---- Fork (白い熊 考直): the filter head (KojikiFilterHead, black-yellow skill 2026-12-15) ----
+    // The search field, the level as the group "Level" (it is also what is recorded, as in
+    // upstream's dialog), and the ⋮ for share, file trace, pause and delete. No count: the stream
+    // is paged without placeholders, so neither the found nor the total number is known cheaply.
+
+    private var filterHead: KojikiFilterHead? = null
+
+    private fun levelLabels() =
+        listOf(
+            R.string.settings_gologger_dialog_option_0, R.string.settings_gologger_dialog_option_1,
+            R.string.settings_gologger_dialog_option_2, R.string.settings_gologger_dialog_option_3,
+            R.string.settings_gologger_dialog_option_4, R.string.settings_gologger_dialog_option_5,
+            R.string.settings_gologger_dialog_option_6, R.string.settings_gologger_dialog_option_7
+        ).map { getString(it) }
+
+    private fun installFilterHead() {
+        val spec =
+            object : KojikiFilterHead.Spec {
+                override val screen = "console"
+                override val searchHint: String = b.searchView.queryHint?.toString() ?: ""
+
+                override fun onSearch(query: String) {
+                    onQueryTextChange(query)
+                }
+
+                override fun groups() =
+                    listOf(
+                        KojikiFilterHead.Group(
+                            "level", getString(R.string.kojiki_ff_level), R.drawable.ic_kojiki_ff_level, "section_warning",
+                            KojikiFilterHead.Mode.SINGLE,
+                            levelLabels().mapIndexed { i, l ->
+                                KojikiFilterHead.Chip("lvl:$i", l, R.drawable.ic_kojiki_ff_level, "filter_base", help = getString(R.string.kojiki_ff_level_help))
+                            },
+                            defaultKey = "lvl:${Logger.LoggerLevel.ERROR.id.toInt()}"))
+
+                override fun isOn(key: String) = key == "lvl:${Logger.uiLogLevel.toInt()}"
+
+                override fun tap(group: KojikiFilterHead.Group, chip: KojikiFilterHead.Chip) {
+                    val which = chip.key.removePrefix("lvl:").toIntOrNull() ?: return
+                    kojikiSetLevel(which, chip.label)
+                }
+
+                override fun off(group: KojikiFilterHead.Group, chip: KojikiFilterHead.Chip) =
+                    kojikiSetLevel(Logger.LoggerLevel.ERROR.id.toInt(), levelLabels()[Logger.LoggerLevel.ERROR.id.toInt()])
+
+                override fun clearAll() = off(groups().first(), groups().first().chips.first())
+
+                override fun menu() =
+                    buildList {
+                        add(com.celzero.bravedns.customui.CustomUi.MenuItem(1, getString(R.string.kojiki_ff_share_logs), icon = R.drawable.ic_share))
+                        add(com.celzero.bravedns.customui.CustomUi.MenuItem(2, getString(R.string.console_log_include_file_trace), checked = persistentState.includeFileTrace))
+                        if (DEBUG) add(com.celzero.bravedns.customui.CustomUi.MenuItem(3, getString(R.string.kojiki_ff_pause), checked = isPaused))
+                        add(com.celzero.bravedns.customui.CustomUi.MenuItem(4, getString(R.string.kojiki_ff_delete_logs), icon = R.drawable.ic_delete, role = "icon_delete", danger = true))
+                    }
+
+                override fun onMenu(id: Int) {
+                    when (id) {
+                        1 -> b.consoleLogShare.performClick()
+                        2 -> {
+                            persistentState.includeFileTrace = !persistentState.includeFileTrace
+                            GoVpnAdapter.setLogLevel(
+                                persistentState.goLoggerLevel.toInt(),
+                                Logger.uiLogLevel.toInt(),
+                                persistentState.includeFileTrace
+                            )
+                        }
+                        3 -> togglePause()
+                        4 -> b.consoleLogDelete.performClick()
+                    }
+                }
+            }
+        filterHead = KojikiFilterHead.install(this, spec, b.searchLl, b.consoleLogList)
+    }
+
     private fun showFilterDialog() {
         // show dialog with level filter
         val builder = KojikiAlertDialogBuilder(this, R.style.App_Dialog_NoDim)
@@ -415,24 +514,7 @@ class ConsoleLogActivity : BaseActivity(R.layout.activity_console_log), SearchVi
             ArrayAdapter(this, android.R.layout.simple_list_item_single_choice, items)
         listView.setItemChecked(checkedItem, true)
         listView.setOnItemClickListener { _, _, which, _ ->
-            Logger.uiLogLevel = which.toLong()
-            GoVpnAdapter.setLogLevel(
-                persistentState.goLoggerLevel.toInt(),
-                Logger.uiLogLevel.toInt(),
-                persistentState.includeFileTrace
-            )
-            currentMinLevel = which
-            if (isPaused) {
-                // apply the level filter on the local paging data only; do not
-                // refetch from the DB while paused.
-                lifecycleScope.launch { reapplyLocalFilter() }
-            } else {
-                viewModel.setLogLevel(which.toLong())
-            }
-            if (which < Logger.LoggerLevel.ERROR.id) {
-                consoleLogRepository.setStartTimestamp(System.currentTimeMillis())
-            }
-            Logger.i(LOG_TAG_BUG_REPORT, "Log level set to ${items[which]}")
+            kojikiSetLevel(which, items[which])
         }
 
         val cb = MaterialCheckBox(this)

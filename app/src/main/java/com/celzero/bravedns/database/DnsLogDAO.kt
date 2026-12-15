@@ -106,6 +106,11 @@ interface DnsLogDAO {
 
     @Query("select count(id) from DNSLogs") fun logsCount(): LiveData<Long>
 
+    // Fork (白い熊 考直): the share bar of the filter head — rows per exclusive state
+    // (allowed / maybe blocked / blocked, as the three filters of DnsLogFragment read them).
+    @Query("select count(id) from DNSLogs where isBlocked = 0 and blockLists != ''")
+    suspend fun kojikiMaybeCount(): Long
+
     @Query("select time from DNSLogs where id = (select min(id) from DNSLogs)")
     fun getLeastLoggedTime(): Long
 

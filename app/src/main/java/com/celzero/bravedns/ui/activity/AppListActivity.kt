@@ -46,11 +46,10 @@ import com.celzero.bravedns.R
 import com.celzero.bravedns.adapter.FirewallAppListAdapter
 import com.celzero.bravedns.customui.KojikiAppGroups
 import com.celzero.bravedns.customui.KojikiAppNotes
-import com.celzero.bravedns.customui.KojikiQuickFilters
-import com.celzero.bravedns.adapter.KojikiQuickFilterAdapter
 import com.celzero.bravedns.customui.KojikiAppSort
 import com.celzero.bravedns.customui.KojikiFirewallHelp
-import com.celzero.bravedns.customui.KojikiRuleFilterRow
+import com.celzero.bravedns.customui.KojikiFilterHead
+import com.celzero.bravedns.customui.KojikiSisterApps
 import com.celzero.bravedns.customui.KojikiFrozenApps
 import com.celzero.bravedns.customui.KojikiSharedUid
 import com.celzero.bravedns.database.EventSource
@@ -116,6 +115,8 @@ class AppListActivity :
         private const val ANIMATION_END_DEGREE = 360.0f
 
         private const val REFRESH_TIMEOUT: Long = 4000
+        private const val MENU_REFRESH = 1
+        private const val MENU_BASE = 2
         private const val QUERY_TEXT_DELAY: Long = 1000
     }
 
@@ -171,15 +172,18 @@ class AppListActivity :
         EXCLUDED(6),
         LOCKDOWN(7),
 
-        // Fork (白い熊 考直): the three filters only the row-filter icons use (KojikiRuleFilterRow) —
-        // Bypass Universal and Bypass DNS & Firewall apart (BYPASS is both), and "no rule".
+        // Fork (白い熊 考直): the three filters of the former row-filter icons — Bypass Universal and
+        // Bypass DNS & Firewall apart (BYPASS is both), and "no rule"; a stored one is read as a state.
         BYPASS_UNIVERSAL(8),
         BYPASS_DNS(9),
-        NO_RULE(10);
+        NO_RULE(10),
 
-        /** Not a pill of the quick-filter bar: the row-filter icons own these. */
-        val iconRowOnly: Boolean
-            get() = this == BYPASS_UNIVERSAL || this == BYPASS_DNS || this == NO_RULE
+        // Fork (白い熊 考直): the exclusive states of the share bar (KojikiFilterHead) — every app is
+        // in exactly one of Allowed / Blocked / Bypassed / Excluded / Isolated. BLOCKED alone is
+        // "blocked on both networks"; BLOCKED_ANY is blocked on at least one. BYPASSED_ANY is the two
+        // bypasses without upstream's "proxy excluded" extra, which would put an app in two states.
+        BLOCKED_ANY(11),
+        BYPASSED_ANY(12);
 
         fun getFilter(): Set<Int> {
             return when (this) {
@@ -194,6 +198,8 @@ class AppListActivity :
                 BYPASS_UNIVERSAL -> setOf(2)
                 BYPASS_DNS -> setOf(7)
                 NO_RULE -> setOf(5)
+                BLOCKED_ANY -> setOf(5)
+                BYPASSED_ANY -> setOf(2, 7)
             }
         }
 
@@ -210,6 +216,8 @@ class AppListActivity :
                 BYPASS_UNIVERSAL -> setOf(0, 1, 2, 3)
                 BYPASS_DNS -> setOf(0, 1, 2, 3)
                 NO_RULE -> setOf(0, 1, 2, 3)
+                BLOCKED_ANY -> setOf(0, 1, 2)
+                BYPASSED_ANY -> setOf(0, 1, 2, 3)
             }
         }
 
@@ -226,6 +234,8 @@ class AppListActivity :
                 BYPASS_UNIVERSAL -> context.getString(R.string.ada_app_bypass_univ)
                 BYPASS_DNS -> context.getString(R.string.ada_app_bypass_dns_firewall)
                 NO_RULE -> context.getString(R.string.kojiki_filter_no_rule)
+                BLOCKED_ANY -> context.getString(R.string.lbl_blocked)
+                BYPASSED_ANY -> context.getString(R.string.kojiki_ff_bypassed)
             }
         }
 
@@ -243,6 +253,8 @@ class AppListActivity :
                     BYPASS_UNIVERSAL.id -> BYPASS_UNIVERSAL
                     BYPASS_DNS.id -> BYPASS_DNS
                     NO_RULE.id -> NO_RULE
+                    BLOCKED_ANY.id -> BLOCKED_ANY
+                    BYPASSED_ANY.id -> BYPASSED_ANY
                     else -> ALL
                 }
             }
@@ -288,6 +300,20 @@ class AppListActivity :
             private set
         var roamingPackages: Set<String> = emptySet()
             private set
+
+        // Fork (白い熊 考直): the "Show only" switches of the fold-under — blocked on Wi-Fi / on mobile
+        // data (any rule), and 族, the sister apps (KojikiSisterApps). Post-query, like the rest.
+        var wifiBlockedOnly = false
+        var dataBlockedOnly = false
+        var sistersOnly = false
+            private set
+        var sisterPackages: Set<String> = emptySet()
+            private set
+
+        fun setSisters(context: Context, on: Boolean) {
+            sistersOnly = on
+            sisterPackages = if (on) KojikiSisterApps.packages(context) else emptySet()
+        }
 
         fun setRoaming(context: Context, on: Boolean) {
             roamingOnly = on
@@ -344,6 +370,7 @@ class AppListActivity :
         setupClickListener()
         if (restored) filters.value?.searchString?.takeIf { it.isNotEmpty() }?.let {
             b.ffaSearch.setQuery(it, false)
+            filterHead?.setQuery(it)
             searchQuery.value = it
         }
     }
@@ -361,6 +388,9 @@ class AppListActivity :
             .put("notes", f.notesOnly)
             .put("frozen", f.frozenOnly)
             .put("roaming", f.roamingOnly)
+            .put("wifi", f.wifiBlockedOnly)
+            .put("data", f.dataBlockedOnly)
+            .put("sisters", f.sistersOnly)
         getSharedPreferences("kojiki_apps_view", Context.MODE_PRIVATE).edit()
             .putString("state", o.toString()).apply()
     }
@@ -374,12 +404,15 @@ class AppListActivity :
             Filters().loadSort(this).also { f ->
                 f.searchString = o.optString("search")
                 f.topLevelFilter = TopLevelFilter.values().firstOrNull { it.name == o.optString("top") } ?: TopLevelFilter.ALL
-                f.firewallFilter = FirewallFilter.values().firstOrNull { it.name == o.optString("fw") } ?: FirewallFilter.ALL
+                f.firewallFilter = asState(FirewallFilter.values().firstOrNull { it.name == o.optString("fw") } ?: FirewallFilter.ALL)
                 f.categoryFilters = list("cats").toMutableSet()
                 f.setGroups(this, list("groups"))
                 f.notesOnly = o.optBoolean("notes")
                 f.frozenOnly = o.optBoolean("frozen")
                 f.setRoaming(this, o.optBoolean("roaming"))
+                f.wifiBlockedOnly = o.optBoolean("wifi")
+                f.dataBlockedOnly = o.optBoolean("data")
+                f.setSisters(this, o.optBoolean("sisters"))
             }
         } catch (e: Exception) {
             null
@@ -388,7 +421,6 @@ class AppListActivity :
 
     override fun onResume() {
         super.onResume()
-        refreshQuickFilterBar()
         refreshFrozenState()
         filters.value = filters.value ?: Filters().loadSort(this)
         b.ffaAppList.requestFocus()
@@ -406,8 +438,7 @@ class AppListActivity :
             appInfoViewModel.setFilter(it)
             updateFilterText(it)
             // the sheet writes the same Filters object, so the bar re-reads its checked states here
-            refreshQuickFilterBar()
-            KojikiRuleFilterRow.refresh(this, b, it)
+            recount()
         }
     }
 
@@ -534,9 +565,6 @@ class AppListActivity :
             }
         }
 
-        // Fork (白い熊 考直): the row under the pill bar FILTERS (it used to apply a rule to every
-        // app the list showed) — KojikiRuleFilterRow; the info icon's dialog is its own too.
-        KojikiRuleFilterRow.bind(this, b)
     }
 
     private fun getBulkActionDialogTitle(type: BlockType): String {
@@ -693,144 +721,356 @@ class AppListActivity :
         builder.create().show()
     }
 
-    // ---- Fork (白い熊 考直): the quick-filter pill bar -------------------------------------------
-    // Upstream's row was a fixed, single-select ChipGroup of the eight firewall filters. It now
-    // carries any filter the sheet offers, in the user's own order, with unwanted pills hidden —
-    // see KojikiQuickFilters for the key grammar and KojikiQuickFilterAdapter for the gestures.
+    // ---- Fork (白い熊 考直): the filter head (KojikiFilterHead) ----------------------------------
+    // The black-yellow filter look of 2026-12-15 replaces the quick-filter pill bar, the row of
+    // bare filter icons, the header glyphs and the filter sheet: the search field with the count,
+    // the share bar of the five exclusive states, 族, the tokens of what is on, the fold-under.
 
-    private var quickFilterAdapter: KojikiQuickFilterAdapter? = null
-    /** Categories resolved off the main thread; drives the category pills and the manager. */
-    private var quickFilterCategories: List<String> = emptyList()
+    private var filterHead: KojikiFilterHead? = null
+    /** Every row of the app list, for the counts — the FirewallManager cache, kept current. */
+    private var allApps: Collection<com.celzero.bravedns.database.AppInfo> = emptyList()
+    private var categories: List<String> = emptyList()
+    private var foundCount: Int? = null
+    private var totalCount: Int? = null
+    private var stateCounts: Map<FirewallFilter, Int> = emptyMap()
+    private var chipCounts: Map<String, Int> = emptyMap()
 
-    private fun setupQuickFilterBar() {
-        val adapter =
-            KojikiQuickFilterAdapter(
-                context = this,
-                onApply = { key ->
-                    val f = filters.value ?: Filters().loadSort(this)
-                    KojikiQuickFilters.apply(this, f, key)
-                    filters.value = f
-                    filters.postValue(f)
-                    refreshQuickFilterBar()
-                },
-                onMenu = { anchor, key -> showQuickFilterMenu(anchor, key) },
-                checked = { key -> KojikiQuickFilters.isChecked(filters.value, key) })
-        quickFilterAdapter = adapter
-        // The pills wrap onto as many lines as they need; maxLine = 1 is the folded state.
-        val flex =
-            object : com.google.android.flexbox.FlexboxLayoutManager(
-                this, com.google.android.flexbox.FlexDirection.ROW,
-                com.google.android.flexbox.FlexWrap.WRAP) {
-                // the bar never scrolls: folded, it is clipped to its first line instead
-                override fun canScrollVertically() = false
-                override fun canScrollHorizontally() = false
-            }.apply {
-                justifyContent = com.google.android.flexbox.JustifyContent.FLEX_START
+    private val stateOrder =
+        listOf(
+            FirewallFilter.ALLOWED, FirewallFilter.BLOCKED_ANY, FirewallFilter.BYPASSED_ANY,
+            FirewallFilter.EXCLUDED, FirewallFilter.LOCKDOWN)
+
+    /** An older stored filter read as one of the five states. */
+    private fun asState(f: FirewallFilter): FirewallFilter =
+        when (f) {
+            FirewallFilter.BLOCKED, FirewallFilter.BLOCKED_WIFI, FirewallFilter.BLOCKED_MOBILE_DATA ->
+                FirewallFilter.BLOCKED_ANY
+            FirewallFilter.BYPASS, FirewallFilter.BYPASS_UNIVERSAL, FirewallFilter.BYPASS_DNS ->
+                FirewallFilter.BYPASSED_ANY
+            FirewallFilter.NO_RULE -> FirewallFilter.ALL
+            else -> f
+        }
+
+    private fun stateKey(f: FirewallFilter) = "state:${f.id}"
+
+    private fun stateOf(a: com.celzero.bravedns.database.AppInfo): FirewallFilter? =
+        when (a.firewallStatus) {
+            FirewallManager.FirewallStatus.NONE.id ->
+                if (a.connectionStatus == FirewallManager.ConnectionStatus.ALLOW.id) FirewallFilter.ALLOWED
+                else FirewallFilter.BLOCKED_ANY
+            FirewallManager.FirewallStatus.BYPASS_UNIVERSAL.id,
+            FirewallManager.FirewallStatus.BYPASS_DNS_FIREWALL.id -> FirewallFilter.BYPASSED_ANY
+            FirewallManager.FirewallStatus.EXCLUDE.id -> FirewallFilter.EXCLUDED
+            FirewallManager.FirewallStatus.ISOLATE.id -> FirewallFilter.LOCKDOWN
+            else -> null
+        }
+
+    private fun wifiBlocked(a: com.celzero.bravedns.database.AppInfo) =
+        a.connectionStatus == FirewallManager.ConnectionStatus.BOTH.id ||
+            a.connectionStatus == FirewallManager.ConnectionStatus.UNMETERED.id
+
+    private fun dataBlocked(a: com.celzero.bravedns.database.AppInfo) =
+        a.connectionStatus == FirewallManager.ConnectionStatus.BOTH.id ||
+            a.connectionStatus == FirewallManager.ConnectionStatus.METERED.id
+
+    /** The same predicates as the list (AppInfoDAO.getSortedApps + AppInfoViewModel.applyRowFilters). */
+    private fun shown(a: com.celzero.bravedns.database.AppInfo, f: Filters, roaming: Set<String>): Boolean {
+        val q = f.searchString
+        if (q.isNotEmpty() && !a.appName.contains(q, true) && !a.packageName.contains(q, true) &&
+            !a.uid.toString().contains(q)) return false
+        if (f.categoryFilters.isNotEmpty() && a.appCategory !in f.categoryFilters) return false
+        when (f.topLevelFilter) {
+            TopLevelFilter.INSTALLED -> if (a.isSystemApp) return false
+            TopLevelFilter.SYSTEM -> if (!a.isSystemApp) return false
+            TopLevelFilter.NON_APP -> if (!Utilities.isNonApp(a.packageName)) return false
+            TopLevelFilter.ALL -> {}
+        }
+        if (f.firewallFilter == FirewallFilter.ALL) {
+            if (stateOf(a) == null) return false
+        } else if (stateOf(a) != f.firewallFilter) return false
+        if (f.notesOnly && a.notes.isBlank()) return false
+        if (f.groupFilters.isNotEmpty() && a.packageName !in f.groupPackages) return false
+        if (f.frozenOnly && a.packageName !in KojikiFrozenApps.packages()) return false
+        if (f.roamingOnly && a.packageName !in roaming) return false
+        if (f.wifiBlockedOnly && !wifiBlocked(a)) return false
+        if (f.dataBlockedOnly && !dataBlocked(a)) return false
+        if (f.sistersOnly && a.packageName !in f.sisterPackages) return false
+        return true
+    }
+
+    /** Count off the cache: found, total, each state, each chip. Cheap — a few hundred rows. */
+    private fun recount() {
+        val f = filters.value ?: return
+        val apps = allApps
+        lifecycleScope.launch(Dispatchers.Default) {
+            val roaming = KojikiRoaming.blockedPackages(this@AppListActivity).toSet()
+            val sisters = KojikiSisterApps.packages(this@AppListActivity)
+            val frozen = KojikiFrozenApps.packages()
+            val listed = apps.filter { stateOf(it) != null }
+            val states = listed.groupingBy { stateOf(it)!! }.eachCount()
+            val found = listed.count { shown(it, f, roaming) }
+            val chips = HashMap<String, Int>()
+            chips["show:wifi"] = listed.count { wifiBlocked(it) }
+            chips["show:data"] = listed.count { dataBlocked(it) }
+            chips["show:roaming"] = listed.count { it.packageName in roaming }
+            chips["show:note"] = listed.count { it.notes.isNotBlank() }
+            chips["show:frozen"] = listed.count { it.packageName in frozen }
+            chips["kind:installed"] = listed.count { !it.isSystemApp }
+            chips["kind:system"] = listed.count { it.isSystemApp }
+            chips["kind:nonapp"] = listed.count { Utilities.isNonApp(it.packageName) }
+            chips["sisters"] = listed.count { it.packageName in sisters }
+            for (g in KojikiAppGroups.groups(this@AppListActivity)) {
+                val members = KojikiAppGroups.packagesIn(this@AppListActivity, listOf(g))
+                chips["grp:$g"] = listed.count { it.packageName in members }
             }
-        b.ffaFirewallChipGroup.layoutManager = flex
-        b.ffaFirewallChipGroup.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
-            clipQuickFilterBar()
+            for ((cat, n) in listed.groupingBy { it.appCategory }.eachCount()) chips["cat:$cat"] = n
+            withContext(Dispatchers.Main) {
+                totalCount = listed.size
+                foundCount = found
+                stateCounts = states
+                chipCounts = chips
+                filterHead?.refresh()
+            }
         }
-        applyQuickFilterFold(animate = false)
-        b.ffaChipFold.setOnClickListener {
-            KojikiQuickFilters.setFolded(this, !KojikiQuickFilters.folded(this))
-            applyQuickFilterFold(animate = true)
-        }
-        // holding the fold glyph is the way to the manager (show / hide pills) from the bar itself
-        b.ffaChipFold.setOnLongClickListener {
-            KojikiQuickFilters.manageDialog(this, quickFilterCategories) { refreshQuickFilterBar() }
-            true
-        }
-        b.ffaFirewallChipGroup.adapter = adapter
-        val helper =
-            ItemTouchHelper(
-                KojikiQuickFilterAdapter.DragCallback(adapter) { order ->
-                    // Persist what the drag settled on. The stored order is the full visible set, so
-                    // a hidden pill keeps its place for when it is shown again.
-                    val hidden = KojikiQuickFilters.hidden(this)
-                    KojikiQuickFilters.setOrder(this, order + hidden.filter { it !in order })
-                })
-        helper.attachToRecyclerView(b.ffaFirewallChipGroup)
-        // the adapter starts drags itself, once a hold has turned into a move
-        adapter.itemTouchHelper = helper
+    }
 
-        // Categories are a DB read; fetch once, then build the bar.
+    private fun applyFilters(change: (Filters) -> Unit) {
+        val f = filters.value ?: Filters().loadSort(this)
+        change(f)
+        filters.value = f
+    }
+
+    private fun installFilterHead() {
+        val spec =
+            object : KojikiFilterHead.Spec {
+                override val screen = "apps"
+                override val searchHint: String = getString(R.string.search_firewall_all_apps)
+                override val initialQuery: String get() = filters.value?.searchString.orEmpty()
+
+                override fun onSearch(query: String) {
+                    searchQuery.value = query
+                }
+
+                override fun counts() = KojikiFilterHead.Counts(foundCount, totalCount)
+
+                override fun states(): List<KojikiFilterHead.Chip> {
+                    val all =
+                        KojikiFilterHead.Chip(
+                            stateKey(FirewallFilter.ALL), getString(R.string.lbl_all),
+                            R.drawable.ic_kojiki_qf_all, "filter_base", totalCount)
+                    return listOf(all) +
+                        stateOrder.map { st ->
+                            KojikiFilterHead.Chip(
+                                stateKey(st), st.getLabel(this@AppListActivity), iconOf(st), roleOf(st),
+                                stateCounts[st] ?: 0)
+                        }
+                }
+
+                override fun chosenState() = stateKey(filters.value?.firewallFilter ?: FirewallFilter.ALL)
+
+                override fun chooseState(key: String) =
+                    applyFilters { f ->
+                        f.firewallFilter =
+                            FirewallFilter.filter(key.removePrefix("state:").toIntOrNull() ?: 0)
+                    }
+
+                override fun groups(): List<KojikiFilterHead.Group> = appsGroups()
+
+                override fun isOn(key: String): Boolean {
+                    val f = filters.value ?: return false
+                    return when {
+                        key == "show:wifi" -> f.wifiBlockedOnly
+                        key == "show:data" -> f.dataBlockedOnly
+                        key == "show:roaming" -> f.roamingOnly
+                        key == "show:note" -> f.notesOnly
+                        key == "show:frozen" -> f.frozenOnly
+                        key == "kind:installed" -> f.topLevelFilter == TopLevelFilter.INSTALLED
+                        key == "kind:system" -> f.topLevelFilter == TopLevelFilter.SYSTEM
+                        key == "kind:nonapp" -> f.topLevelFilter == TopLevelFilter.NON_APP
+                        key.startsWith("grp:") -> key.removePrefix("grp:") in f.groupFilters
+                        key.startsWith("cat:") -> key.removePrefix("cat:") in f.categoryFilters
+                        key.startsWith("sort:") -> f.sortBy.name == key.removePrefix("sort:")
+                        else -> false
+                    }
+                }
+
+                override fun tap(group: KojikiFilterHead.Group, chip: KojikiFilterHead.Chip) =
+                    applyFilters { f -> toggle(f, chip.key, on = !isOn(chip.key), reverse = true) }
+
+                override fun off(group: KojikiFilterHead.Group, chip: KojikiFilterHead.Chip) =
+                    applyFilters { f -> toggle(f, chip.key, on = false, reverse = false) }
+
+                override fun clearAll() =
+                    applyFilters { f ->
+                        f.firewallFilter = FirewallFilter.ALL
+                        f.topLevelFilter = TopLevelFilter.ALL
+                        f.categoryFilters.clear()
+                        f.setGroups(this@AppListActivity, emptyList())
+                        f.notesOnly = false
+                        f.frozenOnly = false
+                        f.setRoaming(this@AppListActivity, false)
+                        f.wifiBlockedOnly = false
+                        f.dataBlockedOnly = false
+                        f.sortBy = KojikiAppSort.By.NAME
+                        f.sortDesc = false
+                        KojikiAppSort.save(this@AppListActivity, f.sortBy, f.sortDesc)
+                    }
+
+                override val hasSisters = true
+                override fun sisters() = filters.value?.sistersOnly == true
+                override fun setSisters(on: Boolean) =
+                    applyFilters { f -> f.setSisters(this@AppListActivity, on) }
+
+                override fun menu(): List<com.celzero.bravedns.customui.CustomUi.MenuItem> =
+                    listOf(
+                        com.celzero.bravedns.customui.CustomUi.MenuItem(MENU_REFRESH, getString(R.string.kojiki_ff_refresh_apps), icon = R.drawable.ic_refresh_white),
+                        com.celzero.bravedns.customui.CustomUi.MenuItem(MENU_BASE, getString(R.string.kojiki_base_title), icon = R.drawable.ic_kojiki_base, role = "icon_connect", opens = true))
+
+                override fun onMenu(id: Int) {
+                    when (id) {
+                        MENU_REFRESH -> {
+                            refreshDatabase()
+                            Utilities.showToastUiCentered(
+                                this@AppListActivity, getString(R.string.refresh_complete), Toast.LENGTH_SHORT)
+                        }
+                        MENU_BASE -> com.celzero.bravedns.customui.KojikiBaseSet.show(this@AppListActivity)
+                    }
+                }
+            }
+        // the old head (search row, glyphs, pill bar, label) and the row of filter icons go
+        b.ffaToggleAllContainer.visibility = View.GONE
+        (b.ffaAppList.layoutParams as android.widget.RelativeLayout.LayoutParams)
+            .addRule(android.widget.RelativeLayout.BELOW, R.id.ffa_search_view_top)
+        filterHead = KojikiFilterHead.install(this, spec, b.ffaSearchViewTop, b.ffaAppList)
+        FirewallManager.getApplistObserver().observe(this) {
+            allApps = it
+            recount()
+        }
         io {
             val cats = FirewallManager.getAllCategories().toList()
             withContext(Dispatchers.Main) {
-                quickFilterCategories = cats
-                refreshQuickFilterBar()
+                categories = cats
+                filterHead?.refresh()
             }
         }
-        refreshQuickFilterBar()
     }
 
-    /** Rebuild the bar's contents and each pill's checked state from the live filters. */
-    private fun refreshQuickFilterBar() {
-        val adapter = quickFilterAdapter ?: return
-        adapter.submit(KojikiQuickFilters.visibleKeys(this, quickFilterCategories))
-    }
-
-    /**
-     * Folded: the bar is as tall as its first line, so the rest is clipped; unfolded: it wraps to
-     * its content. (FlexboxLayoutManager's own `maxLine` piled the lines into one row.) Runs after
-     * every layout; it only changes the height when the first line's height differs from it.
-     */
-    private fun clipQuickFilterBar() {
-        val rv = b.ffaFirewallChipGroup
-        val lp = rv.layoutParams ?: return
-        val want =
-            if (!KojikiQuickFilters.folded(this)) ViewGroup.LayoutParams.WRAP_CONTENT
-            else {
-                var top = Int.MAX_VALUE
-                for (i in 0 until rv.childCount) top = minOf(top, rv.getChildAt(i).top)
-                var bottom = -1
-                for (i in 0 until rv.childCount) {
-                    val c = rv.getChildAt(i)
-                    if (c.top == top) {
-                        val m = (c.layoutParams as? ViewGroup.MarginLayoutParams)?.bottomMargin ?: 0
-                        bottom = maxOf(bottom, c.bottom + m)
+    private fun toggle(f: Filters, key: String, on: Boolean, reverse: Boolean) {
+        when {
+            key == "show:wifi" -> f.wifiBlockedOnly = on
+            key == "show:data" -> f.dataBlockedOnly = on
+            key == "show:roaming" -> f.setRoaming(this, on)
+            key == "show:note" -> f.notesOnly = on
+            key == "show:frozen" -> f.frozenOnly = on
+            key.startsWith("kind:") -> {
+                f.topLevelFilter =
+                    if (!on) TopLevelFilter.ALL
+                    else when (key) {
+                        "kind:installed" -> TopLevelFilter.INSTALLED
+                        "kind:system" -> TopLevelFilter.SYSTEM
+                        else -> TopLevelFilter.NON_APP
                     }
-                }
-                if (bottom < 0) return
-                bottom + rv.paddingBottom
+                // non-app rows all sit in one category: a category could only narrow them to nothing
+                if (f.topLevelFilter == TopLevelFilter.NON_APP) f.categoryFilters.clear()
             }
-        if (lp.height != want) {
-            lp.height = want
-            rv.post { rv.layoutParams = lp }
+            key.startsWith("grp:") -> {
+                val sel = f.groupFilters.toMutableSet()
+                val name = key.removePrefix("grp:")
+                if (on) sel.add(name) else sel.remove(name)
+                f.setGroups(this, sel)
+            }
+            key.startsWith("cat:") -> {
+                val name = key.removePrefix("cat:")
+                if (on) f.categoryFilters.add(name) else f.categoryFilters.remove(name)
+            }
+            key.startsWith("sort:") -> {
+                val by = KojikiAppSort.By.entries.firstOrNull { it.name == key.removePrefix("sort:") } ?: KojikiAppSort.By.NAME
+                if (!on && !reverse) {
+                    // the token's ✕: back to the default order
+                    f.sortBy = KojikiAppSort.By.NAME
+                    f.sortDesc = false
+                } else if (f.sortBy == by) {
+                    f.sortDesc = !f.sortDesc
+                } else {
+                    f.sortBy = by
+                    f.sortDesc = false
+                }
+                KojikiAppSort.save(this, f.sortBy, f.sortDesc)
+                scrollToTopAfterSort = true
+            }
         }
     }
 
-    /** Folded = the first line of pills only; the glyph points down to unfold, up to fold. */
-    private fun applyQuickFilterFold(animate: Boolean) {
-        val folded = KojikiQuickFilters.folded(this)
-        clipQuickFilterBar()
-        b.ffaChipFold.contentDescription =
-            getString(if (folded) R.string.kojiki_qf_unfold_cd else R.string.kojiki_qf_fold_cd)
-        val rot = if (folded) 0f else 180f
-        if (animate) b.ffaChipFold.animate().rotation(rot).setDuration(150).start()
-        else b.ffaChipFold.rotation = rot
-    }
+    private fun iconOf(st: FirewallFilter): Int =
+        when (st) {
+            FirewallFilter.ALLOWED -> R.drawable.ic_kojiki_qf_allowed
+            FirewallFilter.BLOCKED_ANY -> R.drawable.ic_kojiki_qf_blocked
+            FirewallFilter.BYPASSED_ANY -> R.drawable.ic_kojiki_qf_bypass
+            FirewallFilter.EXCLUDED -> R.drawable.ic_kojiki_qf_excluded
+            FirewallFilter.LOCKDOWN -> R.drawable.ic_kojiki_qf_isolate
+            else -> R.drawable.ic_kojiki_qf_all
+        }
 
-    private fun showQuickFilterMenu(anchor: View, key: String) {
-        KojikiQuickFilters.pillMenu(
-            anchor = anchor,
-            key = key,
-            checked = KojikiQuickFilters.isChecked(filters.value, key),
-            onClear = {
-                val f = filters.value ?: Filters().loadSort(this)
-                // apply() toggles, and the menu only offers Clear when the pill is on
-                KojikiQuickFilters.apply(this, f, key)
-                filters.value = f
-                filters.postValue(f)
-                refreshQuickFilterBar()
-            },
-            onHidden = { refreshQuickFilterBar() },
-            onManage = {
-                KojikiQuickFilters.manageDialog(this, quickFilterCategories) {
-                    refreshQuickFilterBar()
-                }
-            })
+    private fun roleOf(st: FirewallFilter): String =
+        when (st) {
+            FirewallFilter.ALLOWED -> "filter_allowed"
+            FirewallFilter.BLOCKED_ANY -> "filter_blocked"
+            FirewallFilter.BYPASSED_ANY -> "filter_bypassed"
+            FirewallFilter.EXCLUDED -> "filter_excluded"
+            FirewallFilter.LOCKDOWN -> "filter_isolated"
+            else -> "filter_base"
+        }
+
+    private fun appsGroups(): List<KojikiFilterHead.Group> {
+        val f = filters.value
+        fun chip(key: String, label: Int, icon: Int, role: String, help: Int? = null) =
+            KojikiFilterHead.Chip(key, getString(label), icon, role, chipCounts[key], help?.let { getString(it) })
+        val out = mutableListOf<KojikiFilterHead.Group>()
+        out.add(
+            KojikiFilterHead.Group(
+                "show", getString(R.string.kojiki_ff_show_only), R.drawable.ic_kojiki_ff_show, "section_controls",
+                KojikiFilterHead.Mode.MULTI,
+                listOf(
+                    chip("show:wifi", R.string.kojiki_ff_wifi_blocked, R.drawable.ic_kojiki_qf_wifi_blocked, "filter_blocked", R.string.kojiki_ff_wifi_blocked_help),
+                    chip("show:data", R.string.kojiki_ff_data_blocked, R.drawable.ic_kojiki_qf_data_blocked, "filter_blocked", R.string.kojiki_ff_data_blocked_help),
+                    chip("show:roaming", R.string.kojiki_filter_roaming, R.drawable.ic_kojiki_ff_roaming, "filter_blocked"),
+                    chip("show:note", R.string.kojiki_filter_has_note, R.drawable.ic_kojiki_qf_note, "filter_note"),
+                    chip("show:frozen", R.string.kojiki_filter_frozen, R.drawable.ic_kojiki_qf_frozen, "filter_note"))))
+        out.add(
+            KojikiFilterHead.Group(
+                "kind", getString(R.string.kojiki_ff_kind), R.drawable.ic_kojiki_ff_type, "section_words",
+                KojikiFilterHead.Mode.SINGLE,
+                listOf(
+                    chip("kind:installed", R.string.fapps_filter_parent_installed, R.drawable.ic_kojiki_qf_installed, "filter_note"),
+                    chip("kind:system", R.string.fapps_filter_parent_system, R.drawable.ic_kojiki_qf_system, "filter_note"),
+                    chip("kind:nonapp", R.string.kojiki_filter_non_app, R.drawable.ic_kojiki_qf_nonapp, "filter_note"))))
+        val groups = KojikiAppGroups.groups(this)
+        if (groups.isNotEmpty()) {
+            out.add(
+                KojikiFilterHead.Group(
+                    "groups", getString(R.string.kojiki_ff_app_groups), R.drawable.ic_kojiki_qf_group, "section_reach",
+                    KojikiFilterHead.Mode.MULTI,
+                    groups.map { KojikiFilterHead.Chip("grp:$it", it, R.drawable.ic_kojiki_qf_group, "section_reach", chipCounts["grp:$it"]) }))
+        }
+        if (categories.isNotEmpty()) {
+            out.add(
+                KojikiFilterHead.Group(
+                    "cats", getString(R.string.kojiki_ff_categories), R.drawable.ic_kojiki_qf_category, "section_frame",
+                    KojikiFilterHead.Mode.MULTI,
+                    categories.map { KojikiFilterHead.Chip("cat:$it", it, R.drawable.ic_kojiki_qf_category, "section_frame", chipCounts["cat:$it"]) }))
+        }
+        val by = f?.sortBy ?: KojikiAppSort.By.NAME
+        val desc = f?.sortDesc == true
+        out.add(
+            KojikiFilterHead.Group(
+                "sort", getString(R.string.kojiki_ff_sort_by), R.drawable.ic_kojiki_ff_sort, "filter_base",
+                KojikiFilterHead.Mode.SORT,
+                KojikiAppSort.By.entries.map { k ->
+                    val label = getString(k.labelRes) + if (k == by) " " + KojikiAppSort.arrow(this, desc) else ""
+                    KojikiFilterHead.Chip("sort:${k.name}", label, R.drawable.ic_kojiki_ff_sort, "filter_base")
+                },
+                defaultKey = if (by == KojikiAppSort.By.NAME && !desc) "sort:NAME" else null))
+        return out
     }
 
     private fun colorUpChipIcon(chip: Chip) {
@@ -1056,7 +1296,7 @@ class AppListActivity :
         initListAdapter()
         b.ffaSearch.setOnQueryTextListener(this)
         addAnimation()
-        setupQuickFilterBar()
+        installFilterHead()
         handleKeyboardEvent()
     }
 

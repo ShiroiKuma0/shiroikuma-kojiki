@@ -31,6 +31,8 @@ import androidx.recyclerview.widget.RecyclerView
 import by.kirich1409.viewbindingdelegate.viewBinding
 import com.bumptech.glide.Glide
 import com.celzero.bravedns.R
+import com.celzero.bravedns.customui.CustomUi
+import com.celzero.bravedns.customui.KojikiFilterHead
 import com.celzero.bravedns.adapter.DnsLogAdapter
 import com.celzero.bravedns.data.AppConfig
 import com.celzero.bravedns.database.DnsLog
@@ -129,6 +131,7 @@ class DnsLogFragment : Fragment(R.layout.fragment_dns_logs), SearchView.OnQueryT
                     return
                 }
                 b.queryListSearch.setQuery(query, true)
+                filterHead?.setQuery(query)
             }
         }
     }
@@ -150,6 +153,96 @@ class DnsLogFragment : Fragment(R.layout.fragment_dns_logs), SearchView.OnQueryT
         setupClickListeners()
         remakeFilterChipsUi()
         setQueryFilter()
+        installFilterHead()
+    }
+
+    // ---- Fork (白い熊 考直): the filter head (KojikiFilterHead, black-yellow skill 2026-12-15) ----
+    // States: allowed / maybe blocked / blocked are exclusive (isBlocked and blockLists), so they
+    // make the share bar. "Unknown record types" cuts across them; the view model takes one filter
+    // at a time, so choosing it returns the state to All, and choosing a state switches it off.
+
+    private var filterHead: KojikiFilterHead? = null
+    private var foundCount: Int? = null
+    private var totalCount: Int? = null
+    private var blockedCount = 0
+    private var maybeCount = 0
+
+    private fun installFilterHead() {
+        val ctx = requireContext()
+        val spec =
+            object : KojikiFilterHead.Spec {
+                override val screen = "dns_log"
+                override val searchHint: String = getString(R.string.search_dns_logs)
+                override val initialQuery: String get() = filterValue
+
+                override fun onSearch(query: String) {
+                    onQueryTextChange(query)
+                }
+
+                override fun counts() = KojikiFilterHead.Counts(foundCount, totalCount)
+
+                override fun states(): List<KojikiFilterHead.Chip> {
+                    val total = totalCount ?: 0
+                    return listOf(
+                        KojikiFilterHead.stateChip(ctx, "s:${DnsLogFilter.ALL.id}", "all", getString(R.string.lbl_all), totalCount),
+                        KojikiFilterHead.stateChip(ctx, "s:${DnsLogFilter.ALLOWED.id}", "allowed", getString(R.string.lbl_allowed),
+                            (total - blockedCount - maybeCount).coerceAtLeast(0)),
+                        KojikiFilterHead.stateChip(ctx, "s:${DnsLogFilter.MAYBE_BLOCKED.id}", "maybe", getString(R.string.lbl_maybe_blocked), maybeCount),
+                        KojikiFilterHead.stateChip(ctx, "s:${DnsLogFilter.BLOCKED.id}", "blocked", getString(R.string.lbl_blocked), blockedCount))
+                }
+
+                override fun chosenState() =
+                    if (filterType == DnsLogFilter.UNKNOWN_RECORDS) "s:${DnsLogFilter.ALL.id}" else "s:${filterType.id}"
+
+                override fun chooseState(key: String) {
+                    val id = key.removePrefix("s:").toIntOrNull() ?: 0
+                    applyFilter(id)
+                }
+
+                override fun groups() =
+                    listOf(
+                        KojikiFilterHead.Group(
+                            "show", getString(R.string.kojiki_ff_show_only), R.drawable.ic_kojiki_ff_show, "section_controls",
+                            KojikiFilterHead.Mode.MULTI,
+                            listOf(
+                                KojikiFilterHead.Chip(
+                                    "unknown", getString(R.string.kojiki_ff_dns_unknown), R.drawable.ic_kojiki_ff_type,
+                                    "filter_note", help = getString(R.string.kojiki_ff_dns_unknown_help)))))
+
+                override fun isOn(key: String) = key == "unknown" && filterType == DnsLogFilter.UNKNOWN_RECORDS
+
+                override fun tap(group: KojikiFilterHead.Group, chip: KojikiFilterHead.Chip) =
+                    applyFilter(if (filterType == DnsLogFilter.UNKNOWN_RECORDS) DnsLogFilter.ALL.id else DnsLogFilter.UNKNOWN_RECORDS.id)
+
+                override fun off(group: KojikiFilterHead.Group, chip: KojikiFilterHead.Chip) = applyFilter(DnsLogFilter.ALL.id)
+
+                override fun clearAll() = applyFilter(DnsLogFilter.ALL.id)
+
+                override fun menu() =
+                    listOf(
+                        CustomUi.MenuItem(1, getString(R.string.dns_query_clear_logs_title), icon = R.drawable.ic_delete, role = "icon_delete", danger = true))
+
+                override fun onMenu(id: Int) {
+                    if (id == 1) showDnsLogsDeleteDialog()
+                }
+            }
+        filterHead = KojikiFilterHead.install(requireActivity(), spec, b.queryListCardViewTop, b.recyclerQuery)
+        dnsLogRepository.logsCount().observe(viewLifecycleOwner) {
+            totalCount = it.toInt()
+            recountStates()
+        }
+    }
+
+    private fun recountStates() {
+        io {
+            val w = dnsLogRepository.getWindowCounts(0, Long.MAX_VALUE)
+            val m = dnsLogRepository.kojikiMaybeCount()
+            withContext(Dispatchers.Main) {
+                blockedCount = w.blocked.toInt()
+                maybeCount = m.toInt()
+                filterHead?.refresh()
+            }
+        }
     }
 
     override fun onResume() {
@@ -203,6 +296,11 @@ class DnsLogFragment : Fragment(R.layout.fragment_dns_logs), SearchView.OnQueryT
 
         recyclerAdapter.addLoadStateListener { loadState ->
             val isEmpty = recyclerAdapter.itemCount < 1
+            // Fork (白い熊 考直): the found count of the filter head (placeholders on: the whole result)
+            if (loadState.refresh is androidx.paging.LoadState.NotLoading && foundCount != recyclerAdapter.itemCount) {
+                foundCount = recyclerAdapter.itemCount
+                filterHead?.refresh()
+            }
             if (loadState.append.endOfPaginationReached && isEmpty) {
                 viewModel.dnsLogsList.removeObservers(this)
                 b.recyclerQuery.visibility = View.GONE
@@ -302,6 +400,7 @@ class DnsLogFragment : Fragment(R.layout.fragment_dns_logs), SearchView.OnQueryT
     }
 
     private fun applyFilter(tag: Any) {
+        filterHead?.let { h -> b.recyclerQuery.post { h.refresh() } }
         when (tag) {
             DnsLogFilter.ALL.id -> {
                 filterType = DnsLogFilter.ALL
@@ -376,6 +475,8 @@ class DnsLogFragment : Fragment(R.layout.fragment_dns_logs), SearchView.OnQueryT
         viewModel.setUidFilter(uid)
         suppressSearch = true
         b.queryListSearch.setQuery(label, false)
+        filterHead?.setQuery(label)
+        filterHead?.refresh()
         suppressSearch = false
         b.queryListSearch.clearFocus()
     }

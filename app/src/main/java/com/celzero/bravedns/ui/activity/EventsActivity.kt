@@ -33,6 +33,8 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import by.kirich1409.viewbindingdelegate.viewBinding
 import com.celzero.bravedns.R
+import com.celzero.bravedns.customui.CustomUi
+import com.celzero.bravedns.customui.KojikiFilterHead
 import com.celzero.bravedns.adapter.EventsAdapter
 import com.celzero.bravedns.database.EventDao
 import com.celzero.bravedns.database.EventSource
@@ -57,6 +59,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.viewModel
 import kotlin.time.Duration.Companion.milliseconds
@@ -146,6 +149,134 @@ class EventsActivity : BaseActivity(R.layout.activity_events), SearchView.OnQuer
         remakeSeverityFilterChipsUi()
         remakeSourceFilterChipsUi()
         setQueryFilter()
+        installFilterHead()
+    }
+
+    // ---- Fork (白い熊 考直): the filter head (KojikiFilterHead, black-yellow skill 2026-12-15) ----
+    // The severity is the exclusive state (the share bar); the sources are the group "Source",
+    // combinable with a severity (EventDao.kojikiEventsBySeverityAndSourcesPaged).
+
+    private var filterHead: KojikiFilterHead? = null
+    private var sevCounts: Map<Severity, Int> = emptyMap()
+
+    private fun sevLabel(s: Severity): String =
+        getString(
+            when (s) {
+                Severity.LOW -> R.string.kojiki_ff_sev_low
+                Severity.MEDIUM -> R.string.kojiki_ff_sev_medium
+                Severity.HIGH -> R.string.kojiki_ff_sev_high
+                Severity.CRITICAL -> R.string.kojiki_ff_sev_critical
+            })
+
+    private fun sourceLabel(s: EventSource): String =
+        getString(
+            when (s) {
+                EventSource.UI -> R.string.kojiki_ff_src_ui
+                EventSource.VPN -> R.string.kojiki_ff_src_vpn
+                EventSource.DNS -> R.string.kojiki_ff_src_dns
+                EventSource.FIREWALL -> R.string.kojiki_ff_src_firewall
+                EventSource.SYSTEM -> R.string.kojiki_ff_src_system
+                EventSource.SERVICE -> R.string.kojiki_ff_src_service
+                EventSource.WORKER -> R.string.kojiki_ff_src_worker
+                EventSource.MANAGER -> R.string.kojiki_ff_src_manager
+                EventSource.PROXY -> R.string.kojiki_ff_src_proxy
+            })
+
+    private fun applyEventFilter() {
+        filterType =
+            when {
+                filterSeverity != null -> TopLevelFilter.SEVERITY
+                filterSources.isNotEmpty() -> TopLevelFilter.SOURCE
+                else -> TopLevelFilter.ALL
+            }
+        viewModel.setFilter(filterQuery, filterSources.toSet(), filterSeverity)
+        filterHead?.refresh()
+    }
+
+    private fun installFilterHead() {
+        val spec =
+            object : KojikiFilterHead.Spec {
+                override val screen = "events"
+                override val searchHint: String = b.eventsSearch.queryHint?.toString() ?: ""
+
+                override fun onSearch(query: String) {
+                    onQueryTextChange(query)
+                }
+
+                override fun counts() =
+                    KojikiFilterHead.Counts(b.eventsRecyclerView.adapter?.itemCount, sevCounts.values.sum())
+
+                override fun states(): List<KojikiFilterHead.Chip> =
+                    listOf(KojikiFilterHead.Chip("s:all", getString(R.string.lbl_all), R.drawable.ic_kojiki_qf_all, "filter_base", sevCounts.values.sum())) +
+                        Severity.entries.map { sv ->
+                            KojikiFilterHead.Chip(
+                                "s:${sv.name}", sevLabel(sv), R.drawable.ic_kojiki_ff_level,
+                                "filter_sev_" + sv.name.lowercase(), sevCounts[sv] ?: 0)
+                        }
+
+                override fun chosenState() = filterSeverity?.let { "s:${it.name}" } ?: "s:all"
+
+                override fun chooseState(key: String) {
+                    filterSeverity = Severity.entries.firstOrNull { "s:${it.name}" == key }
+                    applyEventFilter()
+                }
+
+                override fun groups() =
+                    listOf(
+                        KojikiFilterHead.Group(
+                            "source", getString(R.string.kojiki_ff_source), R.drawable.ic_kojiki_ff_source, "section_reach",
+                            KojikiFilterHead.Mode.MULTI,
+                            EventSource.entries.map { KojikiFilterHead.Chip("src:${it.name}", sourceLabel(it), R.drawable.ic_kojiki_ff_source, "section_reach") }))
+
+                override fun isOn(key: String) = filterSources.any { "src:${it.name}" == key }
+
+                override fun tap(group: KojikiFilterHead.Group, chip: KojikiFilterHead.Chip) {
+                    val src = EventSource.entries.firstOrNull { "src:${it.name}" == chip.key } ?: return
+                    if (!filterSources.remove(src)) filterSources.add(src)
+                    applyEventFilter()
+                }
+
+                override fun off(group: KojikiFilterHead.Group, chip: KojikiFilterHead.Chip) {
+                    filterSources.removeAll { "src:${it.name}" == chip.key }
+                    applyEventFilter()
+                }
+
+                override fun clearAll() {
+                    filterSources.clear()
+                    filterSeverity = null
+                    applyEventFilter()
+                }
+
+                override fun menu() =
+                    listOf(
+                        CustomUi.MenuItem(1, getString(R.string.kojiki_ff_refresh), icon = R.drawable.ic_refresh_white),
+                        CustomUi.MenuItem(2, getString(R.string.delete_all_events), icon = R.drawable.ic_delete, role = "icon_delete", danger = true))
+
+                override fun onMenu(id: Int) {
+                    when (id) {
+                        1 -> refreshEvents()
+                        2 -> showDeleteDialog()
+                    }
+                }
+            }
+        filterHead = KojikiFilterHead.install(this, spec, b.eventsCardViewTop, b.eventsRecyclerView)
+        b.eventsRecyclerView.adapter?.let { a ->
+            filterHead?.watch(a)
+            a.registerAdapterDataObserver(object : RecyclerView.AdapterDataObserver() {
+                override fun onChanged() = recountSeverities()
+            })
+        }
+        recountSeverities()
+    }
+
+    private fun recountSeverities() {
+        io {
+            val rows = eventDao.kojikiSeverityCounts()
+            withContext(Dispatchers.Main) {
+                sevCounts = rows.associate { it.severity to it.n }
+                filterHead?.refresh()
+            }
+        }
     }
 
     private fun setupSearchView() {

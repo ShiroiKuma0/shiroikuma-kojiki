@@ -244,18 +244,11 @@ class FirewallAppListAdapter(
                             KojikiFirewallHelp.Rule.BYPASS_UNIVERSAL
                         FirewallManager.FirewallStatus.BYPASS_DNS_FIREWALL ->
                             KojikiFirewallHelp.Rule.BYPASS_DNS_FIREWALL
-                        else -> null
+                        else -> KojikiFirewallHelp.Rule.ISOLATE
                     }
-                if (help != null) {
-                    v.setOnLongClickListener {
-                        KojikiFirewallHelp.show(context, help)
-                        true
-                    }
-                } else {
-                    // Isolate has no help page of its own: its name as the platform tooltip
-                    v.setOnLongClickListener(null)
-                    androidx.appcompat.widget.TooltipCompat.setTooltipText(
-                        v, context.getString(R.string.ada_app_isolate))
+                v.setOnLongClickListener {
+                    KojikiFirewallHelp.show(context, help)
+                    true
                 }
             }
         }
@@ -369,7 +362,7 @@ class FirewallAppListAdapter(
         /**
          * Fork (白い熊 考直): the per-app note affordance at the end of the label line — the note
          * glyph when this app has a note, a dim "+" when it does not. Tap opens the view/edit dialog
-         * (saving a blank note deletes it); long-press shows the note itself as a tooltip. Synthetic
+         * (saving a blank note deletes it); long-press opens the help page. Synthetic
          * "no_package_<uid>" rows have no package to key a note on, so they carry no glyph.
          */
         private fun bindNote(appInfo: AppInfo) {
@@ -399,6 +392,13 @@ class FirewallAppListAdapter(
             }
             b.firewallAppNotePill.setOnClickListener {
                 KojikiAppNotes.showNoteDialog(context, appInfo) { bindNote(appInfo) }
+            }
+            // long-press = the help page, as on the four rule icons beside it; the note itself is
+            // read on the pill and in the dialog a tap opens (bindRow set a platform tooltip)
+            androidx.appcompat.widget.TooltipCompat.setTooltipText(b.firewallAppNotePill, null)
+            b.firewallAppNotePill.setOnLongClickListener {
+                KojikiFirewallHelp.show(context, KojikiFirewallHelp.Rule.NOTE)
+                true
             }
         }
 
@@ -676,6 +676,18 @@ class FirewallAppListAdapter(
             b.firewallAppDetailsLl.setOnClickListener {
                 enableAfterDelay(TimeUnit.SECONDS.toMillis(1L), b.firewallAppIconIv)
                 openAppDetailActivity(appInfo.uid, appInfo.packageName)
+            }
+
+            // long-press on a toggle = the help page, as on the rule icons above them
+            for ((v, help) in
+                listOf(
+                    b.firewallAppToggleWifi to KojikiFirewallHelp.Rule.WIFI,
+                    b.firewallAppToggleMobileData to KojikiFirewallHelp.Rule.DATA,
+                    b.firewallAppToggleRoaming to KojikiFirewallHelp.Rule.ROAMING)) {
+                v.setOnLongClickListener {
+                    KojikiFirewallHelp.show(context, help)
+                    true
+                }
             }
 
             b.firewallAppToggleWifi.setOnClickListener {

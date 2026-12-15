@@ -34,6 +34,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import by.kirich1409.viewbindingdelegate.viewBinding
 import com.celzero.bravedns.R
+import com.celzero.bravedns.customui.KojikiFilterHead
 import com.celzero.bravedns.adapter.LocalAdvancedViewAdapter
 import com.celzero.bravedns.adapter.LocalSimpleViewAdapter
 import com.celzero.bravedns.adapter.RemoteAdvancedViewAdapter
@@ -196,6 +197,7 @@ class RethinkBlocklistFragment :
                 localFileTagViewModel.setFilter(it)
             }
             updateFilteredTxtUi(it)
+            filterHead?.refresh()
         }
     }
 
@@ -251,6 +253,95 @@ class RethinkBlocklistFragment :
         unselectToggleBtnUi(b.lbAdvToggleBtn)
 
         remakeFilterChipsUi()
+        installFilterHead()
+    }
+
+    // ---- Fork (白い熊 考直): the filter head (KojikiFilterHead, black-yellow skill 2026-12-15) ----
+    // The advanced list: the search field, "Selected" as a show-only switch, the sub-groups of
+    // upstream's filter sheet as the group "Groups" — the sheet and the "filtered by …" line are
+    // gone. No count: these lists are paged without placeholders.
+
+    private var filterHead: KojikiFilterHead? = null
+    private var subGroupNames: List<String> = emptyList()
+
+    private fun currentFilters() = viewModel.filters.value ?: RethinkBlocklistViewModel.Filters()
+
+    private fun installFilterHead() {
+        val spec =
+            object : KojikiFilterHead.Spec {
+                override val screen = "blocklists"
+                override val searchHint: String = b.lbAdvSearchSv.queryHint?.toString() ?: ""
+
+                override fun onSearch(query: String) {
+                    if (viewModel.isRethinkStampSearch(query)) {
+                        onQueryTextSubmit(query)
+                    } else {
+                        onQueryTextChange(query)
+                    }
+                }
+
+                override fun groups(): List<KojikiFilterHead.Group> {
+                    val out =
+                        mutableListOf(
+                            KojikiFilterHead.Group(
+                                "show", getString(R.string.kojiki_ff_show_only), R.drawable.ic_kojiki_ff_show, "section_controls",
+                                KojikiFilterHead.Mode.MULTI,
+                                listOf(
+                                    KojikiFilterHead.Chip(
+                                        "selected", getString(R.string.rt_filter_parent_selected), R.drawable.ic_kojiki_ff_selected, "filter_allowed"))))
+                    if (subGroupNames.isNotEmpty()) {
+                        out.add(
+                            KojikiFilterHead.Group(
+                                "subg", getString(R.string.kojiki_ff_app_groups), R.drawable.ic_kojiki_ff_blocklist, "section_frame",
+                                KojikiFilterHead.Mode.MULTI,
+                                subGroupNames.map { KojikiFilterHead.Chip("subg:$it", it, R.drawable.ic_kojiki_ff_blocklist, "section_frame") }))
+                    }
+                    return out
+                }
+
+                override fun isOn(key: String): Boolean {
+                    val f = currentFilters()
+                    return if (key == "selected") f.filterSelected == RethinkBlocklistViewModel.BlocklistSelectionFilter.SELECTED
+                    else key.removePrefix("subg:") in f.subGroups
+                }
+
+                private fun set(key: String, on: Boolean) {
+                    if (key == "selected") {
+                        viewModel.applySelectionFilter(
+                            if (on) RethinkBlocklistViewModel.BlocklistSelectionFilter.SELECTED.id
+                            else RethinkBlocklistViewModel.BlocklistSelectionFilter.ALL.id)
+                        // applySelectionFilter posts; read back by isOn on the next refresh
+                        b.root.post { filterHead?.refresh() }
+                        return
+                    }
+                    val f = currentFilters()
+                    val name = key.removePrefix("subg:")
+                    if (on) f.subGroups.add(name) else f.subGroups.remove(name)
+                    viewModel.filters.value = f
+                }
+
+                override fun tap(group: KojikiFilterHead.Group, chip: KojikiFilterHead.Chip) = set(chip.key, !isOn(chip.key))
+
+                override fun off(group: KojikiFilterHead.Group, chip: KojikiFilterHead.Chip) = set(chip.key, false)
+
+                override fun clearAll() {
+                    val f = currentFilters()
+                    f.subGroups.clear()
+                    f.filterSelected = RethinkBlocklistViewModel.BlocklistSelectionFilter.ALL
+                    viewModel.filters.value = f
+                }
+            }
+        b.lbAdvancedFilterLabelTv.visibility = View.GONE
+        (b.lbAdvancedRecycler.layoutParams as? android.widget.RelativeLayout.LayoutParams)
+            ?.addRule(android.widget.RelativeLayout.BELOW, R.id.lb_adv_search_cv)
+        filterHead = KojikiFilterHead.install(requireActivity(), spec, b.lbAdvSearchCv, b.lbAdvancedRecycler)
+        io {
+            val names = getAllList().map { it.subg }.filter { it.isNotBlank() }.distinct()
+            uiCtx {
+                subGroupNames = names
+                filterHead?.refresh()
+            }
+        }
     }
 
     private fun updateFilteredTxtUi(filter: RethinkBlocklistViewModel.Filters) {

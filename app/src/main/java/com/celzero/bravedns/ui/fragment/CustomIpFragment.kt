@@ -33,6 +33,8 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import by.kirich1409.viewbindingdelegate.viewBinding
 import com.celzero.bravedns.R
+import com.celzero.bravedns.customui.CustomUi
+import com.celzero.bravedns.customui.KojikiFilterHead
 import com.celzero.bravedns.RethinkDnsApplication.Companion.DEBUG
 import com.celzero.bravedns.adapter.CustomIpAdapter
 import com.celzero.bravedns.database.EventSource
@@ -122,6 +124,7 @@ class CustomIpFragment : Fragment(R.layout.fragment_custom_ip), SearchView.OnQue
         b.cipSearchView.setOnQueryTextListener(this)
         setupRecyclerView()
         setupClickListeners()
+        installFilterHead()
 
         b.cipRecycler.requestFocus()
     }
@@ -205,6 +208,7 @@ class CustomIpFragment : Fragment(R.layout.fragment_custom_ip), SearchView.OnQue
             getString(R.string.search_universal_ips)
         )
         b.cipSearchView.queryHint = hint
+        filterHead?.setHint(hint)
         b.cipSearchView.findViewById<SearchView.SearchAutoComplete>(androidx.appcompat.R.id.search_src_text).textSize =
             14f
         return
@@ -518,5 +522,41 @@ class CustomIpFragment : Fragment(R.layout.fragment_custom_ip), SearchView.OnQue
 
     private fun ui(f: suspend () -> Unit) {
         lifecycleScope.launch(Dispatchers.Main) { f() }
+    }
+
+    // ---- Fork (白い熊 考直): the filter head (KojikiFilterHead, black-yellow skill 2026-12-15) ----
+    // A search over the rules and nothing to narrow them by: the search field with "found / total"
+    // and the ⋮ (delete) — no filter row.
+
+    private var filterHead: KojikiFilterHead? = null
+    private var totalRules: Int? = null
+
+    private fun installFilterHead() {
+        val spec =
+            object : KojikiFilterHead.Spec {
+                override val screen = "cip"
+                override val searchHint: String = b.cipSearchView.queryHint?.toString() ?: getString(R.string.search_universal_ips)
+
+                override fun onSearch(query: String) {
+                    onQueryTextChange(query)
+                }
+
+                override fun counts() = KojikiFilterHead.Counts(b.cipRecycler.adapter?.itemCount, totalRules)
+
+                override fun menu() =
+                    listOf(
+                        CustomUi.MenuItem(1, getString(R.string.kojiki_ff_delete_rules), icon = R.drawable.ic_delete, role = "icon_delete", danger = true))
+
+                override fun onMenu(id: Int) {
+                    if (id == 1) b.cipSearchDeleteIcon.performClick()
+                }
+            }
+        filterHead = KojikiFilterHead.install(requireActivity(), spec, b.cipSearchContainer, b.cipRecycler)
+        b.cipRecycler.adapter?.let { filterHead?.watch(it) }
+        val count = if (uid == UID_EVERYBODY || rules != CustomRulesActivity.RULES.APP_SPECIFIC_RULES) viewModel.allIpRulesCount() else viewModel.ipRulesCount(uid)
+        count.observe(viewLifecycleOwner) {
+            totalRules = it.toInt()
+            filterHead?.refresh()
+        }
     }
 }

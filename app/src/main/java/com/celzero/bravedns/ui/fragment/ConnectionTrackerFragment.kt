@@ -32,6 +32,8 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import by.kirich1409.viewbindingdelegate.viewBinding
 import com.celzero.bravedns.R
+import com.celzero.bravedns.customui.CustomUi
+import com.celzero.bravedns.customui.KojikiFilterHead
 import com.celzero.bravedns.adapter.ConnectionLogAdapter
 import com.celzero.bravedns.adapter.ConnectionTrackerAdapter
 import com.celzero.bravedns.database.ConnectionTracker
@@ -55,6 +57,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.viewModel
 import kotlin.time.Duration.Companion.milliseconds
@@ -141,6 +144,7 @@ class ConnectionTrackerFragment :
                     query.removePrefix(NetworkLogsActivity.RULES_SEARCH_ID_UID).toIntOrNull()
             } else {
                 b.connectionSearch.setQuery(query, true)
+                filterQuery = query
                 viewModel.setFilter(query, filterCategories, filterType)
                 setQueryFilter()
             }
@@ -186,6 +190,111 @@ class ConnectionTrackerFragment :
 
         remakeParentFilterChipsUi()
         remakeChildFilterChipsUi(FirewallRuleset.getBlockedRules())
+        if (!fromWireGuardScreen && !fromUniversalFirewallScreen && !fromRpnScreen) installFilterHead()
+    }
+
+    // ---- Fork (白い熊 考直): the filter head (KojikiFilterHead, black-yellow skill 2026-12-15) ----
+    // Allowed / blocked are the exclusive states (the share bar); the rules that decided a
+    // connection are the group "Rules", offered once a state is chosen — upstream's filter reads
+    // them only then, and which rules there are depends on the state.
+
+    private var filterHead: KojikiFilterHead? = null
+    private var foundCount: Int? = null
+    private var totalCount: Int? = null
+    private var blockedCount = 0
+
+    private fun stateKey(t: TopLevelFilter) = "s:${t.id}"
+
+    private fun installFilterHead() {
+        val ctx = requireContext()
+        val spec =
+            object : KojikiFilterHead.Spec {
+                override val screen = "net_log"
+                override val searchHint: String = getString(R.string.search_firewall_network_log)
+                override val initialQuery: String get() = filterQuery
+
+                override fun onSearch(query: String) {
+                    onQueryTextChange(query)
+                }
+
+                override fun counts() = KojikiFilterHead.Counts(foundCount, totalCount)
+
+                override fun states(): List<KojikiFilterHead.Chip> {
+                    val total = totalCount ?: 0
+                    return listOf(
+                        KojikiFilterHead.stateChip(ctx, stateKey(TopLevelFilter.ALL), "all", getString(R.string.lbl_all), totalCount),
+                        KojikiFilterHead.stateChip(ctx, stateKey(TopLevelFilter.ALLOWED), "allowed", getString(R.string.lbl_allowed),
+                            (total - blockedCount).coerceAtLeast(0)),
+                        KojikiFilterHead.stateChip(ctx, stateKey(TopLevelFilter.BLOCKED), "blocked", getString(R.string.lbl_blocked), blockedCount))
+                }
+
+                override fun chosenState() = stateKey(filterType)
+
+                override fun chooseState(key: String) {
+                    val t = TopLevelFilter.entries.firstOrNull { stateKey(it) == key } ?: TopLevelFilter.ALL
+                    filterCategories.clear()
+                    applyParentFilter(t.id)
+                }
+
+                override fun groups(): List<KojikiFilterHead.Group> {
+                    val rules =
+                        when (filterType) {
+                            TopLevelFilter.ALLOWED -> FirewallRuleset.getAllowedRules()
+                            TopLevelFilter.BLOCKED -> FirewallRuleset.getBlockedRules()
+                            TopLevelFilter.ALL -> return emptyList()
+                        }
+                    val role = if (filterType == TopLevelFilter.BLOCKED) "filter_blocked" else "filter_allowed"
+                    return listOf(
+                        KojikiFilterHead.Group(
+                            "rules", getString(R.string.kojiki_ff_rules), R.drawable.ic_kojiki_ff_rule, "section_frame",
+                            KojikiFilterHead.Mode.MULTI,
+                            rules.map { r ->
+                                KojikiFilterHead.Chip(r.id, getString(r.title), FirewallRuleset.getRulesIcon(r.id), role)
+                            }))
+                }
+
+                override fun isOn(key: String) = key in filterCategories
+
+                override fun tap(group: KojikiFilterHead.Group, chip: KojikiFilterHead.Chip) =
+                    applyChildFilter(chip.key, chip.key !in filterCategories)
+
+                override fun off(group: KojikiFilterHead.Group, chip: KojikiFilterHead.Chip) =
+                    applyChildFilter(chip.key, false)
+
+                override fun clearAll() {
+                    filterCategories.clear()
+                    applyParentFilter(TopLevelFilter.ALL.id)
+                }
+
+                override fun menu() =
+                    listOf(
+                        CustomUi.MenuItem(1, getString(R.string.conn_track_clear_logs_title), icon = R.drawable.ic_delete, role = "icon_delete", danger = true))
+
+                override fun onMenu(id: Int) {
+                    if (id == 1) showDeleteDialog()
+                }
+            }
+        filterHead = KojikiFilterHead.install(requireActivity(), spec, b.connectionCardViewTop, b.recyclerConnection)
+        connectionTrackerRepository.logsCount().observe(viewLifecycleOwner) { recountStates() }
+        if (MERGE_RETHINK_LOGS) rethinkLogRepository.logsCount().observe(viewLifecycleOwner) { recountStates() }
+    }
+
+    private fun recountStates() {
+        io {
+            val a = connectionTrackerRepository.getWindowCounts(0, Long.MAX_VALUE)
+            val r = if (MERGE_RETHINK_LOGS) rethinkLogRepository.getWindowCounts(0, Long.MAX_VALUE) else null
+            withContext(Dispatchers.Main) {
+                totalCount = (a.total + (r?.total ?: 0)).toInt()
+                blockedCount = (a.blocked + (r?.blocked ?: 0)).toInt()
+                filterHead?.refresh()
+            }
+        }
+    }
+
+    private fun noteFound(n: Int) {
+        if (foundCount == n) return
+        foundCount = n
+        filterHead?.refresh()
     }
 
     private fun setupRecyclerView() {
@@ -218,6 +327,7 @@ class ConnectionTrackerFragment :
 
         recyclerAdapter.addLoadStateListener { loadState ->
             val isEmpty = recyclerAdapter.itemCount < 1
+            if (loadState.refresh is LoadState.NotLoading) noteFound(recyclerAdapter.itemCount)
 
             if (loadState.refresh is LoadState.Loading && isEmpty) {
                 b.connectionListLogsDisabledTv.text = getString(R.string.loading)
@@ -273,6 +383,7 @@ class ConnectionTrackerFragment :
 
         recyclerAdapter.addLoadStateListener { loadState ->
             val isEmpty = recyclerAdapter.itemCount < 1
+            if (loadState.refresh is LoadState.NotLoading) noteFound(recyclerAdapter.itemCount)
 
             // Show loading indicator during initial load
             if (loadState.refresh is LoadState.Loading && isEmpty) {
@@ -442,6 +553,7 @@ class ConnectionTrackerFragment :
     }
 
     private fun applyParentFilter(tag: Any) {
+        filterHead?.let { h -> b.recyclerConnection.post { h.refresh() } }
         when (tag) {
             TopLevelFilter.ALL.id -> {
                 filterCategories.clear()
@@ -518,6 +630,8 @@ class ConnectionTrackerFragment :
         viewModel.setUidFilter(uid)
         suppressSearch = true
         b.connectionSearch.setQuery(label, false)
+        filterHead?.setQuery(label)
+        filterHead?.refresh()
         suppressSearch = false
         b.connectionSearch.clearFocus()
     }
@@ -585,6 +699,7 @@ class ConnectionTrackerFragment :
     }
 
     private fun applyChildFilter(tag: Any, show: Boolean) {
+        filterHead?.let { h -> b.recyclerConnection.post { h.refresh() } }
         if (show) {
             filterCategories.add(tag.toString())
         } else {

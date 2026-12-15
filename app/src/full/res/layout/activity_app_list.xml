@@ -144,7 +144,8 @@
     <!-- Fork (白い熊 考直): the filter row. Upstream's row here was a bulk toolbar that applied a
          rule to EVERY app the list showed — one stray tap rewrote the firewall. These icons only
          FILTER the list (nothing they do changes a rule), in the order a row shows its own icons:
-         the four rules, then WiFi / data / roaming. KojikiRuleFilterRow owns them; the ids keep the
+         the four rules, then WiFi / data / roaming. Hidden since the filter head (KojikiFilterHead) took
+         over; kept for the binding of upstream's dead bulk functions. The ids keep the
          old names so the binding stays. -->
     <LinearLayout
         android:id="@+id/ffa_toggle_all_container"

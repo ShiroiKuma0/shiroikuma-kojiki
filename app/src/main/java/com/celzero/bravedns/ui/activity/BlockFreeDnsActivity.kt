@@ -21,10 +21,12 @@ import android.content.Context
 import android.content.res.Configuration
 import android.os.Bundle
 import android.view.View
+import android.view.ViewGroup
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import by.kirich1409.viewbindingdelegate.viewBinding
 import com.celzero.bravedns.R
+import com.celzero.bravedns.customui.KojikiFilterHead
 import com.celzero.bravedns.adapter.BlockFreeDnsAdapter
 import com.celzero.bravedns.data.BlockFreeDnsItem
 import com.celzero.bravedns.data.BlockFreeDnsType
@@ -67,6 +69,54 @@ class BlockFreeDnsActivity : BaseActivity(R.layout.activity_block_free_dns) {
         setupFilterChips()
         observeViewModel()
         updateSelectedCard()
+        installFilterHead()
+    }
+
+    // ---- Fork (白い熊 考直): the filter head (KojikiFilterHead, black-yellow skill 2026-12-15) ----
+    // The protocol of a DNS is its exclusive state: the share bar, counted off the loaded list.
+    // No search field (upstream has none) and nothing else to narrow by, so no filter row.
+
+    private var filterHead: KojikiFilterHead? = null
+    private var typeCounts: Map<BlockFreeDnsType, Int> = emptyMap()
+    private var shown: Int? = null
+
+    private fun installFilterHead() {
+        val roles = listOf("section_base", "section_words", "section_frame", "section_reach", "section_controls", "section_warning", "filter_note")
+        val spec =
+            object : KojikiFilterHead.Spec {
+                override val screen = "block_free_dns"
+                override val searchHint: String? = null
+
+                override fun counts() = KojikiFilterHead.Counts(shown, typeCounts.values.sum())
+
+                override fun states(): List<KojikiFilterHead.Chip> =
+                    listOf(KojikiFilterHead.Chip("t:all", getString(R.string.lbl_all), R.drawable.ic_kojiki_qf_all, "filter_base", typeCounts.values.sum())) +
+                        BlockFreeDnsType.entries.mapIndexed { i, t ->
+                            KojikiFilterHead.Chip("t:${t.name}", t.label, R.drawable.ic_kojiki_ff_server, roles[i % roles.size], typeCounts[t] ?: 0)
+                        }
+
+                override fun chosenState() = viewModel.activeFilter?.let { "t:${it.name}" } ?: "t:all"
+
+                override fun chooseState(key: String) {
+                    viewModel.setFilter(BlockFreeDnsType.entries.firstOrNull { "t:${it.name}" == key })
+                }
+
+                override fun clearAll() = viewModel.setFilter(null)
+            }
+        val old = b.bfdFilterChipGroup.parent as? View ?: return
+        val parent = old.parent as? ViewGroup ?: return
+        val host = android.widget.FrameLayout(this)
+        parent.addView(host, parent.indexOfChild(old), ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        old.visibility = View.GONE
+        filterHead = KojikiFilterHead.install(this, spec, host, b.bfdRecycler)
+        viewModel.allItems.observe(this) { items ->
+            typeCounts = items.groupingBy { it.type }.eachCount()
+            filterHead?.refresh()
+        }
+        viewModel.filteredItems.observe(this) { items ->
+            shown = items.size
+            filterHead?.refresh()
+        }
     }
 
 

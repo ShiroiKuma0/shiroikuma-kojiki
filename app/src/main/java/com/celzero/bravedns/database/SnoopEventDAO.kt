@@ -78,6 +78,10 @@ interface SnoopEventDAO {
 
     @Query("SELECT COUNT(*) FROM SnoopEvent WHERE dismissed = 0") fun liveCount(): LiveData<Long>
 
+    // Fork (白い熊 考直): the share bar of the filter head — blocked / all entries shown.
+    @Query("SELECT coalesce(sum(case when lastBlocked then 1 else 0 end), 0) AS blocked, COUNT(*) AS total FROM SnoopEvent WHERE dismissed = 0")
+    fun kojikiStateCounts(): WindowCountRow
+
     // for the notification worker: new high-severity hits since a timestamp
     @Query(
         "SELECT COUNT(*) FROM SnoopEvent WHERE dismissed = 0 AND severity >= :minSeverity AND lastSeen > :since"

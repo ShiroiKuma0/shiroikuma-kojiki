@@ -31,6 +31,8 @@ import androidx.recyclerview.widget.RecyclerView
 import by.kirich1409.viewbindingdelegate.viewBinding
 import com.bumptech.glide.Glide
 import com.celzero.bravedns.R
+import com.celzero.bravedns.customui.CustomUi
+import com.celzero.bravedns.customui.KojikiFilterHead
 import com.celzero.bravedns.adapter.AppWiseCountriesAdapter
 import com.celzero.bravedns.adapter.AppWiseIpsAdapter
 import com.celzero.bravedns.database.AppInfo
@@ -118,6 +120,7 @@ class AppWiseIpLogsActivity :
             }
         }
         setClickListener()
+        installFilterHead()
     }
 
     override fun onResume() {
@@ -348,6 +351,7 @@ class AppWiseIpLogsActivity :
             }
         }
         b.awlSearch.queryHint = hint
+        filterHead?.setHint(hint)
         b.awlSearch.findViewById<SearchView.SearchAutoComplete>(androidx.appcompat.R.id.search_src_text).textSize =
             14f
         return
@@ -427,5 +431,74 @@ class AppWiseIpLogsActivity :
                 f()
             }
         }
+    }
+
+    // ---- Fork (白い熊 考直): the filter head (KojikiFilterHead, black-yellow skill 2026-12-15) ----
+    // The search field (the app's icon at its left), the found count, and the time range as the
+    // group "Time"; the ⋮ deletes. upstream's toggle buttons stay hidden and keep doing the work.
+
+    private var filterHead: KojikiFilterHead? = null
+
+    private fun timeKeyChecked(): String {
+        val id = b.toggleGroup.checkedButtonId
+        val tag = if (id != View.NO_ID) b.toggleGroup.findViewById<MaterialButton>(id)?.tag as? String else null
+        return "t:" + (tag ?: "2")
+    }
+
+    private fun installFilterHead() {
+        val timeVisible = b.toggleGroup.visibility == View.VISIBLE
+        val deleteVisible = b.awlDelete.visibility == View.VISIBLE
+        b.toggleGroup.visibility = View.GONE
+        val spec =
+            object : KojikiFilterHead.Spec {
+                override val screen = "app_ips"
+                override val searchHint: String? = if (b.awlSearch.isEnabled) b.awlSearch.queryHint?.toString() ?: "" else null
+                override val leadingView: View = b.awlAppDetailIcon1
+
+                override fun onSearch(query: String) {
+                    onQueryTextChange(query)
+                }
+
+                override fun counts() =
+                    KojikiFilterHead.Counts(b.awlRecyclerConnection.adapter?.itemCount, null)
+
+                override fun groups(): List<KojikiFilterHead.Group> {
+                    if (!timeVisible) return emptyList()
+                    return listOf(
+                        KojikiFilterHead.Group(
+                            "time", getString(R.string.kojiki_ff_time), R.drawable.ic_kojiki_ff_time, "section_words",
+                            KojikiFilterHead.Mode.SINGLE,
+                            listOf(
+                                KojikiFilterHead.Chip("t:0", b.tbRecentToggleBtn.text.toString(), R.drawable.ic_kojiki_ff_time, "filter_base"),
+                                KojikiFilterHead.Chip("t:1", b.tbDailyToggleBtn.text.toString(), R.drawable.ic_kojiki_ff_time, "filter_base"),
+                                KojikiFilterHead.Chip("t:2", b.tbWeeklyToggleBtn.text.toString(), R.drawable.ic_kojiki_ff_time, "filter_base")),
+                            defaultKey = "t:2"))
+                }
+
+                override fun isOn(key: String) = key == timeKeyChecked()
+
+                private fun check(key: String) {
+                    val btn = b.toggleGroup.findViewWithTag<MaterialButton>(key.removePrefix("t:")) ?: return
+                    b.toggleGroup.check(btn.id)
+                }
+
+                override fun tap(group: KojikiFilterHead.Group, chip: KojikiFilterHead.Chip) =
+                    check(if (isOn(chip.key)) "t:2" else chip.key)
+
+                override fun off(group: KojikiFilterHead.Group, chip: KojikiFilterHead.Chip) = check("t:2")
+
+                override fun clearAll() = check("t:2")
+
+                override fun menu() =
+                    if (!deleteVisible) emptyList()
+                    else listOf(
+                        CustomUi.MenuItem(1, getString(R.string.kojiki_ff_delete_logs), icon = R.drawable.ic_delete, role = "icon_delete", danger = true))
+
+                override fun onMenu(id: Int) {
+                    if (id == 1) showDeleteConnectionsDialog()
+                }
+            }
+        filterHead = KojikiFilterHead.install(this, spec, b.awlCardViewTop, b.awlRecyclerConnection)
+        b.awlRecyclerConnection.adapter?.let { filterHead?.watch(it) }
     }
 }
