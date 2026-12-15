@@ -2,6 +2,30 @@
 
 Everything built on top of stock [RethinkDNS](https://github.com/celzero/rethink-app). Current base: the **`v0.5.8`** upstream tag with its pinned firestack engine (`d3d530ea3e`) plus the fork’s DoH idle-pool, ALG stale-mapping, orphaned-ALG, IPv4-fallback, DoT-refusal, DNS64-question and proxy-credentials patches, and a Go runtime that counts the time the phone slept.
 
+## 0.5.8+120 — 2026-12-15
+
+### 白い熊 考直
+
+**One filter look for every list that can be narrowed — search with a count, a share bar of the states, one row of what is on — and the firewall help reached from the row icons.**
+
+Built on upstream `v0.5.8`. No engine change. Builds 0.5.8+113 to +120.
+
+- **The filter head** (the black-yellow skill's rule “Filters”, 2026-12-15), one component on every screen that narrows a list:
+  - a search field with **found / total** (found in bold), a ✕ that clears every filter (shown only while one is on), and the ⋮ with the screen's own actions;
+  - a **share bar** of the exclusive states: one segment per state, as wide as its count, a smallest width for small ones; a tap shows only that state, a tap on the chosen one returns to all; holding a segment shows its name and count;
+  - one row: **族** (only the 白い熊 sister apps, recognised by their automation contract), the chips of what is on — or the pinned chips while nothing is — and a fold button with a badge counting the filters on;
+  - the **fold-under**, in place under the row: one line per group (the states with counts first, Sort by last), All / Less, a help line and Clear; it stays open until folded, and its state and size are kept per screen;
+  - chips are **dragged** to reorder them within their group, whole groups by their heading, and into the row to pin them; a hold that does not move opens the chip's help; the drag start gives one short buzz (+118).
+- **Where it is**: Apps (Allowed / Blocked / Bypassed / Excluded / Isolated; Show only — has a note, Wi-Fi blocked, mobile data blocked, roaming off, hidden / frozen; Kind; Groups; Categories; Sort by; 族) · DNS log (Allowed / Maybe blocked / Blocked, Other record types) · network log (Allowed / Blocked, then its rules) · Rethink log · each app's domain and IP logs (time window) · custom domain and IP rules · Events (severity as the share bar, source) · Snoop (state, severity, sort) · console log (level) · a WireGuard profile's apps (on this profile / not on it, 族) · the advanced blocklist view (selected, groups) · the block-free DNS list (protocol) · the profile and app pickers.
+- **Removed**: the apps view's pill bar with its filled “All” and the icon filter row under it — the filter head replaces both.
+- **Colours and measures are settings**: a new section “Filters” on the 白い熊 考直 UI page with 18 colour roles and a slider for every frame, glow, bar and badge measure; Maintenance has “Reset filter order”.
+- **The firewall help page** (+113, +114) opens on a long press of an app row's rule icons, repeats that icon row at its top, and puts each rule's icon on its heading, in the row's order. The row's Wi-Fi, mobile data and roaming toggles explain themselves on a long press, and so do the filter icons.
+- **Bottom bar**: on Apps and Logs the pills drew their labels below their frames in +115 — the filter head made the screen hand out the window insets again, and the base theme let every pill take the status bar's height as padding; fixed in +116. The icons now fill the pill's height, icon and label are centred together, with a wider gap on Home, Apps and Logs (+117, +119), and the pills no longer jump sideways when a tab is changed (+120).
+- Every new string has its Japanese.
+
+### Upstream RethinkDNS v0.5.8
+Nothing new: the same base as 0.5.8+001.
+
 ## 0.5.8+112 — 2026-12-14
 
 ### 白い熊 考直
