@@ -19,6 +19,8 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.switchMap
+import androidx.paging.filter
+import androidx.lifecycle.map
 import androidx.lifecycle.viewModelScope
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
@@ -67,8 +69,22 @@ class ProxyAppsMappingViewModel(private val mappingDAO: ProxyApplicationMappingD
                 }
             }
                 .liveData
+                .map { pd ->
+                    // Fork (白い熊 考直): 族 — only the sister apps (KojikiSisterApps)
+                    val only = sisters
+                    if (only == null) pd else pd.filter { it.packageName in only }
+                }
                 .cachedIn(viewModelScope)
         }
+
+    /** Fork (白い熊 考直): the 族 filter of the filter head; null = every app. */
+    var sisters: Set<String>? = null
+        private set
+
+    fun setSisters(pkgs: Set<String>?) {
+        sisters = pkgs
+        filteredList.postValue(filteredList.value ?: "%%")
+    }
 
     // helper to decide if an app is selected for a given proxyId using ProxyManager cache
     fun isAppSelectedForProxy(uid: Int, proxyId: String): Boolean {

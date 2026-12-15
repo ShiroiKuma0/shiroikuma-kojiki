@@ -29,6 +29,9 @@ import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.celzero.bravedns.R
+import com.celzero.bravedns.customui.CustomUi
+import com.celzero.bravedns.customui.KojikiFilterHead
+import com.celzero.bravedns.RethinkDnsApplication.Companion.DEBUG
 import com.celzero.bravedns.adapter.CustomDomainAdapter
 import com.celzero.bravedns.database.EventSource
 import com.celzero.bravedns.database.EventType
@@ -161,6 +164,7 @@ class CustomDomainFragment :
         b.cdaSearchView.setOnQueryTextListener(this)
         setupRecyclerView()
         setupClickListeners()
+        installFilterHead()
 
         b.cdaRecycler.requestFocus()
     }
@@ -202,6 +206,7 @@ class CustomDomainFragment :
             getString(R.string.search_custom_domains)
         )
         b.cdaSearchView.queryHint = hint
+        filterHead?.setHint(hint)
         b.cdaSearchView.findViewById<SearchView.SearchAutoComplete>(androidx.appcompat.R.id.search_src_text).textSize =
             14f
         return
@@ -478,5 +483,40 @@ class CustomDomainFragment :
             }
         }
     }
-}
 
+    // ---- Fork (白い熊 考直): the filter head (KojikiFilterHead, black-yellow skill 2026-12-15) ----
+    // A search over the rules and nothing to narrow them by: the search field with "found / total"
+    // and the ⋮ (delete) — no filter row.
+
+    private var filterHead: KojikiFilterHead? = null
+    private var totalRules: Int? = null
+
+    private fun installFilterHead() {
+        val spec =
+            object : KojikiFilterHead.Spec {
+                override val screen = "cda"
+                override val searchHint: String = b.cdaSearchView.queryHint?.toString() ?: getString(R.string.search_custom_domains)
+
+                override fun onSearch(query: String) {
+                    onQueryTextChange(query)
+                }
+
+                override fun counts() = KojikiFilterHead.Counts(b.cdaRecycler.adapter?.itemCount, totalRules)
+
+                override fun menu() =
+                    listOf(
+                        CustomUi.MenuItem(1, getString(R.string.kojiki_ff_delete_rules), icon = R.drawable.ic_delete, role = "icon_delete", danger = true))
+
+                override fun onMenu(id: Int) {
+                    if (id == 1) b.cdaSearchDeleteIcon.performClick()
+                }
+            }
+        filterHead = KojikiFilterHead.install(requireActivity(), spec, b.cdaSearchContainer, b.cdaRecycler)
+        b.cdaRecycler.adapter?.let { filterHead?.watch(it) }
+        val count = if (uid == UID_EVERYBODY || rule != CustomRulesActivity.RULES.APP_SPECIFIC_RULES) viewModel.allDomainRulesCount() else viewModel.domainRulesCount(uid)
+        count.observe(viewLifecycleOwner) {
+            totalRules = it.toInt()
+            filterHead?.refresh()
+        }
+    }
+}

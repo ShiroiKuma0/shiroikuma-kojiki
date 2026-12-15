@@ -78,7 +78,7 @@ object KojikiDialog {
         if (CustomUi.customThemeActive) KojikiRoles.color(context, "dialog_frame")
         else UIUtils.fetchColor(context, R.attr.accentGood)
 
-    private fun backgroundOf(context: Context): Int =
+    fun backgroundOf(context: Context): Int =
         if (CustomUi.customThemeActive) KojikiRoles.color(context, "dialog_ground")
         else UIUtils.fetchColor(context, R.attr.background)
 

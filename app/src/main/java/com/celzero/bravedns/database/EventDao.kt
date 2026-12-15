@@ -103,6 +103,14 @@ interface EventDao {
     @Query("SELECT COUNT(*) FROM Events")
     suspend fun getCount(): Int
 
+    // Fork (白い熊 考直): the share bar of the filter head (rows per severity) and severity and
+    // sources together (upstream's filter took one or the other).
+    @Query("SELECT severity AS severity, COUNT(*) AS n FROM Events GROUP BY severity")
+    suspend fun kojikiSeverityCounts(): List<KojikiSeverityCount>
+
+    @Query("SELECT * FROM Events WHERE severity = :severity AND source IN (:sources) AND (LOWER(message) LIKE LOWER(:searchQuery) OR LOWER(details) LIKE LOWER(:searchQuery) OR LOWER(eventType) LIKE LOWER(:searchQuery) OR LOWER(source) LIKE LOWER(:searchQuery)) ORDER BY timestamp DESC")
+    fun kojikiEventsBySeverityAndSourcesPaged(severity: Severity, sources: List<EventSource>, searchQuery: String): androidx.paging.PagingSource<Int, Event>
+
     /**
      * Deletes all events from the database.
      * Use with caution - this operation cannot be undone.
@@ -149,3 +157,5 @@ interface EventDao {
     fun getEventsBySourcesAndSearchPaged(sources: List<EventSource>, searchQuery: String): androidx.paging.PagingSource<Int, Event>
 }
 
+/** Fork (白い熊 考直): one row of [EventDao.kojikiSeverityCounts]. */
+data class KojikiSeverityCount(val severity: Severity, val n: Int)

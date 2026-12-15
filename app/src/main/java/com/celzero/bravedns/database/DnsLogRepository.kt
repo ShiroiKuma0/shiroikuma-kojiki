@@ -51,6 +51,9 @@ class DnsLogRepository(private val dnsLogDAO: DnsLogDAO) {
         return dnsLogDAO.getActivityBuckets(rangeStart, rangeEnd, bucketMs)
     }
 
+    // Fork (白い熊 考直): counts for the filter head's share bar
+    suspend fun kojikiMaybeCount(): Long = dnsLogDAO.kojikiMaybeCount()
+
     suspend fun getWindowCounts(start: Long, end: Long): WindowCountRow {
         return dnsLogDAO.getWindowCounts(start, end)
     }

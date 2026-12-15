@@ -16,7 +16,9 @@
 package com.celzero.bravedns.customui
 
 import android.content.Context
+import android.content.res.ColorStateList
 import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.text.Spannable
 import android.text.SpannableString
 import android.text.style.RelativeSizeSpan
@@ -24,12 +26,14 @@ import android.text.style.UnderlineSpan
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import com.celzero.bravedns.R
 
 /**
- * Fork (白い熊 考直): what the three app-level firewall buttons actually do.
+ * Fork (白い熊 考直): what the five icons of an apps-view row do — the note and the four rules —
+ * and, in the table, what the three app-level firewall buttons actually waive.
  *
  * Long-pressing Bypass DNS & Firewall / Bypass Universal / Exclude on the app screen used to raise
  * the platform tooltip — a white flash of one sentence, unthemed and gone before it is read. This
@@ -50,11 +54,26 @@ import com.celzero.bravedns.R
  */
 object KojikiFirewallHelp {
 
-    /** The three buttons this explains; [labelRes] is what the button itself says. */
-    enum class Rule(val labelRes: Int) {
-        BYPASS_DNS_FIREWALL(R.string.ada_app_bypass_dns_firewall),
-        BYPASS_UNIVERSAL(R.string.ada_app_bypass_univ),
-        EXCLUDE(R.string.ada_app_exclude)
+    /**
+     * The icons of an apps-view row, in the row's own order — top line: the note, then the four
+     * rules; bottom line: the WiFi, mobile-data and roaming toggles. [labelRes] is what the
+     * control itself is called, [iconRes] the glyph the row draws for it. The page shows them as
+     * the row lays them out, then a heading per icon in the same order.
+     */
+    enum class Rule(val labelRes: Int, val iconRes: Int) {
+        NOTE(R.string.kojiki_note, R.drawable.ic_kojiki_note_add),
+        EXCLUDE(R.string.ada_app_exclude, R.drawable.ic_firewall_exclude_on),
+        BYPASS_UNIVERSAL(R.string.ada_app_bypass_univ, R.drawable.ic_firewall_bypass_on),
+        BYPASS_DNS_FIREWALL(
+            R.string.ada_app_bypass_dns_firewall, R.drawable.ic_bypass_dns_firewall_on),
+        ISOLATE(R.string.ada_app_isolate, R.drawable.ic_firewall_lockdown_on),
+        WIFI(R.string.kojiki_fwh_wifi, R.drawable.ic_firewall_wifi_on),
+        DATA(R.string.kojiki_fwh_data, R.drawable.ic_firewall_data_on),
+        ROAMING(R.string.kojiki_roaming, R.drawable.ic_kojiki_roaming_on);
+
+        /** The row's bottom line — the three network toggles. */
+        val toggle: Boolean
+            get() = this == WIFI || this == DATA || this == ROAMING
     }
 
     // A reading dialog, not a prompt: it claims most of the screen and scrolls.
@@ -76,10 +95,12 @@ object KojikiFirewallHelp {
             title(context),
             listOf(KojikiDialog.Action(context.getString(R.string.dns_info_positive))),
             CONTENT_FRACTION) { box, _ ->
-            // the pressed button leads; the other two follow, since the whole point is the contrast
-            val order = listOf(focus) + Rule.entries.filter { it != focus }
-            for (r in order) {
-                box.addView(heading(context, context.getString(r.labelRes), r == focus))
+            // the row's icons again, for reference, in its two lines — the pressed one in the
+            // thick frame — then a heading per icon in the row's order, each with its icon
+            box.addView(strip(context, focus, Rule.entries.filter { !it.toggle }))
+            box.addView(strip(context, focus, Rule.entries.filter { it.toggle }))
+            for (r in Rule.entries) {
+                box.addView(iconHeading(context, r, r == focus))
                 box.addView(para(context, blurb(context, r)))
             }
 
@@ -103,6 +124,11 @@ object KojikiFirewallHelp {
             Rule.BYPASS_DNS_FIREWALL -> context.getString(R.string.kojiki_fwh_blurb_bdf, app)
             Rule.BYPASS_UNIVERSAL -> context.getString(R.string.kojiki_fwh_blurb_bu)
             Rule.EXCLUDE -> context.getString(R.string.kojiki_fwh_blurb_ex, app)
+            Rule.NOTE -> context.getString(R.string.kojiki_fwh_blurb_note)
+            Rule.ISOLATE -> context.getString(R.string.kojiki_fwh_blurb_iso)
+            Rule.WIFI -> context.getString(R.string.kojiki_fwh_blurb_wifi)
+            Rule.DATA -> context.getString(R.string.kojiki_fwh_blurb_data)
+            Rule.ROAMING -> context.getString(R.string.kojiki_fwh_blurb_roaming)
         }
     }
 
@@ -173,6 +199,74 @@ object KojikiFirewallHelp {
             typeface = Typeface.DEFAULT_BOLD
             setPaddingRelative(0, dp(context, 14), 0, dp(context, 4))
         }
+
+    /** A row icon as the row draws it: the note glyph in the accent, a rule glyph in "allowed". */
+    private fun icon(context: Context, r: Rule) =
+        ImageView(context).apply {
+            when (r) {
+                Rule.NOTE -> {
+                    setImageResource(r.iconRes)
+                    imageTintList = ColorStateList.valueOf(KojikiDialog.accentOf(context))
+                }
+                // the roaming glyph tints itself; a view filter would paint over it
+                Rule.ROAMING -> setImageDrawable(KojikiToggleBadge.roaming(context, false))
+                else -> {
+                    setImageResource(r.iconRes)
+                    CustomUi.tintToggle(context, this, CustomUi.ToggleState.ALLOWED)
+                }
+            }
+        }
+
+    /** One line of the row's icons, each in its outlined box; the pressed one has the thick frame. */
+    private fun strip(context: Context, focus: Rule, rules: List<Rule>): LinearLayout {
+        val d = context.resources.displayMetrics.density
+        val row =
+            LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPaddingRelative(0, dp(context, 6), 0, dp(context, 2))
+            }
+        for (r in rules) {
+            row.addView(
+                icon(context, r).apply {
+                    background =
+                        GradientDrawable().apply {
+                            cornerRadius = 8 * d
+                            setColor(KojikiDialog.backgroundOf(context))
+                            setStroke(
+                                ((if (r == focus) 3f else 1.25f) * d).toInt().coerceAtLeast(1),
+                                KojikiDialog.accentOf(context))
+                        }
+                    setPaddingRelative(
+                        dp(context, 8), dp(context, 8), dp(context, 8), dp(context, 8))
+                    contentDescription = context.getString(r.labelRes)
+                    layoutParams =
+                        LinearLayout.LayoutParams(dp(context, 40), dp(context, 40)).apply {
+                            marginEnd = dp(context, 6)
+                        }
+                })
+        }
+        return row
+    }
+
+    /** A heading led by its row icon. */
+    private fun iconHeading(context: Context, r: Rule, strong: Boolean): LinearLayout {
+        val row =
+            LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPaddingRelative(0, dp(context, 14), 0, dp(context, 4))
+            }
+        row.addView(
+            icon(context, r).apply {
+                layoutParams = LinearLayout.LayoutParams(dp(context, 22), dp(context, 22))
+            })
+        row.addView(
+            heading(context, context.getString(r.labelRes), strong).apply {
+                setPaddingRelative(dp(context, 8), 0, 0, 0)
+            })
+        return row
+    }
 
     private fun para(context: Context, text: CharSequence) =
         TextView(context).apply {

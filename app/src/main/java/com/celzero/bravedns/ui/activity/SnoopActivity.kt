@@ -27,6 +27,7 @@ import androidx.paging.LoadState
 import androidx.recyclerview.widget.LinearLayoutManager
 import by.kirich1409.viewbindingdelegate.viewBinding
 import com.celzero.bravedns.R
+import com.celzero.bravedns.customui.KojikiFilterHead
 import com.celzero.bravedns.adapter.SnoopEventAdapter
 import com.celzero.bravedns.customui.CustomUi
 import com.celzero.bravedns.database.SnoopEvent
@@ -102,6 +103,7 @@ class SnoopActivity : AppCompatActivity(R.layout.activity_snoop) {
         initRecycler()
         initObservers()
         initClickListeners()
+        installFilterHead()
 
         // Optional daily snoop notification — self-schedule when the panel is first opened
         // so we don't have to touch app-startup wiring. Uses a KEEP policy (idempotent).
@@ -170,7 +172,9 @@ class SnoopActivity : AppCompatActivity(R.layout.activity_snoop) {
         val name = event.appName.ifEmpty { getString(R.string.network_log_app_name_unknown) }
         suppressSearchListener = true
         b.snoopSearch.setQuery(name, false)
+        filterHead?.setQuery(name)
         suppressSearchListener = false
+        filterHead?.refresh()
     }
 
     private fun sortLabel(s: SnoopViewModel.Sort): Int =
@@ -216,5 +220,112 @@ class SnoopActivity : AppCompatActivity(R.layout.activity_snoop) {
             .setNegativeButton(R.string.lbl_cancel) { _, _ -> }
             .create()
             .show()
+    }
+
+    // ---- Fork (白い熊 考直): the filter head (KojikiFilterHead, black-yellow skill 2026-12-15) ----
+    // Blocked / allowed is the exclusive state (the share bar); severity and the sort order are
+    // the groups of the fold-under; the ⋮ deletes.
+
+    private var filterHead: KojikiFilterHead? = null
+    private var totalCount: Int? = null
+    private var blockedCount = 0
+
+    private fun stateKey(f: SnoopViewModel.StateFilter) = "s:${f.name}"
+
+    private fun installFilterHead() {
+        val sevRoles =
+            mapOf(
+                SnoopViewModel.SeverityFilter.HIGH to "filter_sev_high",
+                SnoopViewModel.SeverityFilter.MEDIUM to "filter_sev_medium",
+                SnoopViewModel.SeverityFilter.LOW to "filter_sev_low")
+        val spec =
+            object : KojikiFilterHead.Spec {
+                override val screen = "snoop"
+                override val searchHint: String = b.snoopSearch.queryHint?.toString() ?: ""
+
+                override fun onSearch(query: String) {
+                    if (suppressSearchListener) return
+                    viewModel.clearAppFilter()
+                    viewModel.setSearch(query)
+                }
+
+                override fun counts() = KojikiFilterHead.Counts(adapter.itemCount, totalCount)
+
+                override fun states(): List<KojikiFilterHead.Chip> {
+                    val total = totalCount ?: 0
+                    return listOf(
+                        KojikiFilterHead.stateChip(this@SnoopActivity, stateKey(SnoopViewModel.StateFilter.ALL), "all", getString(R.string.lbl_all), totalCount),
+                        KojikiFilterHead.stateChip(this@SnoopActivity, stateKey(SnoopViewModel.StateFilter.ALLOWED), "allowed",
+                            getString(R.string.snoop_filter_state_allowed), (total - blockedCount).coerceAtLeast(0)),
+                        KojikiFilterHead.stateChip(this@SnoopActivity, stateKey(SnoopViewModel.StateFilter.BLOCKED), "blocked",
+                            getString(R.string.snoop_filter_state_blocked), blockedCount))
+                }
+
+                override fun chosenState() = stateKey(viewModel.currentState())
+
+                override fun chooseState(key: String) {
+                    viewModel.setState(SnoopViewModel.StateFilter.entries.firstOrNull { stateKey(it) == key } ?: SnoopViewModel.StateFilter.ALL)
+                }
+
+                override fun groups() =
+                    listOf(
+                        KojikiFilterHead.Group(
+                            "severity", getString(R.string.kojiki_ff_severity), R.drawable.ic_kojiki_ff_level, "section_warning",
+                            KojikiFilterHead.Mode.SINGLE,
+                            SEVERITIES.filter { it.first != SnoopViewModel.SeverityFilter.ALL }.map { (f, res) ->
+                                KojikiFilterHead.Chip("sev:${f.name}", getString(res), R.drawable.ic_kojiki_ff_level, sevRoles[f] ?: "filter_base")
+                            }),
+                        KojikiFilterHead.Group(
+                            "sort", getString(R.string.kojiki_ff_sort_by), R.drawable.ic_kojiki_ff_sort, "filter_base",
+                            KojikiFilterHead.Mode.SORT,
+                            SORTS.map { (so, res) -> KojikiFilterHead.Chip("sort:${so.name}", getString(res), R.drawable.ic_kojiki_ff_sort, "filter_base") },
+                            defaultKey = "sort:${SnoopViewModel.Sort.NEWEST.name}"))
+
+                override fun isOn(key: String) =
+                    key == "sev:${viewModel.currentSeverity().name}" || key == "sort:${viewModel.currentSort().name}"
+
+                override fun tap(group: KojikiFilterHead.Group, chip: KojikiFilterHead.Chip) {
+                    if (chip.key.startsWith("sev:")) {
+                        val f = SnoopViewModel.SeverityFilter.entries.first { "sev:${it.name}" == chip.key }
+                        viewModel.setSeverity(if (viewModel.currentSeverity() == f) SnoopViewModel.SeverityFilter.ALL else f)
+                    } else {
+                        val so = SnoopViewModel.Sort.entries.first { "sort:${it.name}" == chip.key }
+                        viewModel.setSort(so)
+                        b.snoopSort.text = getString(sortLabel(so))
+                    }
+                }
+
+                override fun off(group: KojikiFilterHead.Group, chip: KojikiFilterHead.Chip) {
+                    if (chip.key.startsWith("sev:")) viewModel.setSeverity(SnoopViewModel.SeverityFilter.ALL)
+                    else viewModel.setSort(SnoopViewModel.Sort.NEWEST)
+                }
+
+                override fun clearAll() {
+                    viewModel.setSeverity(SnoopViewModel.SeverityFilter.ALL)
+                    viewModel.setState(SnoopViewModel.StateFilter.ALL)
+                    viewModel.setSort(SnoopViewModel.Sort.NEWEST)
+                }
+
+                override fun menu() =
+                    listOf(
+                        CustomUi.MenuItem(1, getString(R.string.snoop_clear_confirm_title), icon = R.drawable.ic_delete, role = "icon_delete", danger = true))
+
+                override fun onMenu(id: Int) {
+                    if (id == 1) confirmClearAll()
+                }
+            }
+        val card = b.snoopSearch.parent?.parent as? android.view.ViewGroup ?: return
+        filterHead = KojikiFilterHead.install(this, spec, card, b.snoopRecycler)
+        filterHead?.watch(adapter)
+        repository.liveCountKojiki().observe(this) {
+            lifecycleScope.launch(Dispatchers.IO) {
+                val w = repository.kojikiStateCounts()
+                lifecycleScope.launch {
+                    totalCount = w.total.toInt()
+                    blockedCount = w.blocked.toInt()
+                    filterHead?.refresh()
+                }
+            }
+        }
     }
 }

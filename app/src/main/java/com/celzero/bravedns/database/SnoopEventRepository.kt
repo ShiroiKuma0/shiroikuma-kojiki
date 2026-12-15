@@ -53,6 +53,11 @@ class SnoopEventRepository(private val dao: SnoopEventDAO) {
         dao.setBlocked(uid, domain, blocked)
     }
 
+    // Fork (白い熊 考直): counts for the filter head's share bar
+    fun kojikiStateCounts(): WindowCountRow = dao.kojikiStateCounts()
+
+    fun liveCountKojiki() = dao.liveCount()
+
     suspend fun clearAll() {
         dao.clearAll()
     }

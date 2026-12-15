@@ -866,16 +866,26 @@ object KojikiWgAppRows {
         val field = KojikiDialog.input(context, "", context.getString(R.string.kojiki_wgapps_pick_hint))
         field.inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
         val results = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        // Fork filter look (KojikiFilterHead, 2026-12-15): search with "found / total" and 族
+        var head: KojikiFilterHead? = null
+        var query = ""
+        var sisters: Set<String>? = null
+        var found = 0
 
         fun show() {
-            val q = field.text?.toString().orEmpty().trim().lowercase()
-            val hits =
+            val q = query.trim().lowercase()
+            val only = sisters
+            val matching =
                 all.asSequence()
                     .filter {
-                        q.isEmpty() || it.label.lowercase().contains(q) ||
-                            it.packageName.lowercase().contains(q) || it.uid.toString().contains(q)
+                        (q.isEmpty() || it.label.lowercase().contains(q) ||
+                            it.packageName.lowercase().contains(q) || it.uid.toString().contains(q)) &&
+                            (only == null || it.packageName in only)
                     }
-                    .take(PICK_ROWS).toList()
+                    .toList()
+            found = matching.size
+            head?.refresh()
+            val hits = matching.take(PICK_ROWS)
             results.removeAllViews()
             if (hits.isEmpty()) {
                 results.addView(note(context, context.getString(R.string.kojiki_wgapps_pick_none), false))
@@ -942,9 +952,35 @@ object KojikiWgAppRows {
                 }),
             maxContentFraction = 0.7f
         ) { box, _ ->
-            box.addView(field)
+            val host = android.widget.FrameLayout(context)
+            box.addView(host)
             box.addView(KojikiDialog.helper(context, help))
             box.addView(results)
+            val spec =
+                object : KojikiFilterHead.Spec {
+                    override val screen = "wg_app_picker"
+                    override val searchHint: String = context.getString(R.string.kojiki_wgapps_pick_hint)
+
+                    override fun onSearch(query0: String) {
+                        query = query0
+                        show()
+                    }
+
+                    override fun counts() = KojikiFilterHead.Counts(found, all.size)
+
+                    override fun clearAll() {
+                        sisters = null
+                        show()
+                    }
+
+                    override val hasSisters = true
+                    override fun sisters() = sisters != null
+                    override fun setSisters(on: Boolean) {
+                        sisters = if (on) KojikiSisterApps.packages(context) else null
+                        show()
+                    }
+                }
+            head = KojikiFilterHead.install(context, spec, host, null)
         }
         field.addTextChangedListener(
             object : android.text.TextWatcher {

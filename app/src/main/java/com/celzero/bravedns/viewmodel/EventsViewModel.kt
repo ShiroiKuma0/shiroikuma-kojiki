@@ -69,11 +69,14 @@ class EventsViewModel(private val eventDao: EventDao) : ViewModel() {
         return Pager<Int, Event>(
             config = PagingConfig(
                 pageSize = PAGE_SIZE,
-                enablePlaceholders = false,
+                // Fork (白い熊 考直): placeholders on, so the adapter's itemCount is the found count
+                enablePlaceholders = true,
                 maxSize = PAGE_SIZE * 3
             ),
             pagingSourceFactory = {
                 when {
+                    severity != null && sources.isNotEmpty() ->
+                        eventDao.kojikiEventsBySeverityAndSourcesPaged(severity, sources.toList(), "%$query%")
                     severity != null -> {
                         if (query.isEmpty()) {
                             eventDao.getEventsBySeverityPaged(severity)

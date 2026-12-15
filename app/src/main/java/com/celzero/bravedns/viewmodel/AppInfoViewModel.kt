@@ -76,9 +76,15 @@ class AppInfoViewModel(private val appInfoDAO: AppInfoDAO) : ViewModel() {
     private var frozenOnly = false
     private var frozenPackages: Set<String> = emptySet()
 
-    // Fork (白い熊 考直): the "roaming off" filter of the row-filter icons (KojikiRuleFilterRow).
+    // Fork (白い熊 考直): the "roaming off" filter of the row-filter icons (the fold-under, KojikiFilterHead).
     private var roamingOnly = false
     private var roamingPackages: Set<String> = emptySet()
+
+    // Fork (白い熊 考直): the fold-under's "blocked on Wi-Fi / mobile data" switches and 族.
+    private var wifiOnly = false
+    private var dataOnly = false
+    private var sistersOnly = false
+    private var sisterPackages: Set<String> = emptySet()
 
     // Fork (白い熊 考直): the sort order, bound straight into the DAO's ORDER BY. Unlike the group and
     // non-app filters this cannot be applied after the query — a page stream is fetched page by page,
@@ -123,6 +129,10 @@ class AppInfoViewModel(private val appInfoDAO: AppInfoDAO) : ViewModel() {
         this.frozenPackages = KojikiFrozenApps.packages()
         this.roamingOnly = filters.roamingOnly
         this.roamingPackages = filters.roamingPackages
+        this.wifiOnly = filters.wifiBlockedOnly
+        this.dataOnly = filters.dataBlockedOnly
+        this.sistersOnly = filters.sistersOnly
+        this.sisterPackages = filters.sisterPackages
 
         this.sortKey = filters.sortBy.id
         this.sortDesc = if (filters.sortDesc) 1 else 0
@@ -179,7 +189,11 @@ class AppInfoViewModel(private val appInfoDAO: AppInfoDAO) : ViewModel() {
     private fun applyRowFilters(
         source: LiveData<PagingData<AppInfo>>
     ): LiveData<PagingData<AppInfo>> {
-        if (!groupFilterActive && !nonAppOnly && !frozenOnly && !roamingOnly) return source
+        if (!groupFilterActive && !nonAppOnly && !frozenOnly && !roamingOnly && !wifiOnly && !dataOnly && !sistersOnly) return source
+        val wifi = wifiOnly
+        val data = dataOnly
+        val sisters = sistersOnly
+        val sisterPkgs = sisterPackages
         val pkgs = groupPackages
         val groups = groupFilterActive
         val nonApp = nonAppOnly
@@ -192,7 +206,10 @@ class AppInfoViewModel(private val appInfoDAO: AppInfoDAO) : ViewModel() {
                 (!groups || pkgs.contains(app.packageName)) &&
                     (!nonApp || Utilities.isNonApp(app.packageName)) &&
                     (!frozen || frozenPkgs.contains(app.packageName)) &&
-                    (!roaming || roamingPkgs.contains(app.packageName))
+                    (!roaming || roamingPkgs.contains(app.packageName)) &&
+                    (!wifi || app.connectionStatus == 0 || app.connectionStatus == 1) &&
+                    (!data || app.connectionStatus == 0 || app.connectionStatus == 2) &&
+                    (!sisters || sisterPkgs.contains(app.packageName))
             }
         }
     }
@@ -203,20 +220,22 @@ class AppInfoViewModel(private val appInfoDAO: AppInfoDAO) : ViewModel() {
         // the fork's own getSortedApps, which binds the predicate in SQL, while this bulk path runs
         // upstream's getFilteredApps, which knows nothing about notes. Both must agree, because the
         // bulk-rule toolbar acts on exactly what the list shows.
-        if (!groupFilterActive && !nonAppOnly && !notesOnly && !frozenOnly && !roamingOnly) return apps
+        if (!groupFilterActive && !nonAppOnly && !notesOnly && !frozenOnly && !roamingOnly && !wifiOnly && !dataOnly && !sistersOnly) return apps
         return apps.filter { app ->
             (!groupFilterActive || groupPackages.contains(app.packageName)) &&
                 (!nonAppOnly || Utilities.isNonApp(app.packageName)) &&
                 (!notesOnly || app.notes.isNotBlank()) &&
                 (!frozenOnly || frozenPackages.contains(app.packageName)) &&
-                (!roamingOnly || roamingPackages.contains(app.packageName))
+                (!roamingOnly || roamingPackages.contains(app.packageName)) &&
+                (!wifiOnly || app.connectionStatus == 0 || app.connectionStatus == 1) &&
+                (!dataOnly || app.connectionStatus == 0 || app.connectionStatus == 2) &&
+                (!sistersOnly || sisterPackages.contains(app.packageName))
         }
     }
 
     private fun getBypassProxyFilter(): Set<Int> {
-        val filter = firewallFilter.getFilter()
-        val bypassFilter = setOf(2, 7)
-        if (filter == bypassFilter) {
+        // only upstream's own "Bypass" filter carries the proxy-excluded apps; the fork's states do not
+        if (firewallFilter == AppListActivity.FirewallFilter.BYPASS) {
             return setOf(1)
         }
         return setOf() // empty set (as query uses or condition)
