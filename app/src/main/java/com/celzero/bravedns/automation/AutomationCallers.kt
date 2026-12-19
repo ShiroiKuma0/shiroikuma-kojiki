@@ -79,10 +79,11 @@ object AutomationCallers {
         data class Refused(val why: String) : Verdict
     }
 
-    fun verify(context: Context, declared: String?): Verdict {
+    // Fork: [callers] lets another door (the car link) bring its own table to the same three checks.
+    fun verify(context: Context, declared: String?, callers: Map<String, String> = CALLERS): Verdict {
         val name = declared?.takeIf { it.isNotEmpty() }
             ?: return Verdict.Refused("ERROR:caller unknown")
-        val pin = CALLERS[name] ?: return Verdict.Refused("ERROR:caller not permitted: $name")
+        val pin = callers[name] ?: return Verdict.Refused("ERROR:caller not permitted: $name")
 
         // The kernel's answer, not the caller's. A package may declare an attribution it does not
         // own; the uid cannot be borrowed.

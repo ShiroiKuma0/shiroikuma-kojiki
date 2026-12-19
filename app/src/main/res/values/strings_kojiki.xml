@@ -299,6 +299,8 @@
     <string name="kojiki_diag_threads_desc">When kojiki stalls — DNS questions unanswered for 30 s, or the service still running 5 s after STOP — writes every thread’s stack, so the trace shows what is holding it. At most one a minute.</string>
     <string name="kojiki_diag_engine">Engine log</string>
     <string name="kojiki_diag_engine_desc">The network engine’s own lines about name resolution, address translation and the resolver’s connections. While on, the engine runs at its verbose log level, which costs some speed — switch it on only to catch something.</string>
+    <string name="kojiki_diag_carlink">Car link</string>
+    <string name="kojiki_diag_carlink_desc">For 白い熊 車 inside the VPN: each time it asks kojiki to join the car’s Wi-Fi, what Android answered, the connection to the car that kojiki carries for it, and why it ended. The Wi-Fi password is never written.</string>
     <string name="kojiki_diag_inuse">Apps in use</string>
     <string name="kojiki_diag_inuse_desc">For the “app not in use” rule: each time an app is marked as in use, each time the marks are wiped because the home screen is in front, and each time a change reported by the home screen is ignored because another app is in front.</string>
     <string name="kojiki_diag_lastscreen">Last screen</string>
