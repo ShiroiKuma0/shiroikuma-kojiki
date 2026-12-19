@@ -114,6 +114,8 @@ class DnsSettingsFragment : Fragment(R.layout.fragment_dns_configure),
         b.dcFaviconSwitch.isChecked = persistentState.fetchFavIcon
         // enable per-app domain rules (dns alg)
         b.dcAlgSwitch.isChecked = persistentState.enableDnsAlg
+        // Fork (白い熊 考直): "Real addresses ›" under the switch — names and apps kept off stand-ins
+        com.celzero.bravedns.customui.KojikiRealAddrUi.attach(this, b.dcAlgRl)
         // periodically check for blocklist update
         b.dcCheckUpdateSwitch.isChecked = persistentState.periodicallyCheckBlocklistUpdate
         // use custom download manager

@@ -103,6 +103,8 @@ class RethinkDnsApplication : Application() {
         com.celzero.bravedns.service.KojikiEngineDiag.init()
         // Fork (白い熊 考直): per-app destination lists of WireGuard bindings, before the first flow.
         com.celzero.bravedns.service.KojikiWgDestinations.load(this)
+        // Fork (白い熊 考直): names and apps answered with real addresses, before the first lookup.
+        com.celzero.bravedns.service.KojikiRealAddr.init(this)
         com.celzero.bravedns.service.KojikiWgProxy.load(this)
         com.celzero.bravedns.service.KojikiWgOnDemand.load(this)
         // Fork (白い熊 考直): global WireGuard's state, before the first flow.
