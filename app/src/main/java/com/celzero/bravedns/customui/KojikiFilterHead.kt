@@ -412,6 +412,8 @@ class KojikiFilterHead private constructor(
                     setPaddingRelative(dp(6), dp(6), dp(6), dp(6))
                     contentDescription = ctx.getString(R.string.kojiki_ff_more)
                     setOnClickListener { v -> CustomUi.showMenu(v, spec.menu()) { spec.onMenu(it) } }
+                    // a long tap opens the 白い熊 考直 UI page (白い熊, 2026-12-19)
+                    setOnLongClickListener { ctx.startActivity(Intent(ctx, KojikiUiActivity::class.java)); true }
                 })
         }
         return row
