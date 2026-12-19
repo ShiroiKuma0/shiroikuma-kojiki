@@ -10,7 +10,7 @@ A fork of [RethinkDNS](https://github.com/celzero/rethink-app) with **major addi
 
 Installs **side-by-side** with RethinkDNS (app id `shiroikuma.kojiki`).
 
-**📥 Latest release: [`0.5.8+120`](https://github.com/ShiroiKuma0/shiroikuma-kojiki/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-kojiki/releases)
+**📥 Latest release: [`0.5.8+122`](https://github.com/ShiroiKuma0/shiroikuma-kojiki/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-kojiki/releases)
 
 </div>
 
@@ -157,6 +157,11 @@ Stock Rethink reads a tunnel as “Failing” even while traffic flows through i
 External tools (Tasker, adb, companion apps) can drive the app by intent: set a **per-app firewall rule**, **enable/disable a WireGuard tunnel**, ask for the **VPN's health** (tunnel, DNS answers, resolver, WireGuard handshakes) and **restart the engine, stop or start the VPN** — each answered once it has actually happened, so a watchdog app can probe the internet itself and cure a wedge step by step — or run a **headless backup** that exports the chosen categories with no UI at all — reporting live progress in real counts, saying which categories start ticked so a remote picker never has to guess, and replying with the written path and byte size. It can be **cancelled mid-run**: the export unwinds at the next category boundary and deletes its half-written archive, leaving the backup folder exactly as it found it.
 
 One switch decides whether any of them needs a shared token: off, they all work without one. **The backup side works without it either way** — because a token you pasted into another app is exactly what a factory reset destroys, and restoring a wiped phone is the one moment you need this most. In its place the app answers a **data door** that identifies who is calling: an exact package name, the uid the kernel reports, and a pinned signing certificate. A companion backup app can hand over an open file and have 考直 write its whole configuration into it — every firewall rule, WireGuard tunnel, note and DNS endpoint — then hand the same file back on a fresh install and get the phone's filtering back without a single tap. Rules for apps that are not installed yet simply wait for them.
+
+---
+
+## 🚗 The car, without leaving the VPN
+Wireless Android Auto needs a socket bound to the car’s own Wi-Fi, and Android refuses that to any app inside a VPN — which is why Android Auto apps are normally excluded from one, with all their traffic outside it. Here 白い熊 車 can stay inside: kojiki, whose own traffic is outside its tunnel, **joins the car’s Wi-Fi for it and carries the connection** through a door on `127.0.0.1`, open only to that one app (name, uid and pinned signing certificate). The stream stays encrypted end to end between the app and the car, and no other app gains a way around the VPN.
 
 ---
 

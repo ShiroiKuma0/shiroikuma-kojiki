@@ -2,6 +2,29 @@
 
 Everything built on top of stock [RethinkDNS](https://github.com/celzero/rethink-app). Current base: the **`v0.5.8`** upstream tag with its pinned firestack engine (`d3d530ea3e`) plus the fork’s DoH idle-pool, ALG stale-mapping, orphaned-ALG, IPv4-fallback, DoT-refusal, DNS64-question and proxy-credentials patches, and a Go runtime that counts the time the phone slept.
 
+## 0.5.8+122 — 2026-12-19
+
+### 白い熊 考直
+
+**The car link: 白い熊 車 can stay inside the VPN — kojiki joins the car’s Wi-Fi for it and carries the Android Auto connection.**
+
+Built on upstream `v0.5.8`. No engine change. Builds 0.5.8+121 and +122.
+
+- **Why.** 白い熊 車 reaches the car over wireless Android Auto: it joins the car’s own access point and binds a TCP socket to that network. For an app inside a VPN that apps may not step around — kojiki’s — Android refuses that bind, so the car connected only while 白い熊 車 was on Exclude, with everything it sends leaving outside the tunnel. No rule inside the tunnel can lift this (it is not Global WireGuard’s doing), and allowing every app to bypass the VPN was not wanted.
+- **The car link** (+121). Kojiki’s own traffic is outside its VPN, so kojiki makes the request for the car’s Wi-Fi and the connection bound to it, and hands 白い熊 車 a door on `127.0.0.1` — loopback never enters the tunnel, so no firewall rule, no “app not in use” and no WireGuard profile touches it. Kojiki carries the bytes as they are; the Android Auto stream stays encrypted between 白い熊 車 and the car.
+  - Control: a provider `shiroikuma.kojiki.carlink` with `status`, `join` and `release`. Only 白い熊 車 gets through — by package name, uid and pinned signing certificate; there is no token.
+  - `join` waits until the phone has an address on the car’s network and answers the phone’s address, the gateway and the relay’s port; Android’s “connect to device” dialog now names kojiki, once per access point.
+  - The relay accepts one line (`<session> <ip> <port>`), connects to that literal IPv4 address on the car’s network only, answers `OK` or `ERR <code> <text>`, and then passes raw bytes both ways.
+  - The link ends when it is released, when the connection closes, 90 s after a join that nothing used, when the car’s network is lost, and when the VPN stops. An engine restart or a change of WireGuard profile does not touch it.
+  - The Wi-Fi password is never stored and never written to a trace.
+  - While 白い熊 車 is on Exclude, nothing changes: it connects by itself as before.
+- **Not yet run against a car.** The contract was agreed with 白い熊 車’s side line by line and both halves compile; the first drive decides whether EMUI shows the dialog for kojiki’s background service.
+- **Diagnostics → Car link** (off by default, `carlink.txt`): each request to join, what Android answered, the connection carried and why it ended. Two new strings, each with its Japanese.
+- **A long tap on the ⋮** at the right of a list’s search row opens the 白い熊 考直 UI page (+122); a short tap opens the menu as before.
+
+### Upstream RethinkDNS v0.5.8
+Nothing new: the same base as 0.5.8+001.
+
 ## 0.5.8+120 — 2026-12-15
 
 ### 白い熊 考直
