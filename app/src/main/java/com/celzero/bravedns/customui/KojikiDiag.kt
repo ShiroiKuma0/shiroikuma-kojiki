@@ -55,7 +55,8 @@ object KojikiDiag {
         THREADS("threads", "threads.txt"), // KojikiThreadDump — every thread's stack on a stall
         ENGINE("engine", "engine.txt"),    // KojikiEngineDiag — the engine's own DNS-related log lines
         LAST_SCREEN("lastscreen", "lastscreen.txt"), // KojikiLastScreen — recorded screens, clears, restore attempts
-        IN_USE("inuse", "inuse.txt"),      // which app counts as "in use": every mark, wipe and kept mark
+        IN_USE("inuse", "inuse.txt"),
+        CAR_LINK("carlink", "carlink.txt"), // KojikiCarLink — joins of the car's Wi-Fi and the relayed connection      // which app counts as "in use": every mark, wipe and kept mark
     }
 
     const val HPROF = "heap.hprof"

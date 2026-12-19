@@ -653,6 +653,8 @@ class KojikiUiActivity : AppCompatActivity(R.layout.activity_kojiki_ui) {
         addDiagView(KojikiDiag.Group.DNS, R.string.kojiki_diag_dns)
         addDiagToggle(R.string.kojiki_diag_wg, R.string.kojiki_diag_wg_desc, KojikiDiag.Group.WG)
         addDiagView(KojikiDiag.Group.WG, R.string.kojiki_diag_wg)
+        addDiagToggle(R.string.kojiki_diag_carlink, R.string.kojiki_diag_carlink_desc, KojikiDiag.Group.CAR_LINK)
+        addDiagView(KojikiDiag.Group.CAR_LINK, R.string.kojiki_diag_carlink)
         addDiagToggle(R.string.kojiki_diag_threads, R.string.kojiki_diag_threads_desc, KojikiDiag.Group.THREADS)
         addActionRow(R.string.kojiki_diag_threads_now, getString(R.string.kojiki_diag_threads_now_desc), indentLevel = 2, icon = R.drawable.ic_stack_trace, role = "icon_message") {
             KojikiThreadDump.now("on demand")

@@ -2045,6 +2045,7 @@ class BraveVPNService : VpnService(), ConnectionMonitor.NetworkListener, Network
         // guards in restartVpn / updateTun / maybeAutoStartVpn hold; kojikiStopping covers a start
         // command that re-sets the flag before the service is gone.
         kojikiStopping = true
+        KojikiCarLink.onVpnStopped() // the car link goes with the VPN
         persistentState.setVpnEnabled(false)
         val error = if (userInitiated) null else kojikiRefusal()
         KojikiStopRecord.record(this, reason, error, userInitiated)

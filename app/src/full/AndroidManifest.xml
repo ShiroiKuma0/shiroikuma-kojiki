@@ -335,6 +335,13 @@
             android:authorities="${applicationId}.automation"
             android:exported="true" />
 
+        <!-- Fork: the car link's control door. Only 白い熊 車 gets through (name, uid and pinned
+             signing certificate, checked in the provider). -->
+        <provider
+            android:name=".automation.KojikiCarLinkProvider"
+            android:authorities="${applicationId}.carlink"
+            android:exported="true" />
+
         <!-- dataSync because that is what this service IS — it writes this app's backup into a
              descriptor — and it is what contract §1 already prescribes for the state-export
              service. `specialUse` would also work: it is an API 34 literal, but 自由作業盤 has
