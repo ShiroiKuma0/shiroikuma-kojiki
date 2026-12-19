@@ -1,6 +1,30 @@
 # Changelog — 白い熊 考直
 
-Everything built on top of stock [RethinkDNS](https://github.com/celzero/rethink-app). Current base: the **`v0.5.8`** upstream tag with its pinned firestack engine (`d3d530ea3e`) plus the fork’s DoH idle-pool, ALG stale-mapping, orphaned-ALG, IPv4-fallback, DoT-refusal, DNS64-question and proxy-credentials patches, and a Go runtime that counts the time the phone slept.
+Everything built on top of stock [RethinkDNS](https://github.com/celzero/rethink-app). Current base: the **`v0.5.8`** upstream tag with its pinned firestack engine (`d3d530ea3e`) plus the fork’s DoH idle-pool, ALG stale-mapping, orphaned-ALG, IPv4-fallback, DoT-refusal, DNS64-question, proxy-credentials and real-address patches, and a Go runtime that counts the time the phone slept.
+
+## 0.5.8+124 — 2026-12-19
+
+### 白い熊 考直
+
+**Real addresses for the names and apps that need them — stand-in addresses stay on for everything else.**
+
+Built on upstream `v0.5.8`. One new engine patch. Builds 0.5.8+123 and +124.
+
+- **Why.** With “Advanced DNS filtering” on, every app is given a stand-in address (100.64.…) for each name it looks up. 白い熊 臨電話 registered at the stand-in of its SIP server. When a call was answered, the server named its route by its real address; the SIP stack found no connection to that address, opened a new one by bare address, and the certificate — issued for the name — failed its check. The ACK never left, and every outgoing call was cut after 10 s. Switching the setting off cured it, for every app at once and at the cost of the exact name on every connection.
+- **Real addresses ›** (+123, reworked in +124) — a pill under the switch on Configure → DNS. It holds rules:
+  - a name, which also covers every name below it, for every app or only for the apps the rule lists;
+  - or apps without a name: every name those apps look up.
+- A lookup a rule covers is answered with the real addresses. Nothing else changes: the firewall still ties the connection to the name, the log still shows it, and the app’s traffic takes the same route, WireGuard included.
+- **The engine** (patch `fcbbfaec`, “alg: real addresses for a query that asks for them”): a per-query flag; the answer goes out as it came and is recorded all the same, and the addresses handed out that way are remembered, so a connection to one of them is still traced back to its name.
+- A rule bound to apps needs the lookup to arrive under the app’s own identity. 臨電話’s does — its SIP stack resolves by itself. An app that asks through Android’s resolver may not be recognised; for such an app the rule has to be for every app.
+- +123 had two separate lists, names and apps, either of which was enough. +124 makes them one list of rules and folds the entries of +123 into it: each name, only for the apps that were listed.
+- The rules travel with the app-settings export.
+- **Diagnostics → VPN restarts** gains two lines, each at most once in ten minutes per name: a lookup that kept its real addresses and by which rule, and a listed name asked by an app its rule does not list.
+- Measured on the phone, 2026-12-19: with the rule for `sip.odorik.cz` and “Advanced DNS filtering” on, outgoing calls hold.
+- 22 new strings, each with its Japanese.
+
+### Upstream RethinkDNS v0.5.8
+Nothing new: the same base as 0.5.8+001.
 
 ## 0.5.8+122 — 2026-12-19
 
