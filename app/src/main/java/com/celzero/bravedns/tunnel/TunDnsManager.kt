@@ -707,6 +707,9 @@ object TunDnsManager: KoinComponent {
         opts.tidcsv =  buildTidCsv(tidCsv, pidcsv)
         opts.tidseccsv = buildTidCsv(secCsv, pidcsv)
         opts.noblock = noblock
+        // Fork (白い熊 考直): real addresses for a listed name or app while stand-in addresses are on
+        opts.noalg = persistentState.enableDnsAlg &&
+            com.celzero.bravedns.service.KojikiRealAddr.wants(uid, domain)
         log("onQuery: fid: $fid, for $uid, $domain, returning $opts")
         return opts
     }

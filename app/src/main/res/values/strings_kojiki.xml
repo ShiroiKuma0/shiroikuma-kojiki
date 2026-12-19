@@ -844,4 +844,27 @@
     <string name="kojiki_ff_level_help">Shows the lines of this level and above — and records them: the level is also what the app writes to this log from now on, as in the level dialog.</string>
     <string name="kojiki_ff_share_logs">Share the log</string>
     <string name="kojiki_ff_pause">Pause the stream</string>
+    <!-- Real addresses for chosen names and apps (KojikiRealAddr) -->
+    <string name="kojiki_realaddr_row">Real addresses ›</string>
+    <string name="kojiki_realaddr_row_n">Real addresses · %1$d ›</string>
+    <string name="kojiki_realaddr_title">Real addresses</string>
+    <string name="kojiki_realaddr_names_hint">sip.example.com</string>
+    <string name="kojiki_realaddr_cancel">Cancel</string>
+    <string name="kojiki_realaddr_invalid">“%1$s” is not a name. Nothing was saved.</string>
+    <string name="kojiki_realaddr_help">With the switch above on, every app is given a stand-in address (100.64.…) for each name it looks up. An app that compares that address with one its server names by itself breaks on this — a SIP phone app drops every outgoing call after 10 s. A rule here answers with the real addresses: for a name and every name below it, for every app or only for the apps the rule names; or for every name an app looks up. Nothing else changes: the firewall still ties the connection to the name, and the app’s traffic takes the same route, WireGuard included. A change holds from the next lookup; an answer already given is kept by the app until it expires.</string>
+    <string name="kojiki_realaddr_names_help">The name also covers every name below it.</string>
+    <string name="kojiki_realaddr_none">No rule yet.</string>
+    <string name="kojiki_realaddr_every_name">Every name</string>
+    <string name="kojiki_realaddr_every_app">for every app</string>
+    <string name="kojiki_realaddr_only">only for:</string>
+    <string name="kojiki_realaddr_limit">Only for certain apps ›</string>
+    <string name="kojiki_realaddr_add">Add an app ›</string>
+    <string name="kojiki_realaddr_app_off">Take off</string>
+    <string name="kojiki_realaddr_remove">Remove</string>
+    <string name="kojiki_realaddr_add_help">Pick the apps this rule holds for. An app that asks through the system’s resolver may not be recognised; an app with a resolver of its own is.</string>
+    <string name="kojiki_realaddr_add_name">Add a name ›</string>
+    <string name="kojiki_realaddr_add_name_title">A name</string>
+    <string name="kojiki_realaddr_add_name_ok">Add</string>
+    <string name="kojiki_realaddr_add_any">Apps, for every name ›</string>
+    <string name="kojiki_realaddr_add_any_help">Pick the apps that get real addresses for every name they look up.</string>
 </resources>
