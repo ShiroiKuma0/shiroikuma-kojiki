@@ -10,7 +10,7 @@ A fork of [RethinkDNS](https://github.com/celzero/rethink-app) with **major addi
 
 Installs **side-by-side** with RethinkDNS (app id `shiroikuma.kojiki`).
 
-**📥 Latest release: [`0.5.8+122`](https://github.com/ShiroiKuma0/shiroikuma-kojiki/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-kojiki/releases)
+**📥 Latest release: [`0.5.8+124`](https://github.com/ShiroiKuma0/shiroikuma-kojiki/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-kojiki/releases)
 
 </div>
 
@@ -25,6 +25,11 @@ Hiding the DNS questions is not enough: the host name and address of every conne
 Stock RethinkDNS could lose DNS for the whole device every few minutes: its engine pools DoH connections for 3 minutes while resolvers like Quad9 close idle ones after ≤30 seconds — so every quiet spell filled the pool with dead connections that queries then hung and died on. The fork fixes the engine (a 10-second pool + HTTP/2 PING health-checks, so dead connections are evicted before a query ever rides one) **and** adds a DNS watchdog beneath it: on a burst of upstream failures it recycles the full Go tunnel automatically; if the wedge returns right after, it fails DNS over to a spare resolver for 15 minutes and then goes back to the one you chose (waiting longer each time it relapses) — each action announced by a notification. It also notices the quiet kind of wedge, where questions go out and simply never come back: half a minute of that and the engine is recycled. Validated on-device: zero wedge failures in worst-case traffic on the same resolver that previously failed all day.
 
 And when you press **STOP**, the VPN stops — with a progress box if it takes more than a moment — instead of being rebuilt behind your back by the next network change.
+
+---
+
+## ☎️ Real addresses where an app needs them
+With per-name stand-in addresses on, an app that compares the address it looked up with one its server names by itself breaks — a SIP phone app drops every outgoing call after ten seconds. A rule gives one name, for every app or only for the apps you list, its real addresses back; every other lookup keeps its stand-in, the firewall still knows the name behind the connection, and the app stays on its WireGuard profile.
 
 ---
 
@@ -176,7 +181,7 @@ A **Diagnostics** section on the 白い熊 考直 UI page puts every fork diagno
 ---
 
 ## Built on RethinkDNS
-A fork of [celzero/rethink-app](https://github.com/celzero/rethink-app) (app id `shiroikuma.kojiki`, so it coexists with the official build). All the heavy lifting — the userspace WireGuard engine, the OpenSnitch-style firewall, the DNS-over-HTTPS/TLS/DNSCrypt client — is RethinkDNS and its [firestack](https://github.com/celzero/firestack) data plane; this fork tracks upstream’s released tags (currently `v0.5.8`), shipping the tag’s pinned engine with nine fork patches on top. They fix the DoH idle-pool wedge (offered upstream as [firestack#241](https://github.com/celzero/firestack/issues/241), and since **partly adopted** — upstream now shortens the pool to 30 s, but adds no HTTP/2 PING health-checks, so the fork keeps its own 10 s + PING patch); recover a connection whose DNS mapping has aged out instead of dropping it unlogged ([firestack#252](https://github.com/celzero/firestack/issues/252)); turn down at once a connection to a stand-in address left over from before a restart ([firestack#256](https://github.com/celzero/firestack/issues/256)); give an IPv6 stand-in connection an IPv4 way out (two patches, [firestack#259](https://github.com/celzero/firestack/issues/259)); refuse a blocked DNS-over-TLS probe at once instead of stalling it ([firestack#260](https://github.com/celzero/firestack/issues/260)); answer a made-up IPv6 lookup with the question that was asked ([firestack#258](https://github.com/celzero/firestack/issues/258)); take a local proxy's password from the header a proxy client actually sends; and make the engine count the time the phone slept, so WireGuard renews a stale session before the first packet. The code remains under Apache-2.0.
+A fork of [celzero/rethink-app](https://github.com/celzero/rethink-app) (app id `shiroikuma.kojiki`, so it coexists with the official build). All the heavy lifting — the userspace WireGuard engine, the OpenSnitch-style firewall, the DNS-over-HTTPS/TLS/DNSCrypt client — is RethinkDNS and its [firestack](https://github.com/celzero/firestack) data plane; this fork tracks upstream’s released tags (currently `v0.5.8`), shipping the tag’s pinned engine with ten fork patches on top. They fix the DoH idle-pool wedge (offered upstream as [firestack#241](https://github.com/celzero/firestack/issues/241), and since **partly adopted** — upstream now shortens the pool to 30 s, but adds no HTTP/2 PING health-checks, so the fork keeps its own 10 s + PING patch); recover a connection whose DNS mapping has aged out instead of dropping it unlogged ([firestack#252](https://github.com/celzero/firestack/issues/252)); turn down at once a connection to a stand-in address left over from before a restart ([firestack#256](https://github.com/celzero/firestack/issues/256)); give an IPv6 stand-in connection an IPv4 way out (two patches, [firestack#259](https://github.com/celzero/firestack/issues/259)); refuse a blocked DNS-over-TLS probe at once instead of stalling it ([firestack#260](https://github.com/celzero/firestack/issues/260)); answer a made-up IPv6 lookup with the question that was asked ([firestack#258](https://github.com/celzero/firestack/issues/258)); take a local proxy's password from the header a proxy client actually sends; answer a lookup with its real addresses where a rule asks for that; and make the engine count the time the phone slept, so WireGuard renews a stale session before the first packet. The code remains under Apache-2.0.
 
 ## Building
 ```bash
