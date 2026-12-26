@@ -30,6 +30,7 @@ import java.security.SecureRandom
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.concurrent.thread
 import kotlinx.coroutines.runBlocking
 
@@ -61,6 +62,13 @@ object KojikiCarLink {
     private const val LINE_MS = 5_000
     private const val LINE_MAX = 256
     private const val BUF = 64 * 1024
+    private const val PROGRESS_MS = 30_000L
+    private const val SELF_CHECK_MS = 2_000
+
+    // The literal IPv4 loopback. `InetAddress.getLoopbackAddress()` is "::1" on Android, and a
+    // door bound there refuses the 127.0.0.1 the contract names (2026-12-20: three joins in the
+    // car, not one connection reached the relay).
+    private val LOOPBACK4: InetAddress = InetAddress.getByAddress(byteArrayOf(127, 0, 0, 1))
 
     private class Session(
         val id: String,
@@ -76,6 +84,7 @@ object KojikiCarLink {
         @Volatile var established = false
         val up = AtomicLong() // bytes to the car
         val down = AtomicLong() // bytes from the car
+        val ended = AtomicReference<String?>() // what ended the relayed connection first
     }
 
     private val lock = Any()
@@ -221,12 +230,21 @@ object KojikiCarLink {
         val server = try {
             ServerSocket().apply {
                 reuseAddress = true
-                bind(InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 4)
+                bind(InetSocketAddress(LOOPBACK4, 0), 4)
             }
         } catch (e: Exception) {
             runCatching { cm.unregisterNetworkCallback(cb) }
             return fail("unavailable", "the relay port could not be opened: ${e.message}")
         }
+        val relayHost = server.inetAddress?.hostAddress ?: "127.0.0.1"
+        // A dead door is to be seen here, at the join, and not in the car.
+        val doorError = selfCheck(server)
+        if (doorError != null) {
+            runCatching { server.close() }
+            runCatching { cm.unregisterNetworkCallback(cb) }
+            return fail("unavailable", "the relay door on $relayHost:${server.localPort} is not reachable: $doorError")
+        }
+        trace("join: relay door on $relayHost:${server.localPort} is reachable")
         val id = ByteArray(24).also { SecureRandom().nextBytes(it) }.joinToString("") { "%02x".format(it) }
         val s = Session(id, network, cb, local, link.prefixLength, server)
         synchronized(lock) { session = s }
@@ -239,13 +257,13 @@ object KojikiCarLink {
             runCatching { Thread.sleep(IDLE_MS) }
             if (session === s && !s.established) release(id, "no relay connection within ${IDLE_MS / 1000} s")
         }
-        val message = "joined \"$ssid\" as ${local.hostAddress}/${link.prefixLength}, gateway ${gateway?.hostAddress ?: "unknown"}; relay on 127.0.0.1:${server.localPort}"
+        val message = "joined \"$ssid\" as ${local.hostAddress}/${link.prefixLength}, gateway ${gateway?.hostAddress ?: "unknown"}; relay on $relayHost:${server.localPort}"
         trace("join: $message (session ${id.take(4)}…)")
         return answer(true, null, message).apply {
             putString("session", id)
             putString("local_address", local.hostAddress)
             if (gateway != null) putString("gateway", gateway.hostAddress)
-            putString("relay_host", "127.0.0.1")
+            putString("relay_host", relayHost)
             putInt("relay_port", server.localPort)
         }
     }
@@ -301,8 +319,25 @@ object KojikiCarLink {
         }
     }
 
+    /**
+     * One connection from ourselves to the relay's own address, taken off the queue again at
+     * once. Null when the door answers, else what went wrong.
+     */
+    private fun selfCheck(server: ServerSocket): String? =
+        try {
+            Socket().use { it.connect(InetSocketAddress(server.inetAddress, server.localPort), SELF_CHECK_MS) }
+            server.soTimeout = SELF_CHECK_MS
+            runCatching { server.accept().close() }
+            server.soTimeout = 0
+            null
+        } catch (e: Exception) {
+            "${e.javaClass.simpleName}: ${e.message}"
+        }
+
     private fun serve(s: Session, c: Socket) {
         var keep = false
+        var car: Socket? = null
+        trace("relay: a connection came in from port ${c.port}")
         try {
             c.soTimeout = LINE_MS
             val line = readLine(c.getInputStream())
@@ -318,6 +353,7 @@ object KojikiCarLink {
                 err(out, "bad-request", "expected: <session> <ip> <port>")
                 return
             }
+            trace("relay: asked for ${parts[1]}:$port")
             val address = literal4(parts[1])
             if (address == null || !sameSubnet(address, s.local, s.prefix)) {
                 err(out, "bad-address", "${parts[1]} is not an IPv4 address on the car's network")
@@ -327,7 +363,8 @@ object KojikiCarLink {
                 err(out, "failed", "a relayed connection is already open")
                 return
             }
-            val car = try {
+            val t0 = System.currentTimeMillis()
+            val link = try {
                 s.network.socketFactory.createSocket().also {
                     it.tcpNoDelay = true
                     it.connect(InetSocketAddress(address, port), CONNECT_MS)
@@ -339,37 +376,56 @@ object KojikiCarLink {
                     e is ConnectException -> "refused"
                     else -> "failed"
                 }
-                err(out, code, "${address.hostAddress}:$port: ${e.message}")
+                err(out, code, "${address.hostAddress}:$port after ${System.currentTimeMillis() - t0} ms: ${e.message}")
                 return
             }
+            car = link
+            val connectMs = System.currentTimeMillis() - t0
             if (session !== s) {
-                runCatching { car.close() }
+                trace("relay: connected to the car in $connectMs ms, but the session had ended meanwhile")
                 return
             }
             s.inner = c
-            s.outer = car
+            s.outer = link
             s.established = true
             c.soTimeout = 0
             c.tcpNoDelay = true
             out.write("OK\n".toByteArray())
             out.flush()
-            trace("relay: connected to the car at ${address.hostAddress}:$port")
+            trace("relay: connected to the car at ${address.hostAddress}:$port in $connectMs ms (from ${link.localAddress?.hostAddress}:${link.localPort})")
             keep = true
-            val t = thread(name = "kojikiCarLinkDown", isDaemon = true) {
-                pump(car.getInputStream(), out, s.down)
-                runCatching { c.close() }
-                runCatching { car.close() }
+            val began = System.currentTimeMillis()
+            thread(name = "kojikiCarLinkProgress", isDaemon = true) {
+                while (session === s && s.ended.get() == null) {
+                    runCatching { Thread.sleep(PROGRESS_MS) }
+                    if (session !== s || s.ended.get() != null) break
+                    trace("relay: after ${(System.currentTimeMillis() - began) / 1000} s — to the car ${s.up.get()} B, from the car ${s.down.get()} B")
+                }
             }
-            pump(c.getInputStream(), car.getOutputStream(), s.up)
+            val t = thread(name = "kojikiCarLinkDown", isDaemon = true) {
+                pump(link.getInputStream(), out, s.down, "the car", "白い熊 車", s, began)
+                runCatching { c.close() }
+                runCatching { link.close() }
+            }
+            pump(c.getInputStream(), link.getOutputStream(), s.up, "白い熊 車", "the car", s, began)
             runCatching { c.close() }
-            runCatching { car.close() }
+            runCatching { link.close() }
             runCatching { t.join(2_000) }
-            release(s.id, "the relayed connection closed")
+            release(s.id, "the relayed connection closed — ${s.ended.get() ?: "cause unknown"}")
         } catch (e: Exception) {
             trace("relay: ${e.javaClass.simpleName}: ${e.message}")
             if (keep) release(s.id, "the relayed connection failed")
         } finally {
-            if (!keep) runCatching { c.close() }
+            if (!keep) {
+                runCatching { c.close() }
+                runCatching { car?.close() }
+                // an attempt that died between the connect and the OK must not bar the next one
+                if (car != null && s.outer === car) {
+                    s.outer = null
+                    s.inner = null
+                    s.established = false
+                }
+            }
         }
     }
 
@@ -381,19 +437,39 @@ object KojikiCarLink {
         }
     }
 
-    private fun pump(from: InputStream, to: OutputStream, count: AtomicLong) {
+    /** Carries [from] to [to]; records in [Session.ended] what stopped it, if it was the first. */
+    private fun pump(
+        from: InputStream,
+        to: OutputStream,
+        count: AtomicLong,
+        source: String,
+        sink: String,
+        s: Session,
+        began: Long
+    ) {
         val buf = ByteArray(BUF)
-        try {
+        var first = true
+        var writing = false
+        val why = try {
             while (true) {
+                writing = false
                 val n = from.read(buf)
                 if (n < 0) break
+                if (first) {
+                    first = false
+                    trace("relay: first bytes from $source after ${System.currentTimeMillis() - began} ms ($n B)")
+                }
+                writing = true
                 to.write(buf, 0, n)
                 to.flush()
                 count.addAndGet(n.toLong())
             }
-        } catch (_: Exception) {
-            // either side closed
+            "$source closed its side"
+        } catch (e: Exception) {
+            val where = if (writing) "writing to $sink" else "reading from $source"
+            "${e.javaClass.simpleName} while $where: ${e.message}"
         }
+        s.ended.compareAndSet(null, why)
     }
 
     // Byte by byte, so that nothing after the line is taken from the stream.

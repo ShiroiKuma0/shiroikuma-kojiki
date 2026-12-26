@@ -2,6 +2,26 @@
 
 Everything built on top of stock [RethinkDNS](https://github.com/celzero/rethink-app). Current base: the **`v0.5.8`** upstream tag with its pinned firestack engine (`d3d530ea3e`) plus the fork’s DoH idle-pool, ALG stale-mapping, orphaned-ALG, IPv4-fallback, DoT-refusal, DNS64-question, proxy-credentials and real-address patches, and a Go runtime that counts the time the phone slept.
 
+## 0.5.8+125 — 2026-12-20
+
+### 白い熊 考直
+
+**Car link: the relay now listens where its answer says it does.**
+
+Built on upstream `v0.5.8`. No engine change.
+
+- **Why.** On the first drive with the car link (2026-12-20, Cadillac, 白い熊 車 on “Bypass Universal”) 考直 joined the car’s Wi-Fi three times and 白い熊 車 never got through: each session was released after 2 s with 0 B either way, and not one connection reached the relay. The relay was bound with `InetAddress.getLoopbackAddress()`, which on Android is the IPv6 loopback “::1”, while the answer to `join` — and the contract — name 127.0.0.1. Found and reproduced on the phone by the Kuruma chat.
+- **The fix.** The relay is bound to the literal IPv4 loopback. The trace line and `relay_host` now carry the address the socket really has, not a fixed text.
+- **A self-check at the join.** Right after the bind 考直 connects once to its own relay port. The trace says “relay door on 127.0.0.1:… is reachable”; if it is not, the join answers `unavailable` and no session is opened — a dead door is seen at the join and not in the car.
+- **More lines in Diagnostics → Car link**, since nothing after the relay’s accept has run against a car yet: each connection that comes in, the address and port asked for, how long the connect to the car took (also when it fails), the first bytes in each direction, a byte count every 30 s, and what ended the relayed connection — which side closed, or which exception, while reading or writing.
+- An attempt that dies between the connect to the car and the `OK` no longer bars the next attempt of the same session.
+- The contract stays version 1; 白い熊 車 needs no change.
+- Not yet run against a car.
+- No new strings.
+
+### Upstream RethinkDNS v0.5.8
+Nothing new: the same base as 0.5.8+001.
+
 ## 0.5.8+124 — 2026-12-19
 
 ### 白い熊 考直
