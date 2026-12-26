@@ -1,6 +1,48 @@
 # Changelog — 白い熊 考直
 
-Everything built on top of stock [RethinkDNS](https://github.com/celzero/rethink-app). Current base: the **`v0.5.8`** upstream tag with its pinned firestack engine (`d3d530ea3e`) plus the fork’s DoH idle-pool, ALG stale-mapping, orphaned-ALG, IPv4-fallback, DoT-refusal, DNS64-question, proxy-credentials and real-address patches, and a Go runtime that counts the time the phone slept.
+Everything built on top of stock [RethinkDNS](https://github.com/celzero/rethink-app). Current base: the **`v0.5.9`** upstream tag with its pinned firestack engine (`390ee9e6a7`) plus the fork’s DoH idle-pool, ALG stale-mapping, orphaned-ALG, IPv4-fallback, DoT-refusal, DNS64-question, proxy-credentials and real-address patches, and a Go runtime that counts the time the phone slept.
+
+## 0.5.9+000 — 2026-12-26
+
+### 白い熊 考直
+
+**Moved onto upstream v0.5.9.** Every fork feature carried over; what had to change on the way:
+
+- **The engine** is upstream’s v0.5.9 pin `390ee9e6a7` (Go 1.27.4) with the fork’s patches on top (branch `kojiki-doh-idle-059`). Upstream now checks a proxy’s password in `Proxy-Authorization` itself; of ours only the fallback to `Authorization` and the trace line remain. The DoH idle-pool fix (10 s and h2 PING) is still ours: upstream keeps 30 s and no PING. The runtime patch that counts the time the phone slept applies unchanged to Go 1.27.4.
+- **The fork’s per-profile local proxies survive upstream’s new remote service.** Upstream stops all its remote servers on every start without RPN, and did that with a call that removes every server in the engine — the fork’s local proxies included. It now removes only its own.
+- **DNS decisions**: upstream rebuilt the DNS-stage decision; the fork’s refusals — roaming off, blocked on the network in use, and global WireGuard blocked — now go through it with their own names in the trace.
+- **Fail open is still inverted upstream**; the fork’s correction stays.
+- **Restarts** asked for by the DNS watchdog and the roaming switch go through upstream’s new restart queue.
+- **A stop through upstream’s new awaited path** (a restore) is recorded and announced like any other stop.
+- **Two new colour roles**, Upload and Download, for upstream’s new data charts.
+- **The Rethink name** in upstream’s new texts is replaced by 白い熊 考直 (167 strings, all languages); the fork’s own “based on Rethink” line is kept.
+- **Japanese** for the 200 strings new in v0.5.9, in the fork’s terms.
+- The fork’s long-tap help on the home screen lost its card for the transfer rate: upstream replaced that card.
+- Upstream removed the fast-scroll bubble from the apps list, and with it the fork’s bubble text for the sort key.
+
+### Upstream RethinkDNS v0.5.9
+
+### 👩🏽‍💻 Shuah 1
+
+- *RPN*: Proxy mode; share RPN with other devices on the same Wi-Fi network over SOCKS5 & HTTP proxies.
+- *RPN*: Fixes for multi-device account-wide access to RPN purchases; accurate purchase duration labels, and improved recovery on "restore defaults".
+- *New*: Run WireGuard, SOCKS5, HTTP, and Orbot proxies at the same time.
+- *New*: Per-app routing for SOCKS5, HTTP proxy setups.
+- *New*: Drive DNS changes from Tasker, Macrodroid etc from *Configure -> Settings -> Automation -> DNS automation*.
+- *New*: Import universal domain and IP rules from plain-text or hosts files (up to 40,000 entries).
+- *New*: *Configure -> Network -> Do not route carrier IPs* keeps "Wi-Fi calling" for T-Mobile, Vodafone outside the tunnel.
+- *UI*: Colour palette changes.
+- *UI*: Quick access to recently blocked apps and domains from the home screen and unblock them.
+- *UI*: Show data usage and blocked efficacy in Notification if *Configure -> Settings -> Activity summary* is toggled on.
+- *UI*: Redesigned onboarding and *Configure* screen.
+- *UI*: A 24-hour time period bandwidth indicator in the Home Screen.
+- *Improvement*: Auto-rollback backup/restore on failures; optionally disallow/allow backing up Network & DNS logs.
+- *Improvement*: Orbot mode does not auto turn off when Orbot app stops / crashes.
+- *Improvement*: Fallback methods for fetching app icons shown in DNS logs.
+- *Improvement*: Network engine stability.
+- *Improvement*: Reduced CPU use & "Thread" leaks in certain scenarios.
+- *Fix*: Captive portal & connectivity checks.
+- *Fix*: Enforce global (universal) domain (block/deny) rules in DNS mode.
 
 ## 0.5.8+125 — 2026-12-20
 
