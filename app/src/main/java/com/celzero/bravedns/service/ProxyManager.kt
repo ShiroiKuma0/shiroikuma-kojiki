@@ -237,6 +237,12 @@ object ProxyManager : KoinComponent {
         appConfig.migrateMultiProxyIfNeeded()
     }
 
+    // Fork (白い熊 考直): every app bound to some proxy (upstream dropped this in v0.5.9; the
+    // fork's WireGuard features — held apps, rosters, the global profile — read it).
+    suspend fun getAllSelectedApps(): Set<ProxyAppMapTuple> {
+        return pamSet.filter { it.proxyId != "" }.toSet()
+    }
+
     fun trackedApps(): MutableSet<FirewallManager.AppInfoTuple> {
         return pamSet.map { FirewallManager.AppInfoTuple(it.uid, it.packageName) }.toMutableSet()
     }

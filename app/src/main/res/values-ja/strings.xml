@@ -588,9 +588,9 @@
     <string name="lbl_slow" translatable="true">遅い</string>
     <string name="lbl_day" translatable="true">日</string>
     <string name="lbl_fast" translatable="true">高速</string>
-    <string name="lbl_inactive" translatable="true">非アクティブ</string>
+    <string name="lbl_inactive" translatable="true">非有効</string>
     <string name="lbl_addresses" translatable="true">アドレス</string>
-    <string name="lbl_active" translatable="true">アクティブ</string>
+    <string name="lbl_active" translatable="true">有効</string>
     <string name="lbl_dns_servers" translatable="true">DNS サーバー</string>
     <string name="lbl_public_key" translatable="true">公開鍵</string>
     <string name="lbl_insecure" translatable="true">(非セキュア)</string>

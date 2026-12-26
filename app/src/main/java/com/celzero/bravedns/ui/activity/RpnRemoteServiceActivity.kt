@@ -58,7 +58,7 @@ import com.celzero.bravedns.util.Utilities.isAtleastQ
 import com.celzero.bravedns.util.handleFrostEffectIfNeeded
 import com.celzero.bravedns.util.restoreFrost
 import com.google.android.material.button.MaterialButton
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.celzero.bravedns.customui.KojikiAlertDialogBuilder
 import dev.androidbroadcast.vbpd.viewBinding
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -1050,7 +1050,7 @@ class RpnRemoteServiceActivity : BaseActivity(R.layout.activity_rpn_remote_servi
     }
 
     private fun showInfoDialog() {
-        MaterialAlertDialogBuilder(this, R.style.App_Dialog_NoDim)
+        KojikiAlertDialogBuilder(this, R.style.App_Dialog_NoDim)
             .setTitle(R.string.rpn_remote_service_info_title)
             .setMessage(R.string.rpn_remote_service_info_body)
             .setPositiveButton(R.string.lbl_dismiss, null)

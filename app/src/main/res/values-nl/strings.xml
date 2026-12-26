@@ -4,7 +4,7 @@
     <string name="alert_firewall_accessibility_explanation">白い熊 考直 gebruikt de toegankelijkheidsdienst om bij te houden welke apps in gebruik zijn (voorgrond) versus die welke niet in gebruik zijn (achtergrond). \n \n白い熊 考直 verzamelt geen informatie en bespioneert u op geen enkele manier.</string>
     <string name="status_no_internet">geen internet</string>
     <string name="status_protected_with_private_dns">beschermd met privé dns</string>
-    <string name="dns_explanation_connected" description="The message will be shown when the DNS is connected">Verbonden met RethinkDNS en Firewall</string>
+    <string name="dns_explanation_connected" description="The message will be shown when the DNS is connected">Verbonden met 白い熊 考直 en Firewall</string>
     <string name="status_protected_with_proxy">beschermd met proxy</string>
     <string name="status_protected_with_socks5_private_dns">beschermd met socks5 &amp; private dns</string>
     <string name="notification_action_stop_vpn">STOP</string>
@@ -29,16 +29,16 @@
     <string name="settings_enable_logs">On-device logging inschakelen</string>
     <string name="search_custom_domains"><font size="12">Domeinnamen zoeken</font></string>
     <string name="search_rethinkplus_file_tag"><font size="12">Bloklijsten zoeken</font></string>
-    <string name="settings_socks5_vpn_disabled_error">Start Rethink om verder te gaan.</string>
-    <string name="settings_network_all_networks_desc">Indien ingeschakeld, gebruikt Rethink alle beschikbare netwerken om verbinding te maken met het internet. Indien niet, gebruikt het netwerk dat door Android als <i>actief wordt beschouwd</i>.</string>
+    <string name="settings_socks5_vpn_disabled_error">Start 白い熊 考直 om verder te gaan.</string>
+    <string name="settings_network_all_networks_desc">Indien ingeschakeld, gebruikt 白い熊 考直 alle beschikbare netwerken om verbinding te maken met het internet. Indien niet, gebruikt het netwerk dat door Android als <i>actief wordt beschouwd</i>.</string>
     <string name="settings_ip_network_heading">Kies IP-versie</string>
     <string name="settings_https_heading">HTTP Proxy</string>
     <string name="orbot_http_desc">Bevestigt HTTP CONNECT-tunnel aan Orbot.</string>
-    <string name="orbot_stop_dialog_dns_message">Rethink is ingesteld om DNS queries door te sturen naar Orbot. Verander indien nodig.</string>
+    <string name="orbot_stop_dialog_dns_message">白い熊 考直 is ingesteld om DNS queries door te sturen naar Orbot. Verander indien nodig.</string>
     <string name="settings_socks5_disabled_error">Verbonden met %1$s. Zet het uit om verder te gaan.</string>
     <string name="settings_import_export_heading">Back-up &amp; Herstel</string>
     <string name="settings_https_disabled_error">Verbonden met %1$s. Zet het uit om verder te gaan.</string>
-    <string name="settings_autostart_bootup_desc">Start Rethink bij het opstarten van het apparaat als het actief was voor het afsluiten.</string>
+    <string name="settings_autostart_bootup_desc">Start 白い熊 考直 bij het opstarten van het apparaat als het actief was voor het afsluiten.</string>
     <string name="settings_autostart_bootup_heading">Auto-start bij opstarten (experimenteel)</string>
     <string name="settings_custom_downloader_desc">Indien uitgeschakeld, wordt Android\'s ingebouwde <i>Download Manager</i> gebruikt.</string>
     <string name="settings_app_notification_a13_desc">Meldingsrechten voor de app inschakelen</string>
@@ -68,7 +68,7 @@
     <string name="connection_http3">HTTP3</string>
     <string name="always_on_dialog_heading">VPN altijd aan uitschakelen</string>
     <string name="always_on_dialog_stop_heading">Altijd VPN</string>
-    <string name="always_on_dialog_lockdown_stop_message">RethinkDNS draait VPN in <i>Lockdown</i> mode. Stoppen zou resulteren in verlies van internet connectiviteit op dit gebruikers profiel. Wilt u toch doorgaan?</string>
+    <string name="always_on_dialog_lockdown_stop_message">白い熊 考直 draait VPN in <i>Lockdown</i> mode. Stoppen zou resulteren in verlies van internet connectiviteit op dit gebruikers profiel. Wilt u toch doorgaan?</string>
     <string name="always_on_dialog_positive">Stop</string>
     <string name="always_on_dialog_neutral">Instellingen</string>
     <string name="univ_firewall_dialog_title">IP-regel verwijderen?</string>
@@ -163,9 +163,9 @@
     <string name="settings_ip_text_ipv6">IPv6</string>
     <string name="settings_selected_ip_desc" translatable="false">%1$s</string>
     <string name="settings_notification_heading">Notificatieactie kiezen</string>
-    <string name="settings_notification_desc">Actieknoppen om te tonen bij de Rethink melding: %1$s</string>
+    <string name="settings_notification_desc">Actieknoppen om te tonen bij de 白い熊 考直 melding: %1$s</string>
     <string name="settings_notification_desc3">Geen</string>
-    <string name="settings_notification_dialog_option_1">\nPauze / Stop (standaard):\nToont twee knoppen om Rethink snel te pauzeren en te stoppen.</string>
+    <string name="settings_notification_dialog_option_1">\nPauze / Stop (standaard):\nToont twee knoppen om 白い熊 考直 snel te pauzeren en te stoppen.</string>
     <string name="settings_notification_dialog_option_3">\nGeen:\nToont geen knop.\n</string>
     <string name="settings_selected_theme">Huidig thema: %1$s</string>
     <string name="settings_protocol_translation_dns_inactive">Schakel over naar DNS/DNS+Firewall modus om deze instelling in te schakelen</string>
@@ -215,7 +215,7 @@
     <string name="notification_action_dns_mode">DNS</string>
     <string name="dns_mode_info_explanation_new">DNS-verzoeken bewaken, blokkeren en versleutelen.</string>
     <string name="dns_query_clear_logs_message">Hiermee worden DNS-logboeken op het apparaat verwijderd. Deze operatie is niet omkeerbaar. Wilt u doorgaan?</string>
-    <string name="always_on_dialog_stop_message">Always-on VPN is ingeschakeld voor Rethink. Weet u zeker dat u Rethink toch wilt stoppen?</string>
+    <string name="always_on_dialog_stop_message">Always-on VPN is ingeschakeld voor 白い熊 考直. Weet u zeker dat u 白い熊 考直 toch wilt stoppen?</string>
     <string name="app_mode_dns_low_battery">DNS (batterijbesparing)</string>
     <string name="info_dialog_copy_toast_msg">IP adres gekopieerd.</string>
     <string name="status_strict" description="This is similar to dns_on, but the protection is being provided by the operating system, not by 白い熊 考直.  It is not color-highlighted.">private dns is ingeschakeld</string>
@@ -223,27 +223,27 @@
     <string name="conn_track_clear_logs_message">Dit verwijdert alleen netwerklogs, maar geen firewallregels. Deze operatie is niet omkeerbaar. Wilt u doorgaan?</string>
     <string name="bsct_conn_rule_explanation">&lt;u&gt;#1&lt;/u&gt;: Blokkeert een app om verbinding te maken met het internet. \n &lt;u&gt;#2&lt;/u&gt;: Blokkeert een app om verbinding te maken met een bepaald IP-adres. \n &lt;u&gt;#3&lt;/u&gt;: Blokkeert alle verbindingen wanneer het apparaat is vergrendeld (Universal Firewall). \n &lt;u&gt;#4&lt;/u&gt;: Blokkeert elke app die niet in gebruik is (Universal Firewall). \n &lt;u&gt;#5&lt;/u&gt;: Blokkeert verbindingen wanneer bron app onbekend is (Universal Firewall). \n &lt;u&gt;#6&lt;/u&gt;: Blokkeert alle UDP verkeer behalve DNS (Universal Firewall). \n &lt;u&gt;#7&lt;/u&gt;: Blokkeert verbindingen wanneer DNS wordt omzeild (Universal Firewall).</string>
     <string name="firewall_act_universal_tab">Universeel</string>
-    <string name="always_on_dialog">\"Always-On VPN\" is ingeschakeld op dit apparaat. Om Rethink te starten, ga naar Instellingen app en schakel \"Always-on VPN\" uit.</string>
+    <string name="always_on_dialog">\"Always-On VPN\" is ingeschakeld op dit apparaat. Om 白い熊 考直 te starten, ga naar Instellingen app en schakel \"Always-on VPN\" uit.</string>
     <string name="download_update_dialog_message_ok">U gebruikt de laatste versie al.</string>
     <string name="about_translate_link" translatable="false">https://svc.rethinkdns.com/r/translate</string>
     <string name="firewall_rule_foreground">App Niet in gebruik</string>
     <string name="univ_firewall_rule_1">Alle apps blokkeren wanneer het apparaat is vergrendeld</string>
     <string name="dc_local_block_desc_1">Kies uit 195+ blokkeerlijsten. Klik hier om bloklijsten te downloaden of te configureren.</string>
-    <string name="alert_firewall_accessibility_regrant_explanation">Rethink toegankelijkheidsdienst is gestopt of gecrasht. <i><b>Ga naar Instellingen en Forceer Stop</b></i> van Rethink en start het opnieuw om de <i>Blokkeer elke app die niet in gebruik is</i> functie te gebruiken.\n\nRethink gebruikt de toegankelijkheidsdienst om bij te houden welke apps in gebruik zijn (voorgrond) versus welke niet in gebruik zijn (achtergrond).</string>
+    <string name="alert_firewall_accessibility_regrant_explanation">白い熊 考直 toegankelijkheidsdienst is gestopt of gecrasht. <i><b>Ga naar Instellingen en Forceer Stop</b></i> van 白い熊 考直 en start het opnieuw om de <i>Blokkeer elke app die niet in gebruik is</i> functie te gebruiken.\n\n白い熊 考直 gebruikt de toegankelijkheidsdienst om bij te houden welke apps in gebruik zijn (voorgrond) versus welke niet in gebruik zijn (achtergrond).</string>
     <string name="show_logs_disabled_dns_message">Het loggen van DNS-verzoeken is uitgeschakeld. Om dit opnieuw in te schakelen, gaat u naar <i>Instellingen</i> en schakelt u <i>Inschakelen van on-device logging in.</i></string>
     <string name="firewall_status_unknown">onbekend</string>
     <string name="ct_bs_app_info_error">App Info niet gevonden</string>
     <string name="apps_card_ips_count">%1$s IP- en Poortregel(s)</string>
     <string name="firewall_card_status_active">%1$s apps</string>
-    <string name="hsf_vpn_dialog_message">Rethink gebruikt een lokale VPN tunnel (op het apparaat) om DNS te versleutelen, verbindingen te overzien en firewallregels hand te haven. Uw verkeer wordt niet naar een externe VPN-server gestuurd behalve als u RPN inschakelt of een proxy configureert.</string>
+    <string name="hsf_vpn_dialog_message">白い熊 考直 gebruikt een lokale VPN tunnel (op het apparaat) om DNS te versleutelen, verbindingen te overzien en firewallregels hand te haven. Uw verkeer wordt niet naar een externe VPN-server gestuurd behalve als u RPN inschakelt of een proxy configureert.</string>
     <string name="dc_entries">%1$s invoer »</string>
     <string name="dc_dns_leaks_heading">DNS-lekken voorkomen</string>
     <string name="hsf_start_dialog_positive">Begin</string>
-    <string name="hsf_pause_vpn_failure">Kan niet pauzeren: Rethink niet actief</string>
+    <string name="hsf_pause_vpn_failure">Kan niet pauzeren: 白い熊 考直 niet actief</string>
     <string name="hsf_proxy_chip_text">Proxy actief</string>
     <string name="dc_block_heading">Regels</string>
     <string name="dc_custom_dns_radio">Andere DNS</string>
-    <string name="dc_rethink_dns_radio">Rethink DNS</string>
+    <string name="dc_rethink_dns_radio">白い熊 考直</string>
     <string name="dc_local_block_heading">Blokkeringslijsten op het apparaat</string>
     <string name="dc_dns_website_desc">Haalt websitepictogrammen op van <i>nextdns.io</i> en <i>duckduckgo.com</i>. Verbruikt tot 350 mb aan schijfruimte.</string>
     <string name="univ_firewall_rule_5">Blokkeren wanneer DNS wordt omzeild</string>
@@ -310,10 +310,10 @@
     <string name="dns_proxy_connection_failure_lockdown">Het uitsluiten van %1$s voor %2$s in lockdown modus kan problemen met de internetverbinding veroorzaken.</string>
     <string name="system_dns_connection_failure">Kan de huidige DNS-server niet bepalen</string>
     <string name="settings_local_blocklist_version">Versie: %1$s</string>
-    <string name="accessibility_notification_content">Rethink toegankelijkheidsdienst is gestopt of gecrasht. Het blokkeert niet langer apps op de achtergrond. Tik om opnieuw in te schakelen.</string>
+    <string name="accessibility_notification_content">白い熊 考直 toegankelijkheidsdienst is gestopt of gecrasht. Het blokkeert niet langer apps op de achtergrond. Tik om opnieuw in te schakelen.</string>
     <string name="coming_soon_toast">binnenkort</string>
     <string name="pause_text">gepauzeerd</string>
-    <string name="accessibility_failure_toast">Rethink toegankelijkheidsdienst is gestopt of gecrasht. Het blokkeert niet langer apps op de achtergrond.</string>
+    <string name="accessibility_failure_toast">白い熊 考直 toegankelijkheidsdienst is gestopt of gecrasht. Het blokkeert niet langer apps op de achtergrond.</string>
     <string name="firewall_rule_device_lock">Apparaat vergrendeld</string>
     <string name="other_dns_list_tab2">Dnscrypt</string>
     <string name="other_dns_list_tab3">Dns Proxy</string>
@@ -326,7 +326,7 @@
     <string name="firewall_rule_no_rule_desc">Geen firewall regels kwamen overeen met deze verbinding.</string>
     <string name="firewall_rule_block_http">Onveilige HTTP</string>
     <string name="firewall_rule_new_app_desc"><![CDATA[Deze app maakte verbinding voor de <i>eerste keer</i>.<br><br> Om te veranderen ga naar <i>Universeel</i> tabblad.]]></string>
-    <string name="dc_dns_leaks_desc">Indien ingeschakeld, vangt Rethink alle pakketten op poort 53 op en stuurt deze door naar een door de gebruiker ingesteld DNS eindpunt.</string>
+    <string name="dc_dns_leaks_desc">Indien ingeschakeld, vangt 白い熊 考直 alle pakketten op poort 53 op en stuurt deze door naar een door de gebruiker ingesteld DNS eindpunt.</string>
     <string name="firewall_rule_isolate_desc"><![CDATA[Een door de gebruiker ingestelde firewallregel blokkeerde deze <i>app</i> door verbinding te maken met andere dan <i>omzeilde IP\'s</i>.<br><br> Om te wijzigen ga naar het <i>Alle Apps</i> tabblad.]]></string>
     <string name="firewall_rule_global_lockdown_desc"><![CDATA[Deze verbinding is geblokkeerd omdat universele lockdown is ingesteld.<br><br> Om dit te veranderen ga naar <i>Universeel</i> tabblad.]]></string>
     <string name="ada_app_status_isolate">is geïsoleerd; alleen vertrouwde IPs en domeinen toegestaan</string>
@@ -343,9 +343,9 @@
     <string name="configure_dns_crypt">DNSCrypt: %1$s resolvers</string>
     <string name="download_update_dialog_trylater_title">Ik kan nu niet updaten</string>
     <string name="title_about">Over</string>
-    <string name="accessibility_service_description">Rethink gebruikt de toegankelijkheidsdienst om achtergrondtoepassingen te detecteren en te firewallen. Rethink verzamelt of verkoopt geen informatie.</string>
+    <string name="accessibility_service_description">白い熊 考直 gebruikt de toegankelijkheidsdienst om achtergrondtoepassingen te detecteren en te firewallen. 白い熊 考直 verzamelt of verkoopt geen informatie.</string>
     <string name="finish">Einde</string>
-    <string name="slide_1_desc">Rethink is een open source software ondersteund door het Mozilla Builders MVP programma, en de FOSS United Foundation.</string>
+    <string name="slide_1_desc">白い熊 考直 is een open source software ondersteund door het Mozilla Builders MVP programma, en de FOSS United Foundation.</string>
     <string name="allow">Toestaan</string>
     <string name="untracked">Ongetraceerd</string>
     <string name="isolate">Isoleren</string>
@@ -454,7 +454,7 @@
     <string name="firewall_rule_block_app_desc"><![CDATA[Een door de gebruiker ingestelde firewallregel blokkeerde deze <i>app</i>.<br><br> Om te wijzigen ga naar <i>Alle Apps</i> tabblad.]]></string>
     <string name="firewall_rule_global_lockdown">Lockdown</string>
     <string name="settings_ptrans_desc">Vertaal uitgaand IPv6-verkeer naar IPv4 op het apparaat. Inschakelen als u verbonden bent met een netwerk dat alleen uit IPv4 bestaat.</string>
-    <string name="settings_allow_bypass_desc">Sta toe dat aanvragende apps toegang hebben tot alle beschikbare netwerken. Deze apps kunnen de VPN-tunnel van Rethink on-demand omzeilen. Sommige audio/video-conferentie apps zoals Zoom en Meet kunnen dit nodig hebben om goed te functioneren.</string>
+    <string name="settings_allow_bypass_desc">Sta toe dat aanvragende apps toegang hebben tot alle beschikbare netwerken. Deze apps kunnen de VPN-tunnel van 白い熊 考直 on-demand omzeilen. Sommige audio/video-conferentie apps zoals Zoom en Meet kunnen dit nodig hebben om goed te functioneren.</string>
     <string name="orbot_stop_dialog_title">Handmatige tussenkomst vereist</string>
     <string name="cd_custom_dns_proxy_title">Aangepaste DNS-proxy</string>
     <string name="cd_custom_dns_proxy_name_default">Proxy</string>
@@ -521,10 +521,10 @@
     <string name="settings_locale_dialog_neutral" translatable="true">Help met het vertalen van deze app</string>
     <string name="settings_biometeric_heading" translatable="true">App-vergrendeling inschakelen</string>
     <string name="settings_default_dns_heading" translatable="true">Kies een Bootstrap DNS</string>
-    <string name="hs_biometeric_desc" translatable="true">Gebruik biometrische authenticatie om Rethink te ontgrendelen</string>
+    <string name="hs_biometeric_desc" translatable="true">Gebruik biometrische authenticatie om 白い熊 考直 te ontgrendelen</string>
     <string name="hs_biometeric_error" translatable="true">Fout bij biometrische authenticatie</string>
     <string name="collecting_logs_progress_text" translatable="true">Wordt vastgelegd…</string>
-    <string name="notif_channel_desc_vpn_failure" translatable="true">Informeer wanneer RethinkDNS wordt gestopt door Android of door een andere VPN app</string>
+    <string name="notif_channel_desc_vpn_failure" translatable="true">Informeer wanneer 白い熊 考直 wordt gestopt door Android of door een andere VPN app</string>
     <string name="cd_toast_deleted" translatable="true">Domein verwijderd uit aangepaste lijst</string>
     <string name="build__flavor_fdroid" translatable="true">fdroid</string>
     <string name="cd_dialog_error_invalid_domain" translatable="true">Ongeldige URL of domeinnaam</string>
@@ -539,7 +539,7 @@
     <string name="download_update_dialog_message_ok_title" translatable="true">Bijgewerkt!</string>
     <string name="settings_locale_dialog_title" translatable="true">Kies uw voorkeurstaal</string>
     <string name="public_key_copy_toast_msg" translatable="true">Publieke sleutel gekopieerd.</string>
-    <string name="notif_channel_desc_vpn_notification" translatable="true">Informeren wanneer Rethink actief is en op de achtergrond draait</string>
+    <string name="notif_channel_desc_vpn_notification" translatable="true">Informeren wanneer 白い熊 考直 actief is en op de achtergrond draait</string>
     <string name="new_app_bulk_notification_title" translatable="true">Opgelet</string>
     <string name="notif_channel_desc_proxy_failure" translatable="true">Waarschuwing voor proxy-fouten en anomalieën</string>
     <string name="notif_dialog_pause_dialog_neutral" translatable="true">Toon</string>
@@ -599,7 +599,7 @@
     <string name="cd_dialog_title" translatable="true">Domeinregel toevoegen</string>
     <string name="lbl_wildcard" translatable="true">Jokerteken</string>
     <string name="status_failing" description="This text appears if the connection is currently not working correctly. [CHAR_LIMIT=NONE]" translatable="true">wordt mislukt</string>
-    <string name="settings_allow_lan_desc" translatable="true">LAN, loopback, broadcast, en link-local routes uitsluiten van Rethink\'s VPN tunnel.</string>
+    <string name="settings_allow_lan_desc" translatable="true">LAN, loopback, broadcast, en link-local routes uitsluiten van 白い熊 考直\'s VPN tunnel.</string>
     <string name="new_app_notification_action_toast_allow" translatable="true">Netwerkverbinding toegestaan voor de app</string>
     <string name="ci_dialog_error_invalid_ip" translatable="true">Ongeldig IP-adres, subnet of poort.</string>
     <string name="hs_biometeric_failed" translatable="true">Biometrische authenticatie mislukt</string>
@@ -629,7 +629,7 @@
     <string name="lbl_optional" translatable="true">(optioneel)</string>
     <string name="lbl_allowed_ips" translatable="true">Toegestane IPs</string>
     <string name="lbl_save" translatable="true">Opslaan</string>
-    <string name="private_dns_dialog_desc" translatable="true">Rethink\'s DNS instellingen worden overschreven door Android\'s Privé DNS.\n\nOm Rethink\'s DNS te gebruiken gaat u naar de Instellingen van Android en schakelt u \"Privé DNS\" uit.</string>
+    <string name="private_dns_dialog_desc" translatable="true">白い熊 考直\'s DNS instellingen worden overschreven door Android\'s Privé DNS.\n\nOm 白い熊 考直\'s DNS te gebruiken gaat u naar de Instellingen van Android en schakelt u \"Privé DNS\" uit.</string>
     <string name="local_blocklist_redownload" translatable="true">Bijgewerkt!</string>
     <string name="hs_biometeric_feature_not_supported" translatable="true">Biometrische authenticatie wordt niet ondersteund of uitgeschakeld op dit apparaat</string>
     <string name="about_connect" translatable="true">Contact</string>
@@ -641,7 +641,7 @@
     <string name="ci_trust_initial" translatable="true">T</string>
     <string name="ci_trust_txt" translatable="true">Vertrouwd</string>
     <string name="settings_orbot_heading" translatable="true">Orbot Configureren</string>
-    <string name="new_app_notification_content" translatable="true">Rethink blokkeerde onlangs geïnstalleerde app, %1$s.</string>
+    <string name="new_app_notification_content" translatable="true">白い熊 考直 blokkeerde onlangs geïnstalleerde app, %1$s.</string>
     <string name="notif_dialog_pause_dialog_positive" translatable="true">Hervatten</string>
     <string name="notif_channel_vpn_failure" translatable="true">Inactieve VPN</string>
     <string name="notif_channel_firewall_alerts" translatable="true">Firewall waarschuwingen</string>
@@ -658,7 +658,7 @@
     <string name="cd_dns_alg_desc" translatable="true">Uniek IP toewijzen per DNS aanvraag.</string>
     <string name="cd_dns_alg_heading" translatable="true">Geavanceerde DNS-filtering (experimenteel)</string>
     <string name="ctbs_app_info_not_available_toast" translatable="true">App instellingen pagina niet gevonden</string>
-    <string name="new_app_bulk_notification_content" translatable="true">Rethink blokkeerde %1$s nieuwe apps. Tik om te bekijken of te wijzigen.</string>
+    <string name="new_app_bulk_notification_content" translatable="true">白い熊 考直 blokkeerde %1$s nieuwe apps. Tik om te bekijken of te wijzigen.</string>
     <string name="category_name_sys_components" translatable="true">Systeemcomponenten</string>
     <string name="cd_dialog_desc" translatable="true">Een URL of domeinnaam met een optioneel jokerteken: *.test.com, test.com/test</string>
     <string name="cd_blocked_initial" translatable="true">B</string>
@@ -704,17 +704,17 @@
     <string name="rethink_empty_state_desc" translatable="true">Download of configureer een blokkeerlijst om te beginnen.</string>
     <string name="settings_mobile_metered_heading" translatable="true">Mobiele netwerken met datalimiet meten</string>
     <string name="settings_mobile_metered_desc" translatable="true">Alleen mobiele netwerken als netwerken met datalimiet behandelen, de rest als netwerken zonder datalimiet.</string>
-    <string name="settings_exclude_proxy_apps_desc" translatable="true">Als dit is uitgeschakeld, worden proxy-apps (SOCKS5, HTTP, DNS) uitgesloten van de VPN-tunnel van Rethink.</string>
+    <string name="settings_exclude_proxy_apps_desc" translatable="true">Als dit is uitgeschakeld, worden proxy-apps (SOCKS5, HTTP, DNS) uitgesloten van de VPN-tunnel van 白い熊 考直.</string>
     <string name="settings_lock_down_proxy_desc" translatable="true">U kunt geen proxy\'s instellen wanneer de VPN in de modus Alleen DNS draait.</string>
-    <string name="orbot_explanation" translatable="true">Orbot is een gratis proxy-app waarmee andere apps &lt;u&gt;veiliger&lt;/u&gt; gebruik kunnen maken van internet.\nOrbot gebruikt &lt;u&gt;Tor&lt;/u&gt; om uw internetverkeer te versleutelen, wat u helpt &lt;u&gt;censuur te omzeilen&lt;/u&gt; en beschermt tegen vormen van &lt;u&gt;netwerkbewaking&lt;/u&gt; die uw persoonlijke vrijheid en privacy bedreigen.\n&lt;u&gt;TCP-proxy&lt;/u&gt;: Rethink stuurt alleen TCP-verbindingen van &lt;i&gt;opgenomen&lt;/i&gt; apps door naar Orbot.\n&lt;u&gt;HTTP-proxy&lt;/u&gt;: Rethink &lt;i&gt;maakt&lt;/i&gt; een HTTP CONNECT-tunnel naar Orbot en stuurt alleen TCP-verbindingen van &lt;i&gt;opgenomen&lt;/i&gt; apps door.</string>
+    <string name="orbot_explanation" translatable="true">Orbot is een gratis proxy-app waarmee andere apps &lt;u&gt;veiliger&lt;/u&gt; gebruik kunnen maken van internet.\nOrbot gebruikt &lt;u&gt;Tor&lt;/u&gt; om uw internetverkeer te versleutelen, wat u helpt &lt;u&gt;censuur te omzeilen&lt;/u&gt; en beschermt tegen vormen van &lt;u&gt;netwerkbewaking&lt;/u&gt; die uw persoonlijke vrijheid en privacy bedreigen.\n&lt;u&gt;TCP-proxy&lt;/u&gt;: 白い熊 考直 stuurt alleen TCP-verbindingen van &lt;i&gt;opgenomen&lt;/i&gt; apps door naar Orbot.\n&lt;u&gt;HTTP-proxy&lt;/u&gt;: 白い熊 考直 &lt;i&gt;maakt&lt;/i&gt; een HTTP CONNECT-tunnel naar Orbot en stuurt alleen TCP-verbindingen van &lt;i&gt;opgenomen&lt;/i&gt; apps door.</string>
     <string name="settings_go_log_desc" translatable="true">Voor foutopsporingsdoeleinden</string>
-    <string name="settings_rinr_desc_disabled" translatable="true">Stuur Rethinks eigen verkeer, zoals downloads van blokkeerlijsten, connectiviteitscontroles en DNS-verbindingen, terug door de tunnel.</string>
-    <string name="settings_rinr_desc_enabled" translatable="true">Rethinks eigen verkeer door de tunnel sturen. Schakel dit uit, tenzij u weet wat je doet.</string>
+    <string name="settings_rinr_desc_disabled" translatable="true">Stuur 白い熊 考直s eigen verkeer, zoals downloads van blokkeerlijsten, connectiviteitscontroles en DNS-verbindingen, terug door de tunnel.</string>
+    <string name="settings_rinr_desc_enabled" translatable="true">白い熊 考直s eigen verkeer door de tunnel sturen. Schakel dit uit, tenzij u weet wat je doet.</string>
     <string name="settings_rinr_btmsht_title" translatable="true">Loopback (experimenteel)</string>
-    <string name="settings_rinr_btmsht_desc" translatable="true">In de Loopback-modus kan Rethink zijn eigen netwerkverkeer omleiden. Dit betekent dat Rethink IP- en domeinregels, algemene firewallregels en proxyregels kan toepassen op zijn eigen verkeer alsof het een gewone app is. Hoewel Loopback meer controle biedt, is het gedrag dat hieruit voortkomt niet altijd wenselijk.\n\n\nHet wordt aanbevolen om Rethink uit te sluiten van firewall-, DNS- en proxyregels. Dit heeft geen invloed op netwerkmonitoring of logboeken, maar alleen op de regels.\n\n\nIn de Loopback-modus wordt Proxy Lockdown voorlopig niet afgedwongen.</string>
-    <string name="settings_rinr_exempt_btn" translatable="true">Rethink uitsluiten</string>
+    <string name="settings_rinr_btmsht_desc" translatable="true">In de Loopback-modus kan 白い熊 考直 zijn eigen netwerkverkeer omleiden. Dit betekent dat 白い熊 考直 IP- en domeinregels, algemene firewallregels en proxyregels kan toepassen op zijn eigen verkeer alsof het een gewone app is. Hoewel Loopback meer controle biedt, is het gedrag dat hieruit voortkomt niet altijd wenselijk.\n\n\nHet wordt aanbevolen om 白い熊 考直 uit te sluiten van firewall-, DNS- en proxyregels. Dit heeft geen invloed op netwerkmonitoring of logboeken, maar alleen op de regels.\n\n\nIn de Loopback-modus wordt Proxy Lockdown voorlopig niet afgedwongen.</string>
+    <string name="settings_rinr_exempt_btn" translatable="true">白い熊 考直 uitsluiten</string>
     <string name="app_info_rethink_warning_title" translatable="true">Let op</string>
-    <string name="app_info_rethink_warning_desc" translatable="true">U staat op het punt de firewallregels voor Rethink te wijzigen. Omdat Rethink de VPN-tunnel beheert, kan het toestaan, blokkeren of isoleren van het eigen verkeer van Rethink de netwerktoegang volledig verbreken.</string>
+    <string name="app_info_rethink_warning_desc" translatable="true">U staat op het punt de firewallregels voor 白い熊 考直 te wijzigen. Omdat 白い熊 考直 de VPN-tunnel beheert, kan het toestaan, blokkeren of isoleren van het eigen verkeer van 白い熊 考直 de netwerktoegang volledig verbreken.</string>
     <string name="app_info_rethink_warning_proceed" translatable="true">Ik begrijp het</string>
     <string name="rethink_home_screen_warning" translatable="true">kan de verbinding beïnvloeden ⚠️</string>
     <string name="settings_theme_dialog_themes_5" translatable="true">Licht plus</string>
@@ -741,8 +741,8 @@
     <string name="hsf_packet_capture_chip_text" translatable="true">Packet capture actief</string>
     <string name="hsf_packet_capture_chip_disabled_toast" translatable="true">Pakketregistratie uitgeschakeld</string>
     <string name="battery_optimization_dialog_heading" translatable="true">%1$s uitschakelen</string>
-    <string name="restrict_dialog_message" translatable="true"><i>%1$s</i> kan leiden tot verlies van de verbinding. Wijzig de instelling zodat Rethink gegevens en andere bronnen op de achtergrond kan gebruiken.</string>
-    <string name="sponser_dialog_usage_msg" translatable="true">U gebruikt Rethink al <b>%1$s dagen</b>, wat neerkomt op gebruikskosten van <b>$%2$s</b>. Zou u willen overwegen om de ontwikkeling te steunen?</string>
+    <string name="restrict_dialog_message" translatable="true"><i>%1$s</i> kan leiden tot verlies van de verbinding. Wijzig de instelling zodat 白い熊 考直 gegevens en andere bronnen op de achtergrond kan gebruiken.</string>
+    <string name="sponser_dialog_usage_msg" translatable="true">U gebruikt 白い熊 考直 al <b>%1$s dagen</b>, wat neerkomt op gebruikskosten van <b>$%2$s</b>. Zou u willen overwegen om de ontwikkeling te steunen?</string>
     <string name="dc_global_heading" translatable="true">Globaal</string>
     <string name="dc_proxy_dns_desc" translatable="true">DNS niet via Always-on WireGuard, SOCKS5- of HTTP-proxy\'s laten lopen.</string>
     <string name="dc_block_unknown_heading" translatable="true">DNS van onbekende bron blokkeren</string>
@@ -985,7 +985,7 @@
     <string name="ssv_most_contacted_ips_heading" description="This label will appear on the stats screen as a header for most visited ips" translatable="true">meest gecontacteerde ips</string>
     <string name="ssv_most_blocked_ips_heading" description="This label will appear on the stats screen as a header for most blocked ips" translatable="true">Meeste geblokkeerde ip\'s</string>
     <string name="ssv_most_blocked_countries_heading" description="This label will appear on the stats screen as a header for most blocked domains by country" translatable="true">de meest geblokkeerde landen</string>
-    <string name="ssv_toast_start_rethink" description="This label will appear on the stats screen as toast to start Rethink app" translatable="true">Start Rethink</string>
+    <string name="ssv_toast_start_rethink" description="This label will appear on the stats screen as toast to start Rethink app" translatable="true">Start 白い熊 考直</string>
     <string name="ssv_see_more" translatable="true">alles tonen</string>
     <string name="bad_config_reason_invalid_key" translatable="true">Ongeldige sleutel</string>
     <string name="bad_config_reason_invalid_number" translatable="true">Ongeldig nummer</string>
@@ -1110,7 +1110,7 @@
     <string name="ctbs_app_notes_save_failed" translatable="true">Notities opslaan mislukt</string>
     <string name="wg_automation_action_resume" translatable="true">hervatten</string>
     <string name="settings_tunnel_metered" translatable="true">Altijd met een datalimiet</string>
-    <string name="settings_tunnel_metered_desc" translatable="true">Markeer Rethink\'s VPN-tunnel als een netwerk met een datalimiet om apps te beïnvloeden om minder data te gebruiken. Waarschuwing: Dit zorgt er mogelijk voor dat app grote up- &amp; downloads, zoals back-ups, pauzeren.</string>
+    <string name="settings_tunnel_metered_desc" translatable="true">Markeer 白い熊 考直\'s VPN-tunnel als een netwerk met een datalimiet om apps te beïnvloeden om minder data te gebruiken. Waarschuwing: Dit zorgt er mogelijk voor dat app grote up- &amp; downloads, zoals back-ups, pauzeren.</string>
     <string name="lbl_unselect_all" translatable="true">deselecteer alle</string>
     <string name="lbl_wireguard_socks5" translatable="true">WireGuard &amp; SOCKS5</string>
     <string name="proxy_app_routed_via" translatable="true">Via %1$s gerouteerd</string>

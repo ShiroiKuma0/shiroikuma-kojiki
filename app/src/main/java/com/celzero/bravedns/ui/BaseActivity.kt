@@ -122,6 +122,21 @@ abstract class BaseActivity(@LayoutRes contentLayoutId: Int = 0) :
         if (BackupHelper.isRestoreRestartPending && !BackupHelper.isRestoreRestartScheduled) {
             onPendingRestoreRestart()
         }
+        // Fork (白い熊 考直): track whether the "Custom" theme is active (adapters read
+        // CustomUi.customThemeActive to colour their own state-dependent views, e.g. firewall toggles)
+        // and apply the runtime CustomUi pass. BaseActivity is the app-wide chokepoint on v0.5.5v —
+        // it replaces the Application.onActivityResumed hook used on the v0.5.5u base.
+        val custom = Themes.isCustomTheme(persistentState.theme)
+        CustomUi.customThemeActive = custom
+        // Mirror onto the main-source flag so main-only helpers (Utilities' toasts) can theme too.
+        Themes.customThemeActive = custom
+        if (custom) {
+            CustomUi.applyTo(this)
+        }
+        // Fork (白い熊 考直): remember this screen so re-opening the app from the launcher lands
+        // back on it instead of on the home screen (see KojikiLastScreen for the why).
+        KojikiLastScreen.record(this)
+        com.celzero.bravedns.customui.KojikiBottomBar.attach(this) // fork: the bar on Apps, Logs, WireGuard
     }
 
     /** Hook invoked when a background restore finished and requires a process restart. */
@@ -179,25 +194,6 @@ abstract class BaseActivity(@LayoutRes contentLayoutId: Int = 0) :
         lp.width = target
         lp.gravity = Gravity.CENTER_HORIZONTAL
         child.layoutParams = lp
-    }
-
-    override fun onResume() {
-        super.onResume()
-        // Fork (白い熊 考直): track whether the "Custom" theme is active (adapters read
-        // CustomUi.customThemeActive to colour their own state-dependent views, e.g. firewall toggles)
-        // and apply the runtime CustomUi pass. BaseActivity is the app-wide chokepoint on v0.5.5v —
-        // it replaces the Application.onActivityResumed hook used on the v0.5.5u base.
-        val custom = Themes.isCustomTheme(persistentState.theme)
-        CustomUi.customThemeActive = custom
-        // Mirror onto the main-source flag so main-only helpers (Utilities' toasts) can theme too.
-        Themes.customThemeActive = custom
-        if (custom) {
-            CustomUi.applyTo(this)
-        }
-        // Fork (白い熊 考直): remember this screen so re-opening the app from the launcher lands
-        // back on it instead of on the home screen (see KojikiLastScreen for the why).
-        KojikiLastScreen.record(this)
-        com.celzero.bravedns.customui.KojikiBottomBar.attach(this) // fork: the bar on Apps, Logs, WireGuard
     }
 
     /**

@@ -650,7 +650,7 @@
     <string name="kojiki_gwh_use">以後この設定を使います。すべてがこの設定を経由し、全体 WireGuard が切なら入にします。保持はしません。応答しなくなれば、ほかの設定へ移ります。保持中の場所は解除します。</string>
     <string name="kojiki_gwh_release">アプリをこの設定から外します。以後は全体の設定を経由し、全体 WireGuard が切のときはアプリの規則に従います。</string>
     <string name="kojiki_home_dns">DNS</string>
-    <string name="kojiki_homeh_dns">端末の名前解決に答えるリゾルバー、その接続状態、応答にかかる時間を表示します。押すと DNS の設定を開きます。</string>
+    <string name="kojiki_homeh_dns">端末の名前解決に答えるリゾルバ、その接続状態、応答にかかる時間を表示します。押すと DNS の設定を開きます。</string>
     <string name="kojiki_home_rate">通信速度</string>
     <string name="kojiki_homeh_rate">いまトンネルを通っている通信量です。送信 (▲) と受信 (▼)。</string>
     <string name="kojiki_home_rules">全体のファイアウォール規則</string>
@@ -760,6 +760,7 @@
     <string name="kojiki_ff_src_worker">バックグラウンド処理</string>
     <string name="kojiki_ff_src_manager">管理処理</string>
     <string name="kojiki_ff_src_proxy">プロキシ</string>
+    <string name="kojiki_ff_src_automation">自動化</string>
     <string name="kojiki_ff_refresh">更新</string>
     <string name="kojiki_ff_severity">重要度</string>
     <string name="kojiki_ff_level">記録の水準</string>

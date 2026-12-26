@@ -1911,8 +1911,7 @@ class BraveVPNService : VpnService(), ConnectionMonitor.NetworkListener, Network
                 val latest = KojikiRoaming.filterExcluded(FirewallManager.getExcludedApps())
                 if (Sets.symmetricDifference(excludedApps, latest).isEmpty()) return@io
                 Logger.i(LOG_TAG_VPN, "roaming: excluded-apps list changed, restart vpn")
-                vpnRestartTrigger.value =
-                    "roaming: ${latest.size} excluded apps, at: ${elapsedRealtime()}"
+                requestVpnRestart("roaming: ${latest.size} excluded apps, at: ${elapsedRealtime()}")
             } catch (e: Exception) {
                 Logger.e(LOG_TAG_VPN, "roaming: err checking excluded apps ${e.message}", e)
             }
@@ -3492,9 +3491,13 @@ class BraveVPNService : VpnService(), ConnectionMonitor.NetworkListener, Network
 
     // suspending variant for callers that must not race the teardown (restore)
     suspend fun signalStopServiceAwait(reason: String, userInitiated: Boolean = true) {
+        KojikiNetDiag.onEvent("vpn stop (await): $reason (user? $userInitiated)")
         kojikiStopping = true // fork: see signalStopService
+        KojikiCarLink.onVpnStopped()
         persistentState.setVpnEnabled(false)
-        if (!userInitiated) notifyUserOnVpnFailure()
+        val error = if (userInitiated) null else kojikiRefusal()
+        KojikiStopRecord.record(this, reason, error, userInitiated)
+        if (!userInitiated) notifyUserOnVpnFailure(reason, error)
         val stopGen = startGeneration.get()
         val stopStartId = latestStartId
         vpnStopRequested.set(true)
@@ -3628,7 +3631,7 @@ class BraveVPNService : VpnService(), ConnectionMonitor.NetworkListener, Network
 
     fun kojikiForceEngineRestart(reason: String) {
         kojikiRecycleFlag.set(true)
-        vpnRestartTrigger.value = reason
+        requestVpnRestart(reason)
     }
 
     // Fork (白い熊 考直): why makeOrUpdateVpnAdapter last failed (an exception there), else the engine's

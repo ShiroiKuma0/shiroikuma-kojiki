@@ -1985,7 +1985,7 @@ class ConnectionMonitor(private val context: Context, private val networkListene
                     sb.append("\n    netid ${netId(n.networkHandle)} ${lp?.interfaceName ?: "?"} (${prop.networkType}): ")
                     sb.append(
                         if (lp == null) "no link properties"
-                        else "internet=${hasInternet(n)} validated=${isValidated(n)} captive=${isCaptivePortal(n)} default route v4=$r4 v6=$r6"
+                        else "internet=${hasInternet(n)} validated=${cm.getNetworkCapabilities(n)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true} captive=${cm.getNetworkCapabilities(n)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL) == true} default route v4=$r4 v6=$r6"
                     )
                 }
                 KojikiNetDiag.onEvent(sb.toString())

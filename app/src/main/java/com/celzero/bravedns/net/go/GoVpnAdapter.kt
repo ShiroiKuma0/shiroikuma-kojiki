@@ -1240,7 +1240,7 @@ class GoVpnAdapter : KoinComponent {
 
     suspend fun hopStatus(src: String, hop: String): Pair<Int?, String> {
         return try {
-            val status = tunnel.proxies.getProxy(src).router().via().status()
+            val status = (kojikiProxyOrNull(src) ?: throw IllegalStateException("no proxy $src")).router().via().status()
             Logger.v(LOG_TAG_VPN, "$TAG hop $src -> $hop; status: $status")
             Pair(status, "")
         } catch (e: Exception) {
@@ -3367,7 +3367,7 @@ class GoVpnAdapter : KoinComponent {
     private suspend fun probeReaches(id: String, isRpn: Boolean, ips: String): Boolean {
         return try {
             val router =
-                if (isRpn) getWinByKey(id)?.router() else getProxies()?.getProxy(id)?.router()
+                if (isRpn) getWinByKey(id)?.router() else kojikiProxyOrNull(id)?.router()
             if (router == null) {
                 Logger.w(LOG_TAG_VPN, "$TAG proxy reaches($id): no router, treating unreachable")
                 return false
@@ -3558,7 +3558,7 @@ class GoVpnAdapter : KoinComponent {
         }
 
         return try {
-            tunnel.proxies.getProxy(id).client()
+            kojikiProxyOrNull(id)?.client()
         } catch (e: Exception) {
             Logger.w(LOG_TAG_PROXY, "$TAG err get wg client info by id($id): ${e.message}")
             null
@@ -4153,7 +4153,9 @@ class GoVpnAdapter : KoinComponent {
                 val sid = server.id().orEmpty().ifEmpty { serverId(key.type, key.serverKey) }
                 discardRemoteService(tunnel.services, server, sid)
             }
-            tunnel.services?.removeAll()
+            // Fork (白い熊 考直): no removeAll() while the tunnel is up — the engine's servers also
+            // hold the fork's per-profile local proxies (KojikiWgProxy, ids "wg<n>"), and this runs
+            // on every start without RPN. Upstream's own servers are removed one by one above.
             Logger.i(LOG_TAG_VPN, "$TAG all remote services stopped")
         } catch (e: Exception) {
             Logger.e(LOG_TAG_VPN, "$TAG err stop all remote services: ${e.message}", e)

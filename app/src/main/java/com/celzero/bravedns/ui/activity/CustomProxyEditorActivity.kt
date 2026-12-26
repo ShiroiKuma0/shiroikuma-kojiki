@@ -62,7 +62,7 @@ import com.celzero.bravedns.util.Utilities.showToastUiCentered
 import com.celzero.bravedns.util.handleFrostEffectIfNeeded
 import com.celzero.bravedns.util.restoreFrost
 import com.celzero.firestack.backend.RouterStats
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.celzero.bravedns.customui.KojikiAlertDialogBuilder
 import com.google.android.material.textfield.TextInputLayout
 import dev.androidbroadcast.vbpd.viewBinding
 import java.net.URI
@@ -976,7 +976,7 @@ class CustomProxyEditorActivity : BaseActivity(R.layout.activity_custom_proxy_ed
 
     private fun showForwarderDialog(names: List<String>, checked: Int) {
         val dialog =
-            MaterialAlertDialogBuilder(this, R.style.App_Dialog_NoDim)
+            KojikiAlertDialogBuilder(this, R.style.App_Dialog_NoDim)
                 .setTitle(R.string.socks5_forwarder_title)
                 .setSingleChoiceItems(names.toTypedArray(), checked) { d, which ->
                     d.dismiss()
@@ -1016,7 +1016,7 @@ class CustomProxyEditorActivity : BaseActivity(R.layout.activity_custom_proxy_ed
             if (isCurrentlyActive) R.string.proxy_editor_delete_msg_active
             else R.string.proxy_editor_delete_msg
         val dialog =
-            MaterialAlertDialogBuilder(this, R.style.App_Dialog_NoDim)
+            KojikiAlertDialogBuilder(this, R.style.App_Dialog_NoDim)
                 .setTitle(getString(R.string.wg_ssid_delete_confirmation, title))
                 .setMessage(msgRes)
                 .setPositiveButton(R.string.lbl_delete) { _, _ -> deleteProfile(ep) }
@@ -1056,7 +1056,7 @@ class CustomProxyEditorActivity : BaseActivity(R.layout.activity_custom_proxy_ed
 
     private fun showDiscardDialog() {
         val dialog =
-            MaterialAlertDialogBuilder(this, R.style.App_Dialog_NoDim)
+            KojikiAlertDialogBuilder(this, R.style.App_Dialog_NoDim)
                 .setTitle(R.string.socks5_discard_title)
                 .setPositiveButton(R.string.notif_dialog_pause_dialog_negative) { _, _ ->
                     discardCallback.isEnabled = false

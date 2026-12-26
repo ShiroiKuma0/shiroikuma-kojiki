@@ -120,6 +120,8 @@ object KojikiRoleTable {
         KojikiRole("warning", R.color.kj_warning, KojikiArea.STATUS, "Warning", R.string.kojiki_role_label_warning) { s -> 0xFFFFD149.toInt() },
         KojikiRole("info", R.color.kj_info, KojikiArea.STATUS, "Information", R.string.kojiki_role_label_info) { s -> 0xFF64B5F6.toInt() },
         KojikiRole("golden", R.color.kj_golden, KojikiArea.STATUS, "Golden mark", R.string.kojiki_role_label_golden) { s -> 0xFFC9A000.toInt() },
+        KojikiRole("upload", R.color.kj_upload, KojikiArea.STATUS, "Upload — data sent, in charts", R.string.kojiki_role_label_upload) { s -> 0xFF74ACD9.toInt() },
+        KojikiRole("download", R.color.kj_download, KojikiArea.STATUS, "Download — data received, in charts", R.string.kojiki_role_label_download) { s -> 0xFFAD98E0.toInt() },
         KojikiRole("control_bad", R.color.kj_control_bad, KojikiArea.STATUS, "An activated control that warns", R.string.kojiki_role_label_control_bad) { s -> s.r("error") },
         KojikiRole("icon_stroke", R.color.kj_icon_stroke, KojikiArea.ICONS, "Line icons", R.string.kojiki_role_label_icon_stroke) { s -> s.ac },
         KojikiRole("icon_fill", R.color.kj_icon_fill, KojikiArea.ICONS, "Fill of line icons (clear by default)", R.string.kojiki_role_label_icon_fill) { s -> 0x00000000 },

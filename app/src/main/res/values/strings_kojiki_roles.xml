@@ -86,6 +86,8 @@
     <string name="kojiki_role_label_warning">Warning</string>
     <string name="kojiki_role_label_info">Information</string>
     <string name="kojiki_role_label_golden">Golden mark</string>
+    <string name="kojiki_role_label_upload">Upload — data sent, in charts</string>
+    <string name="kojiki_role_label_download">Download — data received, in charts</string>
     <string name="kojiki_role_label_control_bad">An activated control that warns</string>
     <string name="kojiki_role_label_icon_stroke">Line icons</string>
     <string name="kojiki_role_label_icon_fill">Fill of line icons (clear by default)</string>

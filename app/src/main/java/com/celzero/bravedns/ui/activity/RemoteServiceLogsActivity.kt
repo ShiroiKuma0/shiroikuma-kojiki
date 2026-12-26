@@ -41,7 +41,7 @@ import com.celzero.bravedns.util.Utilities.isAtleastQ
 import com.celzero.bravedns.util.handleFrostEffectIfNeeded
 import com.celzero.bravedns.util.restoreFrost
 import com.celzero.bravedns.viewmodel.RemoteServiceLogsViewModel
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.celzero.bravedns.customui.KojikiAlertDialogBuilder
 import dev.androidbroadcast.vbpd.viewBinding
 import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.viewModel
@@ -174,7 +174,7 @@ class RemoteServiceLogsActivity :
     }
 
     private fun showClearDialog() {
-        MaterialAlertDialogBuilder(this, R.style.App_Dialog_NoDim)
+        KojikiAlertDialogBuilder(this, R.style.App_Dialog_NoDim)
             .setTitle(R.string.rpn_remote_service_logs_clear_title)
             .setMessage(R.string.rpn_remote_service_logs_clear_desc)
             .setCancelable(true)
@@ -190,7 +190,7 @@ class RemoteServiceLogsActivity :
 
     private fun showConnectionDetailsDialog(log: RemoteServiceLog) {
         val details = RemoteServiceLogFormatter.detailText(this, log)
-        MaterialAlertDialogBuilder(this, R.style.App_Dialog_NoDim)
+        KojikiAlertDialogBuilder(this, R.style.App_Dialog_NoDim)
             .setTitle(R.string.rpn_remote_service_logs_detail_title)
             .setMessage(details)
             .setPositiveButton(R.string.close) { dialog, _ -> dialog.dismiss() }

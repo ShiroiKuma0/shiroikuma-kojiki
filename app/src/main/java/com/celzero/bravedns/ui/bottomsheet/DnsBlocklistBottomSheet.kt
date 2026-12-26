@@ -276,7 +276,7 @@ class DnsBlocklistBottomSheet : BaseBottomSheetDialogFragment() {
 
         val dialogBinding = DialogIpDetailsLayoutBinding.inflate(layoutInflater)
 
-        val builder = MaterialAlertDialogBuilder(requireContext(), R.style.App_Dialog_NoDim).setView(dialogBinding.root)
+        val builder = KojikiAlertDialogBuilder(requireContext(), R.style.App_Dialog_NoDim).setView(dialogBinding.root)
         val lp = WindowManager.LayoutParams()
         val dialog = builder.create()
         dialog.show()

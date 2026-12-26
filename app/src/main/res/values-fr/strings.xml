@@ -581,7 +581,7 @@
     <string name="ada_app_status_whitelist">contournera les règles du pare-feu global</string>
     <string name="lbl_advanced">avancé</string>
     <string name="cd_dns_crypt_dialog_stamp">Tampon</string>
-    <string name="dc_dns_leaks_desc">Si activé, Rethink capturera tous les paquets sur le port 53 et les transmettra à un point de terminaison DNS défini par l’utilisateur.</string>
+    <string name="dc_dns_leaks_desc">Si activé, 白い熊 考直 capturera tous les paquets sur le port 53 et les transmettra à un point de terminaison DNS défini par l’utilisateur.</string>
     <string name="dns_crypt_relay_remove_dialog_title">Supprimer le relais DNSCrypt ?</string>
     <string name="settings_socks5_heading">Configuration du proxy SOCKS5</string>
     <string name="orbot_socks5">Proxy en mode TCP uniquement</string>

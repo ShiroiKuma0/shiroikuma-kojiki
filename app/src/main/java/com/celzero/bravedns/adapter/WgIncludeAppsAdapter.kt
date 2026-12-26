@@ -49,7 +49,6 @@ import com.celzero.bravedns.customui.KojikiAlertDialogBuilder
 import com.celzero.bravedns.customui.KojikiDialog
 import com.celzero.bravedns.service.KojikiWgDestinations
 import com.celzero.bravedns.service.WireguardManager
-import android.view.View
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext

@@ -75,6 +75,8 @@
         <item name="accentWarning">@color/kj_warning</item>
         <item name="accentInfo">@color/kj_info</item>
         <item name="colorGolden">@color/kj_golden</item>
+        <item name="accentUpload">@color/kj_upload</item>
+        <item name="accentDownload">@color/kj_download</item>
         <item name="controlActivatedBad">@color/kj_control_bad</item>
         <item name="svgStrokeColor">@color/kj_icon_stroke</item>
         <item name="svgFillColor">@color/kj_icon_fill</item>
@@ -203,6 +205,8 @@
         <item name="accentWarning">@color/kj_warning</item>
         <item name="accentInfo">@color/kj_info</item>
         <item name="colorGolden">@color/kj_golden</item>
+        <item name="accentUpload">@color/kj_upload</item>
+        <item name="accentDownload">@color/kj_download</item>
         <item name="controlActivatedBad">@color/kj_control_bad</item>
         <item name="svgStrokeColor">@color/kj_icon_stroke</item>
         <item name="svgFillColor">@color/kj_icon_fill</item>

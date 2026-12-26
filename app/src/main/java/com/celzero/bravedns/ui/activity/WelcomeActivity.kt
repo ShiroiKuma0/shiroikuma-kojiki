@@ -71,7 +71,7 @@ import com.celzero.bravedns.util.Utilities.showToastUiCentered
 import com.celzero.bravedns.util.handleFrostEffectIfNeeded
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.celzero.bravedns.customui.KojikiAlertDialogBuilder
 import dev.androidbroadcast.vbpd.viewBinding
 import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
@@ -460,7 +460,7 @@ class WelcomeActivity : BaseActivity(R.layout.activity_welcome) {
 
     private fun showAlwaysOnVpnConflictDialog() {
         if (isFinishing || isDestroyed) return
-        val builder = MaterialAlertDialogBuilder(this, R.style.App_Dialog_NoDim)
+        val builder = KojikiAlertDialogBuilder(this, R.style.App_Dialog_NoDim)
         builder.setTitle(R.string.always_on_dialog_heading)
         builder.setMessage(R.string.always_on_dialog)
         builder.setPositiveButton(R.string.always_on_dialog_positive_btn) { _, _ ->
@@ -477,7 +477,7 @@ class WelcomeActivity : BaseActivity(R.layout.activity_welcome) {
         val appName =
             if (Utilities.isAlphaBuild()) getString(R.string.app_name_alpha)
             else getString(R.string.app_name)
-        val builder = MaterialAlertDialogBuilder(this, R.style.App_Dialog_NoDim)
+        val builder = KojikiAlertDialogBuilder(this, R.style.App_Dialog_NoDim)
         builder.setTitle(R.string.hsf_local_network_permission_dialog_heading)
         builder.setMessage(getString(R.string.hsf_local_network_permission_dialog_message, appName))
         builder.setPositiveButton(R.string.lbl_proceed) { _, _ ->
@@ -510,7 +510,7 @@ class WelcomeActivity : BaseActivity(R.layout.activity_welcome) {
         val appName =
             if (Utilities.isAlphaBuild()) getString(R.string.app_name_alpha)
             else getString(R.string.app_name)
-        val builder = MaterialAlertDialogBuilder(this, R.style.App_Dialog_NoDim)
+        val builder = KojikiAlertDialogBuilder(this, R.style.App_Dialog_NoDim)
         builder.setTitle(R.string.category_name_installed)
         builder.setMessage(getString(R.string.fapps_installed_apps_perm_dialog_msg, appName))
         builder.setPositiveButton(R.string.always_on_dialog_positive_btn) { _, _ ->

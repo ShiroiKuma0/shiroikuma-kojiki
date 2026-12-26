@@ -24,7 +24,6 @@ object KojikiHomeLook {
     private val cards =
         listOf(
             Card(R.id.fhs_card_dns_ll, R.drawable.ic_split_dns, "section_frame", R.string.kojiki_home_dns, R.string.kojiki_homeh_dns),
-            Card(R.id.fhs_throughput_ll, 0, "", R.string.kojiki_home_rate, R.string.kojiki_homeh_rate),
             Card(R.id.fhs_card_firewall_rules_card, R.drawable.ic_firewall_shield, "section_reach", R.string.kojiki_home_rules, R.string.kojiki_homeh_rules),
             Card(R.id.fhs_card_logs_ll, R.drawable.ic_logs, "section_words", R.string.kojiki_home_logs, R.string.kojiki_homeh_logs),
             Card(R.id.fhs_card_proxy_ll, R.drawable.ic_wireguard_icon, "section_controls", R.string.kojiki_home_wg, R.string.kojiki_homeh_wg),

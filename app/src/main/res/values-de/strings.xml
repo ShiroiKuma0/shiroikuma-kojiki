@@ -561,7 +561,7 @@
     <string name="dc_dns_website_heading">Website-Icon in DNS-Logs anzeigen</string>
     <string name="dc_dns_website_desc">Ruft Webseitensymbole von <i>nextdns.io</i> und <i>duckduckgo.com</i> ab. Verbraucht bis zu 350 MB Speicherplatz.</string>
     <string name="dc_dns_leaks_heading">DNS-Lecks verhindern</string>
-    <string name="dc_dns_leaks_desc">Wenn aktiviert, fängt Rethink alle Pakete an Port 53 ab und leitet sie an den festgelegten DNS-Endpunkt weiter.</string>
+    <string name="dc_dns_leaks_desc">Wenn aktiviert, fängt 白い熊 考直 alle Pakete an Port 53 ab und leitet sie an den festgelegten DNS-Endpunkt weiter.</string>
     <string name="dc_check_update_desc">Alle <i>drei</i> Tage auf Aktualisierungen der Blocklisten prüfen.</string>
     <string name="about_bug_no_log_dialog_title">Fehlerbericht</string>
     <string name="about_bug_no_log_dialog_message">Es konnten keine Absturzprotokolle abgerufen werden. Möchtest du den Fehler manuell melden?</string>
@@ -745,7 +745,7 @@
     <string name="copy_clipboard_label">URL</string>
     <string name="fapps_unmetered_block_dialog_title" translatable="true">Bei ungetaktet blockieren</string>
     <string name="fapps_info_metered_msg" translatable="true">Im getakteten (mobilen) Netz zulassen / blockieren.</string>
-    <string name="ssv_toast_start_rethink" description="This label will appear on the stats screen as toast to start Rethink app" translatable="true">Rethink starten</string>
+    <string name="ssv_toast_start_rethink" description="This label will appear on the stats screen as toast to start Rethink app" translatable="true">白い熊 考直 starten</string>
     <string name="lbl_wildcard" translatable="true">Platzhalter</string>
     <string name="lbl_allowed" translatable="true">Erlaubt</string>
     <string name="lbl_blocked" translatable="true">Blockiert</string>
@@ -810,7 +810,7 @@
     <string name="lbl_maybe_blocked" translatable="true">Eventuell blockiert</string>
     <string name="lbl_network" translatable="true">Netzwerk</string>
     <string name="settings_allow_lan_heading" translatable="true">Private IPs nicht weiterleiten</string>
-    <string name="settings_allow_lan_desc" translatable="true">LAN, Loopback, Broadcast und Link-Local-Routen von Rethinks VPN-Tunnel ausschließen.</string>
+    <string name="settings_allow_lan_desc" translatable="true">LAN, Loopback, Broadcast und Link-Local-Routen von 白い熊 考直s VPN-Tunnel ausschließen.</string>
     <string name="lbl_import" translatable="true">Importieren</string>
     <string name="lbl_socks5" translatable="true">SOCKS5</string>
     <string name="lbl_http" translatable="true">HTTP</string>
@@ -1073,7 +1073,7 @@
     <string name="bypasses_network_restrictions" translatable="true">Erreichbarkeitsprüfungen umgehen alle Netzwerkbeschränkungen. Im <i>Auto</i>-Modus verwendet 白い熊 考直 zufällig zuvor verbundene IPs und Hostnamen.</string>
     <string name="most_contacted_asn" translatable="true">Meist kontaktierte Anbieter</string>
     <string name="most_blocked_asn" translatable="true">Meist blockierte Anbieter</string>
-    <string name="adv_tasker_dialog_msg" translatable="true">Paketnamen eingeben (kommagetrennt), die Rethink starten oder stoppen dürfen.</string>
+    <string name="adv_tasker_dialog_msg" translatable="true">Paketnamen eingeben (kommagetrennt), die 白い熊 考直 starten oder stoppen dürfen.</string>
     <string name="adv_tasker_dialog_instructions" translatable="true">Anleitung:\nErforderliche Extras in der Broadcast-Nachricht:\n • Schlüssel: sender\n • Wert: Der Paketname der aufrufenden App\n\n Beispiel: key:sender value:com.termux\n\n Unterstützte Aktionen:\n • VPN starten – com.celzero.bravedns.intent.action.VPN_START\n • VPN stoppen – com.celzero.bravedns.intent.action.VPN_STOP\n\nWireGuard-Aktionen (erfordern den oben genannten WireGuard-Automatisierungsschalter;\n zusätzlicher Schlüssel: wg_ids – durch Kommas getrennte WireGuard-Konfigurations-IDs, z. B. 1,3):\n • WireGuard starten – com.celzero.bravedns.intent.action.WG_START\n • WireGuard stoppen – com.celzero.bravedns.intent.action.WG_STOP\n • WireGuard anhalten – com.celzero.bravedns.intent.action.WG_PAUSE\n • WireGuard fortsetzen – com.celzero.bravedns.intent.action.WG_RESUME</string>
     <string name="adv_tasker_dialog_edit_hint" translatable="true">Paketnamen eingeben (Beispiel: net.dinglisch.android.taskerm)</string>
     <string name="download_ip_info_title" translatable="true">Providerinformationen anzeigen</string>
@@ -1415,7 +1415,7 @@
     <string name="socks5_all_apps_label" translatable="true">Alle Apps</string>
     <string name="wireguard_socks5_all_apps_conflict" translatable="true">SOCKS5 Router alle Apps. Schalte zuerst SOCKS5 auf Erweitert.</string>
     <string name="socks5_uptime" translatable="true">%1$s · läuft %2$s</string>
-    <string name="socks5_lockdown_loopback" translatable="true">Immer ein, während Androids \"Verbindungen ohne VPN blockieren\" eingeschaltet ist: Android blockiert Apps außerhalb des VPN, so dass der Datenverkehr der Forwarder-App durch Rethink geht. <u>Siehe VPN-Einstellungen</u>.</string>
+    <string name="socks5_lockdown_loopback" translatable="true">Immer ein, während Androids \"Verbindungen ohne VPN blockieren\" eingeschaltet ist: Android blockiert Apps außerhalb des VPN, so dass der Datenverkehr der Forwarder-App durch 白い熊 考直 geht. <u>Siehe VPN-Einstellungen</u>.</string>
     <plurals name="settings_wireguard_heading_on">
         <item quantity="one">%1$d WireGuard-Konfig ist aktiv</item>
         <item quantity="other">%1$d WireGuard-Konfigs sind aktiv</item>

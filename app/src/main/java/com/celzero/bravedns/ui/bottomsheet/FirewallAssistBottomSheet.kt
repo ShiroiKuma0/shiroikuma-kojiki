@@ -84,7 +84,7 @@ import com.celzero.bravedns.util.Logger.LOG_TAG_FIREWALL
 import com.celzero.bravedns.util.Themes
 import com.celzero.bravedns.util.UIUtils
 import com.celzero.bravedns.util.Utilities
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.celzero.bravedns.customui.KojikiAlertDialogBuilder
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -804,7 +804,7 @@ class FirewallAssistBottomSheet : BaseBottomSheetDialogFragment() {
     }
 
     private fun showBackgroundAccessibilityAlert(ctx: Context) {
-        MaterialAlertDialogBuilder(ctx, R.style.App_Dialog_NoDim)
+        KojikiAlertDialogBuilder(ctx, R.style.App_Dialog_NoDim)
             .setTitle(R.string.alert_permission_accessibility)
             .setMessage(R.string.alert_firewall_accessibility_explanation)
             .setPositiveButton(getString(R.string.univ_accessibility_dialog_positive)) { _, _ ->

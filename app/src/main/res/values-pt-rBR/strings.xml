@@ -12,7 +12,7 @@
     <string name="settings_theme_dialog_themes_1">Definido pelo sistema</string>
     <string name="settings_theme_dialog_themes_3">Escuro</string>
     <string name="settings_theme_heading">Aparência</string>
-    <string name="settings_network_all_networks_desc">Quando ativado, o Rethink usa todas as redes disponíveis para se conectar à Internet. Caso contrário, ele usará a rede considerada <i>ativa</i> pelo Android.</string>
+    <string name="settings_network_all_networks_desc">Quando ativado, o 白い熊 考直 usa todas as redes disponíveis para se conectar à Internet. Caso contrário, ele usará a rede considerada <i>ativa</i> pelo Android.</string>
     <string name="settings_ip_dialog_ipv6">IPv6</string>
     <string name="settings_ip_dialog_ipv46">Automático</string>
     <string name="settings_ip_text_ipv46">Automático</string>
@@ -202,7 +202,7 @@
     <string name="settings_https_desc">Encaminhar conexões para o endpoint HTTP(S) CONNECT.</string>
     <string name="hybrid_mode_notification_title">Protegido! Conectado ao DNS + Firewall.</string>
     <string name="orbot_socks5">Apenas proxy TCP</string>
-    <string name="alert_firewall_accessibility_regrant_explanation">O serviço de acessibilidade do Rethink parou ou travou. <i><b>Acesse Configurações e force a parada</b></i> do Rethink e inicie-o novamente para usar o recurso <i>Bloquear qualquer aplicativo que não esteja em uso</i>.\n\nO Rethink utiliza o serviço de acessibilidade para identificar quais aplicativos estão em uso (em primeiro plano) e quais não estão em uso (em segundo plano).</string>
+    <string name="alert_firewall_accessibility_regrant_explanation">O serviço de acessibilidade do 白い熊 考直 parou ou travou. <i><b>Acesse Configurações e force a parada</b></i> do 白い熊 考直 e inicie-o novamente para usar o recurso <i>Bloquear qualquer aplicativo que não esteja em uso</i>.\n\nO 白い熊 考直 utiliza o serviço de acessibilidade para identificar quais aplicativos estão em uso (em primeiro plano) e quais não estão em uso (em segundo plano).</string>
     <string name="orbot_socks5_desc">Encaminhar todas as conexões TCP para Orbot.</string>
     <string name="bsct_conn_rule_explanation">&lt;u&gt;#1&lt;/u&gt;: Impede que um aplicativo se conecte à internet. \n &lt;u&gt;#2&lt;/u&gt;: Impede que qualquer aplicativo se conecte a um IP específico. \n &lt;u&gt;#3&lt;/u&gt;: Bloqueia todas as conexões quando o dispositivo está bloqueado (Firewall Universal). \n &lt;u&gt;#4&lt;/u&gt;: Bloqueia qualquer aplicativo que não esteja em uso (Firewall Universal). \n &lt;u&gt;#5&lt;/u&gt;: Bloqueia conexões quando o aplicativo de origem for desconhecido (Firewall Universal). \n &lt;u&gt;#6&lt;/u&gt;: Bloqueia todo o tráfego UDP, exceto DNS (Firewall Universal). \n &lt;u&gt;#7&lt;/u&gt;: Bloqueia conexões quando o DNS é autorizado (Firewall Universal).</string>
     <string name="status_protected_with_tor">protegido com tor</string>
@@ -426,7 +426,7 @@
     <string name="hsf_start_btn_state">iniciar</string>
     <string name="hsf_stop_btn_state">encerrar</string>
     <string name="hsf_uptime" translatable="false">(ativo %1$s; protos: %2$s; tipo: %3$s)</string>
-    <string name="hsf_vpn_dialog_message">O Rethink precisa de permissão para configurar uma VPN local, a fim de criptografar as solicitações DNS do dispositivo, implementar um monitor de rede e aplicar regras de firewall.\n\nA automação de proxy baseada em Wi-Fi requer a permissão de localização para identificar a rede Wi-Fi conectada (SSID). Essa permissão só será solicitada quando você ativar esse recurso.\n\nO Rethink não coleta nenhuma informação nem espiona você de forma alguma.</string>
+    <string name="hsf_vpn_dialog_message">O 白い熊 考直 precisa de permissão para configurar uma VPN local, a fim de criptografar as solicitações DNS do dispositivo, implementar um monitor de rede e aplicar regras de firewall.\n\nA automação de proxy baseada em Wi-Fi requer a permissão de localização para identificar a rede Wi-Fi conectada (SSID). Essa permissão só será solicitada quando você ativar esse recurso.\n\nO 白い熊 考直 não coleta nenhuma informação nem espiona você de forma alguma.</string>
     <string name="lbl_proceed">Continuar</string>
     <string name="hsf_vpn_prepare_failure">Permissão VPN ausente ou outro aplicativo está com a opção \"VPN Sempre Ativa\".</string>
     <string name="hsf_start_dialog_header">Iniciar %1$s</string>
@@ -434,9 +434,9 @@
     <string name="hsf_start_dialog_positive">Começar</string>
     <string name="hsf_blocklist_chip_text_no_data">Ativar RDNS+</string>
     <string name="hsf_exclude_error">Não é possível excluir no modo \"VPN Restrito\"</string>
-    <string name="hsf_pause_vpn_failure">Não é possível pausar: Rethink não está ativo</string>
+    <string name="hsf_pause_vpn_failure">Não é possível pausar: 白い熊 考直 não está ativo</string>
     <string name="dc_dns_website_desc">Obtém ícones de sites de <i>nextdns.io</i> e <i>duckduckgo.com</i>. Ocupa até 350 mb de espaço em disco.</string>
-    <string name="dc_dns_leaks_desc">Quando ativado, o Rethink captura todos os pacotes na porta 53 e os encaminha para um endpoint DNS definido pelo usuário.</string>
+    <string name="dc_dns_leaks_desc">Quando ativado, o 白い熊 考直 captura todos os pacotes na porta 53 e os encaminha para um endpoint DNS definido pelo usuário.</string>
     <string name="dc_check_update_heading">Avisar sobre atualizações de listas de bloqueio</string>
     <string name="dc_check_update_desc">Verifica se há atualizações das listas de bloqueio a cada <i>três</i> dias.</string>
     <string name="about_bravedns_explantion">Rethink é a melhor maneira de monitorar as atividades da rede, ignorar a censura da internet e implementar um firewall para os aplicativos em seu dispositivo Android.</string>
@@ -703,7 +703,7 @@
     <string name="intent_launch_error">Não foi possível abrir %1$s</string>
     <string name="firewall_rule_block_univ_ip">IP / Porta (Universal)</string>
     <string name="private_dns_dialog_heading">Desativar DNS Privado</string>
-    <string name="private_dns_dialog_desc">As configurações de DNS do Rethink estão sendo substituídas pelo \"DNS Privado\" do Android.\n \nPara usar o DNS do Rethink, acesse as configurações do seu dispositivo Android e desative a opção \"DNS Privado\".</string>
+    <string name="private_dns_dialog_desc">As configurações de DNS do 白い熊 考直 estão sendo substituídas pelo \"DNS Privado\" do Android.\n \nPara usar o DNS do 白い熊 考直, acesse as configurações do seu dispositivo Android e desative a opção \"DNS Privado\".</string>
     <string name="private_dns_error">Não foi possível abrir a tela de dns privado.</string>
     <string name="private_dns_dialog_positive">Ir para as configurações</string>
     <string name="lbl_apply" translatable="true">Aplicar</string>
@@ -825,7 +825,7 @@
     <string name="lbl_optional" translatable="true">(opcional)</string>
     <string name="lbl_persistent_keepalive" translatable="true">Keepalive persistente</string>
     <string name="settings_allow_lan_heading" translatable="true">Não rotear endereços IP privados</string>
-    <string name="settings_allow_lan_desc" translatable="true">Excluir rotas de rede local (LAN), loopback, broadcast e link-local do túnel VPN do Rethink.</string>
+    <string name="settings_allow_lan_desc" translatable="true">Excluir rotas de rede local (LAN), loopback, broadcast e link-local do túnel VPN do 白い熊 考直.</string>
     <string name="settings_lock_down_proxy_desc" translatable="true">Não é possível configurar proxies quando a VPN está sendo executada somente no modo DNS.</string>
     <string name="settings_pcap_dialog_option_3" translatable="true">Saída para a pasta Downloads</string>
     <string name="ada_delete_logs_dialog_desc" description="Appears as dialog description to clear the logs in app specific screen" translatable="true">Limpar todos os registros relacionados a este aplicativo.</string>
@@ -916,7 +916,7 @@
     <string name="ci_trust_initial" translatable="true">T</string>
     <string name="rbl_parental_control_desc" description="The text appears as blocklists description in configure screen" translatable="true">Bloquear conteúdo adulto e pirateado, jogos e encontros on-line e mídias sociais.</string>
     <string name="ssv_app_network_activity_heading" description="This label will appear on the stats screen as a header for allowed apps." translatable="true">Aplicativos com mais permissões</string>
-    <string name="ssv_toast_start_rethink" description="This label will appear on the stats screen as toast to start Rethink app" translatable="true">Iniciar o Rethink</string>
+    <string name="ssv_toast_start_rethink" description="This label will appear on the stats screen as toast to start Rethink app" translatable="true">Iniciar o 白い熊 考直</string>
     <string name="no_configs_error" translatable="true">Nenhuma configuração encontrada</string>
     <string name="bad_extension_error" translatable="true">O arquivo deve ser \".conf\" ou \".zip\"</string>
     <string name="config_delete_dialog_desc">Tem certeza de que deseja excluir esta configuração?</string>
@@ -1125,8 +1125,8 @@
     <string name="rethink_empty_state_title" translatable="true">Nenhuma lista de bloqueios encontrada</string>
     <string name="rethink_empty_state_desc" translatable="true">Baixe ou configure uma lista de bloqueios para começar.</string>
     <string name="settings_rinr_btmsht_title" translatable="true">loopback (experimental)</string>
-    <string name="settings_rinr_btmsht_desc" translatable="true">No modo Loopback, o Rethink pode redirecionar seu próprio tráfego de rede. Isso significa que o Rethink pode aplicar regras de IP e domínio, regras universais de firewall e regras de proxy no tráfego do Rethink como se fosse qualquer outro aplicativo regular. Mesmo assim, o Loopback oferece mais controle, o comportamento disso pode nem sempre ser desejável.\n\n\nRecomenda-se isentar o Rethink de firewall, DNS e regras de proxy. Fazer isso não afeta o monitoramento ou o registro de rede, mas apenas as regras.\n\n\nNo modo Loopback, o Bloqueio do Proxy não será aplicado, por enquanto.</string>
-    <string name="settings_rinr_exempt_btn" translatable="true">Isentar o Rethink</string>
+    <string name="settings_rinr_btmsht_desc" translatable="true">No modo Loopback, o 白い熊 考直 pode redirecionar seu próprio tráfego de rede. Isso significa que o 白い熊 考直 pode aplicar regras de IP e domínio, regras universais de firewall e regras de proxy no tráfego do 白い熊 考直 como se fosse qualquer outro aplicativo regular. Mesmo assim, o Loopback oferece mais controle, o comportamento disso pode nem sempre ser desejável.\n\n\nRecomenda-se isentar o 白い熊 考直 de firewall, DNS e regras de proxy. Fazer isso não afeta o monitoramento ou o registro de rede, mas apenas as regras.\n\n\nNo modo Loopback, o Bloqueio do Proxy não será aplicado, por enquanto.</string>
+    <string name="settings_rinr_exempt_btn" translatable="true">Isentar o 白い熊 考直</string>
     <string name="app_info_rethink_warning_title" translatable="true">Cuidado</string>
     <string name="lbl_notes" translatable="true">Notas</string>
     <string name="hint_notes" translatable="true">Adicione notas sobre este aplicativo</string>
@@ -1198,10 +1198,10 @@
     <string name="wg_setting_use_on_mobile" translatable="true">Somente para dispositivos móveis</string>
     <string name="wg_setting_use_on_mobile_desc" translatable="true">Use esta VPN WireGuard em redes móveis.</string>
     <string name="hop_add_remove_title" translatable="true">Adicionar / Remover Relé</string>
-    <string name="bypasses_network_restrictions" translatable="true">As verificações de conectividade ignoram todas as restrições de rede. No modo <i>Automático</i>, o Rethink usa aleatoriamente endereços IP e nomes de host aos quais já se conectou anteriormente.</string>
+    <string name="bypasses_network_restrictions" translatable="true">As verificações de conectividade ignoram todas as restrições de rede. No modo <i>Automático</i>, o 白い熊 考直 usa aleatoriamente endereços IP e nomes de host aos quais já se conectou anteriormente.</string>
     <string name="most_contacted_asn" translatable="true">Fornecedores mais contatados</string>
     <string name="most_blocked_asn" translatable="true">Provedores mais bloqueados</string>
-    <string name="adv_tasker_dialog_msg" translatable="true">‘Insira os nomes dos pacotes (separados por vírgula) com permissão para iniciar ou parar o Rethink.</string>
+    <string name="adv_tasker_dialog_msg" translatable="true">‘Insira os nomes dos pacotes (separados por vírgula) com permissão para iniciar ou parar o 白い熊 考直.</string>
     <string name="adv_tasker_dialog_instructions" translatable="true">Instruções:\nInformações obrigatórias adicionais no broadcast:\n • Chave: sender\n • Valor: nome do pacote do aplicativo que está realizando a chamada\n\nExemplo: chave: sender valor: com.termux\n\nAções compatíveis:\n • Iniciar VPN – com.celzero.bravedns.intent.action.VPN_START\n • Parar VPN – com.celzero.bravedns.intent.action.VPN_STOP\n\nAções do WireGuard (requerem que a opção de automação do WireGuard acima esteja ativada;\n chave adicional: wg_ids – IDs das configurações do WireGuard separados por vírgulas, por exemplo: 1,3):\n • Iniciar WireGuard – com.celzero.bravedns.intent.action.WG_START\n • Parar WireGuard – com.celzero.bravedns.intent.action.WG_STOP\n • Pausar WireGuard – com.celzero.bravedns.intent.action.WG_PAUSE\n • Retomar WireGuard – com.celzero.bravedns.intent.action.WG_RESUME</string>
     <string name="download_ip_info_desc" translatable="true">Busca detalhes do provedor de serviços para sites a partir de <i>rethinkdns.com</i>, com tecnologia de <i>%1$s</i></string>
     <string name="vpn_policy_sensitive" translatable="true">Confidencial</string>
@@ -1234,11 +1234,11 @@
     <string name="settings_firebase_error_reporting_heading" translatable="true">Programa de estabilidade</string>
     <string name="tombstone_app_title" translatable="true">Lembrar de aplicativos desinstalados</string>
     <string name="settings_locale_dialog_default" translatable="true">Padrão do sistema</string>
-    <string name="lockdown_download_message" translatable="true">O <i>Gerenciador de downloads</i> integrado ao Android pode falhar porque a VPN está no modo <i>Bloqueio permanente</i>. Deseja ativar o gerenciador de downloads do Rethink?</string>
+    <string name="lockdown_download_message" translatable="true">O <i>Gerenciador de downloads</i> integrado ao Android pode falhar porque a VPN está no modo <i>Bloqueio permanente</i>. Deseja ativar o gerenciador de downloads do 白い熊 考直?</string>
     <string name="lockdown_download_enable_inapp" translatable="true">Ativar downloader</string>
-    <string name="settings_jumbo_packets_desc" translatable="true">Usa <i>pacotes jumbo</i> dentro do túnel VPN do Rethink.</string>
+    <string name="settings_jumbo_packets_desc" translatable="true">Usa <i>pacotes jumbo</i> dentro do túnel VPN do 白い熊 考直.</string>
     <string name="settings_tunnel_metered" translatable="true">Sempre medido</string>
-    <string name="settings_tunnel_metered_desc" translatable="true">Marque o túnel VPN do Rethink como conexão limitada para incentivar os aplicativos a usar menos dados. Atenção: isso pode fazer com que os aplicativos pausem uploads e downloads grandes, como backups.</string>
+    <string name="settings_tunnel_metered_desc" translatable="true">Marque o túnel VPN do 白い熊 考直 como conexão limitada para incentivar os aplicativos a usar menos dados. Atenção: isso pode fazer com que os aplicativos pausem uploads e downloads grandes, como backups.</string>
     <string name="lbl_unknown" translatable="true">Desconhecido</string>
     <string name="lbl_on" translatable="true">Ligado</string>
     <string name="lbl_off" translatable="true">Desligado</string>
@@ -1284,7 +1284,7 @@
     <string name="logs_card_apps_legend_mobile" translatable="true">Celular</string>
     <string name="logs_card_pager_desc" translatable="true">Deslize para alternar entre atividade e apps mais usados</string>
     <string name="logs_card_disabled_logs_hint" translatable="true">Ative os logs para ver sua atividade recente</string>
-    <string name="hsf_vpn_lockdown_prepare_failure" translatable="true">Não é possível iniciar o Rethink enquanto outro app estiver configurado como VPN sempre ativa com a opção “Bloquear conexões sem VPN” ligada. Altere as configurações de VPN para continuar.</string>
+    <string name="hsf_vpn_lockdown_prepare_failure" translatable="true">Não é possível iniciar o 白い熊 考直 enquanto outro app estiver configurado como VPN sempre ativa com a opção “Bloquear conexões sem VPN” ligada. Altere as configurações de VPN para continuar.</string>
     <string name="dc_use_sys_dns_captive_heading" translatable="true">Usar DNS do sistema em portais cativos</string>
     <string name="dc_use_sys_dns_captive_desc" translatable="true">Use o DNS do sistema para resolver domínios até que o acesso ao portal cativo seja concluído.</string>
     <string name="cd_doh_dialog_resolver_ip" translatable="true">Endereço IP do resolvedor (opcional)</string>

@@ -297,8 +297,8 @@
     <string name="settings_connectivity_checks" translatable="true">Execută verificări de conectivitate</string>
     <string name="settings_connectivity_checks_desc" translatable="true">Sunt trimise verificări de conectivitate pentru a determina disponibilitatea.</string>
     <string name="settings_allow_lan_heading" translatable="true">Nu direcționa IP-urile private</string>
-    <string name="settings_allow_lan_desc" translatable="true">Exclude direcționările LAN, loopback, broadcast și link-local din tunelul VPN al Rethink.</string>
-    <string name="settings_exclude_proxy_apps_desc" translatable="true">Când este dezactivat, exclude aplicațiile proxy (SOCKS5, HTTP, DNS) din tunelul VPN al Rethink.</string>
+    <string name="settings_allow_lan_desc" translatable="true">Exclude direcționările LAN, loopback, broadcast și link-local din tunelul VPN al 白い熊 考直.</string>
+    <string name="settings_exclude_proxy_apps_desc" translatable="true">Când este dezactivat, exclude aplicațiile proxy (SOCKS5, HTTP, DNS) din tunelul VPN al 白い熊 考直.</string>
     <string name="settings_allow_bypass_heading" translatable="true">Activează vizibilitatea rețelei</string>
     <string name="settings_allow_bypass_desc" translatable="true">Permite aplicațiilor să acceseze toate rețelele disponibile. La nevoie, aceste aplicații pot ocoli tunelul VPN 白い熊 考直. Unele aplicații de audio/video conferință precum Zoom și Meet au nevoie de asta pentru a funcționa corespunzător.</string>
     <string name="settings_lock_down_mode_desc" translatable="true">Anumite opțiuni sunt dezactivate când VPN e în modul lockdown. <u>Vezi setările VPN</u>.</string>
@@ -324,7 +324,7 @@
     <string name="orbot_stop_dialog_dns_message" translatable="true">白い熊 考直 este setat să transmită cererile DNS la Orbot. Modifică dacă e necesar.</string>
     <string name="local_blocklist_download_desc" translatable="true">Descarc listele de blocat (în jur de 60Mb) pentru a utiliza această opțiune?</string>
     <string name="dns_proxy_remove_dialog_title" translatable="true">Elimini DNS Proxy?</string>
-    <string name="always_on_dialog_lockdown_stop_message" translatable="true">Rethink rulează VPN în modul <i>Lockdown</i>. Oprirea acestuia va duce la pierderea conexiunii internet pe acest profil de utilizator. Vrei să continui?</string>
+    <string name="always_on_dialog_lockdown_stop_message" translatable="true">白い熊 考直 rulează VPN în modul <i>Lockdown</i>. Oprirea acestuia va duce la pierderea conexiunii internet pe acest profil de utilizator. Vrei să continui?</string>
     <string name="refresh_complete" translatable="true"><!-- use dc_refresh_toast --> Lista aplicațiilor reactualizată.</string>
     <string name="show_logs_disabled_network_message" translatable="true">Înregistrarea conexiunilor a fost dezactivată. Pentru reactivare, mergi la <i>Setări</i> și selectează <i>Activează jurnalele pe dispozitiv.</i></string>
     <string name="configure_dns_connected_dns_crypt_status" translatable="true">DNSCrypt</string>
@@ -511,7 +511,7 @@
     <string name="hsf_proxy_chip_removed_toast" translatable="true">Proxy eliminat</string>
     <string name="restrict_dialog_message" translatable="true"><i>%1$s</i> poate duce la pierderea conexiunii. Modifică setarea pentru a permite 白い熊 考直 să folosească datele și alte resurse când rulează în background.</string>
     <string name="dc_local_block_desc_1" translatable="true">Alege din peste 195 liste de blocat. Click aici pentru descărcarea sau configurarea lor.</string>
-    <string name="dc_dns_leaks_desc" translatable="true">Când este activat, Rethink capturează toate pachetele la portul 53 și le înaintează la un endpoint setat de utilizator.</string>
+    <string name="dc_dns_leaks_desc" translatable="true">Când este activat, 白い熊 考直 capturează toate pachetele la portul 53 și le înaintează la un endpoint setat de utilizator.</string>
     <string name="about_bravedns_explantion" translatable="true">Rethink este cea mai ușoară cale pentru monitorizarea activității aplicațiilor, ocolirea cenzurii pe internet și protejarea aplicațiilor pe dispozitivul tău Android.</string>
     <string name="about_bug_report" translatable="true">Raportare bug</string>
     <string name="about_bravedns_toreport_text" translatable="true">ajutor și feedback</string>
@@ -1043,10 +1043,10 @@
     <string name="wg_setting_use_on_mobile_desc" translatable="true">Utilizează acest VPN WireGuard cu date mobile.</string>
     <string name="hop_add_remove_title" translatable="true">Adaugă / Elimină releu</string>
     <string name="about_terms_of_service" translatable="true">Termeni serviciu</string>
-    <string name="bypasses_network_restrictions" translatable="true">Verificările de accesibilitate ocolesc toate restricțiile de rețea. În modul <i>Auto</i>, Rethink utilizează la întâmplare IP-uri și nume-gazdă conectate anterior.</string>
+    <string name="bypasses_network_restrictions" translatable="true">Verificările de accesibilitate ocolesc toate restricțiile de rețea. În modul <i>Auto</i>, 白い熊 考直 utilizează la întâmplare IP-uri și nume-gazdă conectate anterior.</string>
     <string name="most_contacted_asn" translatable="true">Cei mai contactați furnizori</string>
     <string name="most_blocked_asn" translatable="true">Cei mai blocați furnizori</string>
-    <string name="adv_tasker_dialog_msg" translatable="true">Introdu numele pachetelor (separate prin virgulă) admise să pornească sau să oprească Rethink.</string>
+    <string name="adv_tasker_dialog_msg" translatable="true">Introdu numele pachetelor (separate prin virgulă) admise să pornească sau să oprească 白い熊 考直.</string>
     <string name="adv_tasker_dialog_instructions" translatable="true">Instructiuni:\n Extras cerute la transmitere:\n • Key: expeditor\n • Value: Numele de pachet al aplicației solicitante\n\n Exemplu: key:expeditor value:com.termux\n\n Acțiuni suportate:\n • Start VPN – com.celzero.bravedns.intent.action.VPN_START\n • Stop VPN – com.celzero.bravedns.intent.action.VPN_STOP\n\n WireGuard actions (require the WireGuard automation toggle above;\n extra key: wg_ids – comma separated WireGuard config ids, e.g. 1,3):\n • Start WireGuard – com.celzero.bravedns.intent.action.WG_START\n • Stop WireGuard – com.celzero.bravedns.intent.action.WG_STOP\n • Pauză WireGuard – com.celzero.bravedns.intent.action.WG_PAUSE\n • Continuă WireGuard – com.celzero.bravedns.intent.action.WG_RESUME</string>
     <string name="adv_tasker_dialog_edit_hint" translatable="true">Introdu numele de pachet (example: net.dinglisch.android.taskerm)</string>
     <string name="download_ip_info_title" translatable="true">Arată informații despre furnizor</string>
@@ -1218,7 +1218,7 @@
     <string name="lbl_unselect_all" translatable="true">deselectează tot</string>
     <string name="hsf_proxy_off_indicator" translatable="true">Proxy inactiv</string>
     <string name="logs_card_heatmap_window" translatable="true">Ultimele 24 ore</string>
-    <string name="hsf_vpn_lockdown_prepare_failure" translatable="true">Rethink nu poate porni dacă o altă aplicație a setat o VPN Permanentă cu \"Blocarea tuturor conexiunilor fără VPN\" . Modifică setările VPN pentru a continua.</string>
+    <string name="hsf_vpn_lockdown_prepare_failure" translatable="true">白い熊 考直 nu poate porni dacă o altă aplicație a setat o VPN Permanentă cu \"Blocarea tuturor conexiunilor fără VPN\" . Modifică setările VPN pentru a continua.</string>
     <string name="cd_doh_dialog_resolver_ip" translatable="true">Rezolvator adresă IP (opțional)</string>
     <string name="ci_dialog_error_invalid_cidr" translatable="true">CIDR nevalid. Intervalele IP (de ex. 1.1.1.1-55) și wildcard-urile nealiniate nu sunt permise. Folosește notația CIDR precum 1.1.1.0/24.</string>
     <string name="notif_download_progress_content" translatable="true">Descărcare în curs… %1$d%%</string>
@@ -1394,5 +1394,5 @@
     <string name="socks5_all_apps_label" translatable="true">Toate aplicațiile</string>
     <string name="wireguard_socks5_all_apps_conflict" translatable="true">SOCKS5 direcționează toate aplicațiile. Mai întâi comută SOCKS5 la Avansat.</string>
     <string name="socks5_uptime" translatable="true">%1$s · up %2$s</string>
-    <string name="socks5_lockdown_loopback" translatable="true">Întotdeauna activ când blocarea conexiunilor fără VPN este activă: Android blochează aplicațiile din afara VPN, așa că traficul aplicației de redirecționare trece prin Rethink. <u>Vezi setările VPN</u>.</string>
+    <string name="socks5_lockdown_loopback" translatable="true">Întotdeauna activ când blocarea conexiunilor fără VPN este activă: Android blochează aplicațiile din afara VPN, așa că traficul aplicației de redirecționare trece prin 白い熊 考直. <u>Vezi setările VPN</u>.</string>
 </resources>

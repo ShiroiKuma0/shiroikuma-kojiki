@@ -71,6 +71,7 @@ object TunDnsManager: KoinComponent {
     // fork (白い熊 考直): roaming off, and blocked on the network in use
     internal const val BRANCH_ROAMING_BLOCKED = "roaming-blocked"
     internal const val BRANCH_CONN_BLOCKED_HERE = "conn-blocked-on-this-network"
+    internal const val BRANCH_GLOBAL_WG_BLOCKED = "global-wg-blocked"
     internal const val BRANCH_BYPASS_DNS = "bypass-dns-firewall"
     internal const val BRANCH_APP_TRUSTED_DF = "app-trusted-df"
     internal const val BRANCH_APP_BLOCKED_DF = "app-blocked-df"
@@ -364,8 +365,8 @@ object TunDnsManager: KoinComponent {
         // the protected-uid branch: with Split DNS off nearly every lookup arrives as the system
         // resolver's (uid 1051), so while blocked every lookup is refused (KojikiWgGlobal).
         if (KojikiWgGlobal.refusesDns(uid, isIfaceCellular, ssid.orEmpty())) {
-            val opts = makeNsOpts(uid, Pair(Backend.BlockAll, ""), fqdn, false, isIfaceCellular, ssid)
-            logd("onQuery: makeNsOpts(global-wg-blocked) for $fqdn")
+            val opts = makeDecision(uid, Pair(Backend.BlockAll, ""), fqdn, false, isIfaceCellular, ssid, BRANCH_GLOBAL_WG_BLOCKED, isWifiActive, hasActiveNetwork)
+            logd("onQuery: fid: $fid, makeDecision(global-wg-blocked) for $fqdn")
             return opts
         }
 

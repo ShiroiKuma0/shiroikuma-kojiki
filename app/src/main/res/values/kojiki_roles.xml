@@ -73,6 +73,8 @@
     <color name="kj_warning">#FFFFD149</color>
     <color name="kj_info">#FF64B5F6</color>
     <color name="kj_golden">#FFC9A000</color>
+    <color name="kj_upload">#FF74ACD9</color>
+    <color name="kj_download">#FFAD98E0</color>
     <color name="kj_control_bad">#FFFF4081</color>
     <color name="kj_icon_stroke">#FFFFFF00</color>
     <color name="kj_icon_fill">#00000000</color>

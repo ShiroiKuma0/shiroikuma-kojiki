@@ -3651,7 +3651,7 @@ class ServerSelectionFragment : Fragment(R.layout.fragment_server_selection),
     private fun showRpnRestoreConfirmDialog() {
         if (!isAdded || isStateSaved) return
         rpnRestoreConfirmDialog?.dismiss()
-        val dialog = MaterialAlertDialogBuilder(requireContext())
+        val dialog = KojikiAlertDialogBuilder(requireContext())
             .setTitle(getString(R.string.rpn_restore_confirm_title))
             .setMessage(getString(R.string.rpn_restore_confirm_message))
             .setPositiveButton(getString(R.string.brbs_restore_dialog_positive)) { d, _ ->

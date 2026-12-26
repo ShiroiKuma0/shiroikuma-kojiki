@@ -838,6 +838,7 @@
     <string name="kojiki_ff_src_worker">Background work</string>
     <string name="kojiki_ff_src_manager">Managers</string>
     <string name="kojiki_ff_src_proxy">Proxy</string>
+    <string name="kojiki_ff_src_automation">Automation</string>
     <string name="kojiki_ff_refresh">Refresh</string>
     <string name="kojiki_ff_severity">Severity</string>
     <string name="kojiki_ff_level">Level</string>

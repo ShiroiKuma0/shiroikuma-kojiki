@@ -182,6 +182,7 @@ class EventsActivity : BaseActivity(R.layout.activity_events), SearchView.OnQuer
                 EventSource.WORKER -> R.string.kojiki_ff_src_worker
                 EventSource.MANAGER -> R.string.kojiki_ff_src_manager
                 EventSource.PROXY -> R.string.kojiki_ff_src_proxy
+                EventSource.AUTOMATION -> R.string.kojiki_ff_src_automation
             })
 
     private fun applyEventFilter() {

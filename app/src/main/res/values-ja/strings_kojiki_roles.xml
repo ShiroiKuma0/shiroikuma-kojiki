@@ -86,6 +86,8 @@
     <string name="kojiki_role_label_warning">警告</string>
     <string name="kojiki_role_label_info">情報</string>
     <string name="kojiki_role_label_golden">金色の印</string>
+    <string name="kojiki_role_label_upload">送信 — 図表で送ったデータ</string>
+    <string name="kojiki_role_label_download">受信 — 図表で受け取ったデータ</string>
     <string name="kojiki_role_label_control_bad">警告する有効な操作部品</string>
     <string name="kojiki_role_label_icon_stroke">線のアイコン</string>
     <string name="kojiki_role_label_icon_fill">線のアイコンの塗り（既定は透明）</string>

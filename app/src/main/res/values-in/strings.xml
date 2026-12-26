@@ -207,7 +207,7 @@
     <string name="new_app_bulk_notification_content">白い熊 考直 memblokir %1$s aplikasi baru. Ketuk untuk melihat atau mengubah.</string>
     <string name="ci_dialog_desc">Izinkan (pintas/bypass) atau blokir alamat IP, subnet IP (dalam rentang tertentu), Port. Contoh: 10.10.10.10, 10.1.1.*, 10.2.2/24, ffff::/104, [::]:80, [10.1.0.0/16]:80, *.*:80</string>
     <string name="firewall_rule_block_app_desc"><![CDATA[Aturan firewall yang ditetapkan pengguna telah memblokir <i>aplikasi</i> ini. <br><br> Untuk mengubahnya, buka tab <i>Semua Aplikasi</i>.]]></string>
-    <string name="dc_dns_leaks_desc">Saat diaktifkan, Rethink menangkap semua paket pada port 53 dan meneruskannya ke endpoint DNS yang ditetapkan pengguna.</string>
+    <string name="dc_dns_leaks_desc">Saat diaktifkan, 白い熊 考直 menangkap semua paket pada port 53 dan meneruskannya ke endpoint DNS yang ditetapkan pengguna.</string>
     <string name="firewall_rule_block_ip_univ_desc"><![CDATA[Aturan firewall yang ditetapkan pengguna telah memblokir <i>IP / Port tujuan</i>.<br/><br/> Untuk mengubahnya, buka tab <i>Universal</i>.]]></string>
     <string name="dns_btm_sheet_dialog_message"><Data><![CDATA[ <h3><u><font size="8">%1$s</font></u>: %2$s daftar blokir</h3>%3$s.<br/><br/>]]></Data></string>
     <string name="dns_info_neutral">Salin</string>
@@ -743,7 +743,7 @@
     <string name="fapps_unblock_dialog_message">Izinkan koneksi untuk aplikasi yang <i>terdaftar</i>\?</string>
     <string name="fapps_exclude_block_dialog_message">Kecualikan <i>aplikasi</i> yang terdaftar dari DNS dan Firewall?</string>
     <string name="fapps_isolate_block_dialog_message">Mengisolasi <i>aplikasi</i> yang terdaftar?</string>
-    <string name="ssv_toast_start_rethink" description="This label will appear on the stats screen as toast to start Rethink app">Mulai Rethink</string>
+    <string name="ssv_toast_start_rethink" description="This label will appear on the stats screen as toast to start Rethink app">Mulai 白い熊 考直</string>
     <string name="ssv_see_more">Tampilkan Semua</string>
     <string name="fapps_exclude_block_dialog_title">Aplikasi yang dikecualikan</string>
     <string name="fapps_bypass_block_dialog_title">Lewati aplikasi</string>
@@ -806,7 +806,7 @@
     <string name="lbl_maybe_blocked" translatable="true">Mungkin Diblokir</string>
     <string name="lbl_network" translatable="true">Jaringan</string>
     <string name="settings_allow_lan_heading" translatable="true">Jangan rutekan IP Privat</string>
-    <string name="settings_allow_lan_desc" translatable="true">Kecualikan rute LAN, loopback, broadcast, dan link-local dari terowongan VPN Rethink.</string>
+    <string name="settings_allow_lan_desc" translatable="true">Kecualikan rute LAN, loopback, broadcast, dan link-local dari terowongan VPN 白い熊 考直.</string>
     <string name="fapps_bypass_dns_firewall_dialog_message" translatable="true">Abaikan DNS &amp; aturan firewall untuk aplikasi <i>tercantum</i>\?</string>
     <string name="firewall_rule_bypass_dns_firewall_desc" translatable="true"><![CDATA[Koneksi ini diizinkan karena <i>source app</i> telah diatur untuk <i>melewati DNS dan firewall</i>.<br/><br/> Untuk mengubah pengaturan, buka layar <i>App-specific Firewall</i>.]]></string>
     <string name="firewall_rule_domain_trusted_univ_desc" translatable="true"><![CDATA[Koneksi ini diizinkan karena <i>domain</i> ditetapkan sebagai tepercaya dalam aturan domain Universal.<br/><br/> Untuk mengubah perilaku ini, buka tab <i>Konfigurasi DNS</i>.]]></string>
@@ -1054,7 +1054,7 @@
     <string name="about_terms_of_service" translatable="true">Ketentuan Layanan</string>
     <string name="bypasses_network_restrictions" translatable="true">Pemeriksaan jangkauan melewati semua batasan jaringan. Dalam mode <i>Otomatis</i>, 白い熊 考直 secara acak menggunakan IP dan nama host yang terhubung sebelumnya.</string>
     <string name="most_contacted_asn" translatable="true">Penyedia Paling Sering Dihubungi</string>
-    <string name="adv_tasker_dialog_msg" translatable="true">Masukkan nama paket (dipisahkan koma) yang diizinkan untuk memulai atau menghentikan Rethink.</string>
+    <string name="adv_tasker_dialog_msg" translatable="true">Masukkan nama paket (dipisahkan koma) yang diizinkan untuk memulai atau menghentikan 白い熊 考直.</string>
     <string name="adv_tasker_dialog_instructions" translatable="true">"Petunjuk:\n Extra wajib dalam broadcast:\n -  Kunci: sender\n -  Nilai: Nama paket aplikasi pemanggil\n\n Contoh: key:sender value:com.termux\n\n Tindakan yang didukung:\n -  Mulai VPN – com.celzero.bravedns.intent.action.VPN_START\n -  Hentikan VPN – com.celzero.bravedns.intent.action.VPN_STOP\n\n Tindakan WireGuard (memerlukan sakelar otomatisasi WireGuard di atas;\n extra key: wg_ids – ID konfigurasi WireGuard yang dipisahkan koma, misalnya 1,3):\n -  Mulai WireGuard – com.celzero.bravedns.intent.action.WG_START\n -  Hentikan WireGuard – com.celzero.bravedns.intent.action.WG_STOP\n -  Jeda WireGuard – com.celzero.bravedns.intent.action.WG_PAUSE\n -  Lanjutkan WireGuard – com.celzero.bravedns.intent.action.WG_RESUME"</string>
     <string name="adv_tasker_dialog_edit_hint" translatable="true">Masukkan nama paket (contoh: net.dinglisch.android.taskerm)</string>
     <string name="download_ip_info_desc" translatable="true">Mengambil detail penyedia layanan untuk situs web dari <i>rethinkdns.com</i>, didukung oleh <i>%1$s</i></string>

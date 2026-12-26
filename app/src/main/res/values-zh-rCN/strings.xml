@@ -131,7 +131,7 @@
     <string name="skip">跳过</string>
     <string name="status_app_error">应用程序错误</string>
     <string name="brave_dns_connect_mode_change_dns">选择模式。</string>
-    <string name="always_on_dialog">此设备上已启用“始终开启的 VPN”。要启动 Rethink，请前往“设置”应用并禁用“始终开启的 VPN”。</string>
+    <string name="always_on_dialog">此设备上已启用“始终开启的 VPN”。要启动 白い熊 考直，请前往“设置”应用并禁用“始终开启的 VPN”。</string>
     <string name="always_on_dialog_positive_btn">前往设置</string>
     <string name="dns_crypt_relay_remove_success">DNSCrypt 中继已删除。</string>
     <string name="settings_ptrans_desc">于本地将出站的 IPv6 流量转换为 IPv4 流量。在您连接至仅有 IPv4 的网络时使用。</string>
@@ -537,7 +537,7 @@
     <string name="settings_check_update_desc">每周一次自动检查应用是否有可用更新。</string>
     <string name="settings_http_proxy_error_text3">域名为空</string>
     <string name="firewall_status_excluded">已排除在 DNS 与防火墙外</string>
-    <string name="hsf_vpn_dialog_message">Rethink 使用本地的设备上 VPN 隧道来加密 DNS，监控连接并强制实施防火墙规则。除非启用 RPN 或配置代理，你的流量不会被发送到远程 VPN 服务器。</string>
+    <string name="hsf_vpn_dialog_message">白い熊 考直 使用本地的设备上 VPN 隧道来加密 DNS，监控连接并强制实施防火墙规则。除非启用 RPN 或配置代理，你的流量不会被发送到远程 VPN 服务器。</string>
     <string name="dc_check_update_desc">每<i>三</i>天检查一次屏蔽名单更新。</string>
     <string name="about_settings">系统</string>
     <string name="cd_dnscrypt_relay_heading">中继</string>
@@ -588,7 +588,7 @@
     <string name="conn_track_clear_logs_message">这仅会删除网络日志，不会触及防火墙规则。此操作不可逆。请问您是否想要继续？</string>
     <string name="alert_firewall_accessibility_explanation">白い熊 考直 使用无障碍服务来关注正在使用的应用（前台）与未使用的应用（后台）。 \n \n白い熊 考直 并不会收集任何数据，且不会以任何方式监视您。</string>
     <string name="bsct_conn_block_desc">由 %2$s 拦截 %1$s</string>
-    <string name="always_on_dialog_stop_message">Rethink 已启用“始终开启的 VPN”。确定仍要停止 Rethink 吗？</string>
+    <string name="always_on_dialog_stop_message">白い熊 考直 已启用“始终开启的 VPN”。确定仍要停止 白い熊 考直 吗？</string>
     <string name="dns_crypt_relay_remove_dialog_message">于已保存的配置中删除此 DNSCrypt 中继。</string>
     <string name="dns_proxy_remove_dialog_title">是否删除此 DNS 代理？</string>
     <string name="download_update_dialog_failure_message">可能是我们的服务器下线了，或者是网络问题。请稍后重试。</string>
@@ -629,7 +629,7 @@
     <string name="cd_custom_doh_url_name_default">DoH</string>
     <string name="ctbs_app_info_not_available_toast">未找到应用设置页</string>
     <string name="univ_accessibility_dialog_positive">准许</string>
-    <string name="dc_dns_leaks_desc">若启用， Rethink 将捕获端口 53 上的所有数据包，并将其转发至您设置的 DNS 端点。</string>
+    <string name="dc_dns_leaks_desc">若启用， 白い熊 考直 将捕获端口 53 上的所有数据包，并将其转发至您设置的 DNS 端点。</string>
     <string name="dns_log_dialog_positive">删除日志</string>
     <string name="dns_btm_resolved_doh">%1$s 由 %2$s 解析</string>
     <string name="fapps_filter_categories_heading">类別</string>
@@ -810,7 +810,7 @@
     <string name="brbs_backup_restore_desc" translatable="true">来自较老版本的备份会自动迁移到新版应用。在老版本应用上导入新版本的备份需要先更新旧版应用。</string>
     <string name="lbl_maybe_blocked" translatable="true">或被拦截</string>
     <string name="lbl_network" translatable="true">网络</string>
-    <string name="settings_allow_lan_desc" translatable="true">将局域网、环回、广播与本地链路路由从 Rethink 的 VPN 隧道中排除。</string>
+    <string name="settings_allow_lan_desc" translatable="true">将局域网、环回、广播与本地链路路由从 白い熊 考直 的 VPN 隧道中排除。</string>
     <string name="settings_allow_lan_heading" translatable="true">勿路由私有 IP</string>
     <string name="lbl_delete" translatable="true">删除</string>
     <string name="lbl_private_key" translatable="true">私钥</string>
@@ -1084,7 +1084,7 @@
     <string name="bypasses_network_restrictions" translatable="true">可达性检查会绕过所有网络限制。在<i>自动</i>模式下，白い熊 考直 会随机使用之前连接过的 IP 地址和主机名。</string>
     <string name="most_contacted_asn" translatable="true">连接最多的服务商</string>
     <string name="most_blocked_asn" translatable="true">拦截最多的服务商</string>
-    <string name="adv_tasker_dialog_msg" translatable="true">输入允许启动或停止Rethink的应用包名（多个请用英文逗号分隔）。</string>
+    <string name="adv_tasker_dialog_msg" translatable="true">输入允许启动或停止白い熊 考直的应用包名（多个请用英文逗号分隔）。</string>
     <string name="adv_tasker_dialog_instructions" translatable="true">说明：\n 广播消息中必要的额外项：\n •key： sender\n • value：发起调用的应用包名\n\n 示例：key:sender value:com.termux\n\n 支持的操作：\n • 启动 VPN – com.celzero.bravedns.intent.action.VPN_START\n • 停止 VPN – com.celzero.bravedns.intent.action.VPN_STOP\n\nWireGuard 操作 (需要上面的 WireGuard 自动化开关;\n附加 key: wg_ids – 逗号分隔的 WireGuard 配置 ids，如 1,3):\n• 启动 WireGuard – com.celzero.bravedns.intent.action.WG_START\n• 停止 WireGuard – com.celzero.bravedns.intent.action.WG_STOP\n• 暂停 WireGuard – com.celzero.bravedns.intent.action.WG_PAUSE\n• 恢复 WireGuard – com.celzero.bravedns.intent.action.WG_RESUME</string>
     <string name="adv_tasker_dialog_edit_hint" translatable="true">输入应用包名（示例：net.dinglisch.android.taskerm）</string>
     <string name="download_ip_info_title" translatable="true">显示服务商信息</string>
@@ -1250,7 +1250,7 @@
     <string name="hsf_firewall_mode_off_indicator" translatable="true">防火墙 · off</string>
     <string name="hsf_proxy_off_indicator" translatable="true">代理不活跃</string>
     <string name="logs_card_heatmap_window" translatable="true">最近 24 小时</string>
-    <string name="hsf_vpn_lockdown_prepare_failure" translatable="true">当另一个应用已设置为“始终开启的 VPN”且启用了“屏蔽未使用 VPN 的所有连接”（锁定模式）时，Rethink 无法启动。请编辑 VPN 设置以继续操作。</string>
+    <string name="hsf_vpn_lockdown_prepare_failure" translatable="true">当另一个应用已设置为“始终开启的 VPN”且启用了“屏蔽未使用 VPN 的所有连接”（锁定模式）时，白い熊 考直 无法启动。请编辑 VPN 设置以继续操作。</string>
     <string name="cd_doh_dialog_resolver_ip" translatable="true">解析器 IP 地址（可选）</string>
     <string name="ci_dialog_error_invalid_cidr" translatable="true">不是有效的 CIDR。不支持 IP 段（如 1.1.1.1-55）和没对齐的通配符。使用类似 1.1.1.0/24 的 CIDR 符号。</string>
     <string name="notif_download_progress_content" translatable="true">下载中 … %1$d%%</string>
@@ -1448,7 +1448,7 @@
     <string name="rpn_remote_service_waiting" translatable="true">正在等待连接…</string>
     <string name="rpn_remote_service_not_ok" translatable="true">无法访问</string>
     <string name="rpn_remote_service_failed" translatable="true">无法启动</string>
-    <string name="rpn_remote_service_no_tunnel_hint" translatable="true">启动 Rethink VPN 并连接到 Wi-Fi 以与其他设备共享 RPN。</string>
+    <string name="rpn_remote_service_no_tunnel_hint" translatable="true">启动 白い熊 考直 VPN 并连接到 Wi-Fi 以与其他设备共享 RPN。</string>
     <string name="rpn_remote_service_no_rpn" translatable="true">请先启用 RPN</string>
     <string name="rpn_remote_service_no_rpn_hint" translatable="true">开启 RPN 以通过 Wi-Fi 与其他设备共享。</string>
     <string name="rpn_remote_service_no_wifi" translatable="true">连接到 Wi-Fi</string>
@@ -1515,7 +1515,7 @@
     <string name="bootstrap_dns_unreachable_notification_title" translatable="true">Bootstrap DNS 无法访问</string>
     <string name="bootstrap_dns_unreachable_notification_content" translatable="true">Bootstrap DNS（%1$s）没有响应，这可能会阻止您的加密 DNS 连接。点击可选择不同的 Bootstrap DNS。</string>
     <string name="settings_exclude_carrier_ips_heading" translatable="true">不路由运营商 IP</string>
-    <string name="settings_exclude_carrier_ips_desc" translatable="true">将您的 SIM 卡运营商的 Wi-Fi 通话 IP 范围从 Rethink 的 VPN 隧道中排除。</string>
+    <string name="settings_exclude_carrier_ips_desc" translatable="true">将您的 SIM 卡运营商的 Wi-Fi 通话 IP 范围从 白い熊 考直 的 VPN 隧道中排除。</string>
     <string name="settings_notification_activity_summary_heading" translatable="true">活动摘要</string>
     <string name="settings_notification_activity_summary_desc" translatable="true">在 VPN 通知中显示最近的数据使用情况和拦截次数</string>
     <string name="logs_card_apps_chart_desc" translatable="true">过去 24 小时内数据使用量排名前列的应用，上传量在上方，下载量在下方，按 Wi-Fi 和移动数据分类。点击条形图可查看具体应用详情。</string>
@@ -1543,7 +1543,7 @@
     <string name="brbs_err_invalid_input" translatable="true">未提供备份文件或目标位置。</string>
     <string name="brbs_err_unzip_failed" translatable="true">无法将所选文件作为有效的备份归档打开。</string>
     <string name="brbs_err_unsupported_version" translatable="true">此备份格式来自不受支持的应用版本。</string>
-    <string name="brbs_err_newer_backup" translatable="true">此备份由较新版本的 Rethink 创建。请更新应用并重试。</string>
+    <string name="brbs_err_newer_backup" translatable="true">此备份由较新版本的 白い熊 考直 创建。请更新应用并重试。</string>
     <string name="brbs_err_missing_app_db" translatable="true">备份归档中缺少应用配置数据库。</string>
     <string name="brbs_err_corrupt_app_db" translatable="true">备份数据库已损坏或不完整。您的当前设置未被更改。</string>
     <string name="brbs_err_app_db_migration_failed" translatable="true">备份数据库无法升级到此版本。您的当前设置未被更改。</string>
