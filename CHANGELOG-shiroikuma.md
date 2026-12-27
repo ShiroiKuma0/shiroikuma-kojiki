@@ -2,6 +2,19 @@
 
 Everything built on top of stock [RethinkDNS](https://github.com/celzero/rethink-app). Current base: the **`v0.5.9`** upstream tag with its pinned firestack engine (`390ee9e6a7`) plus the fork’s DoH idle-pool, ALG stale-mapping, orphaned-ALG, IPv4-fallback, DoT-refusal, DNS64-question, proxy-credentials and real-address patches, and a Go runtime that counts the time the phone slept.
 
+## 0.5.9+004 — 2026-12-27
+
+### 白い熊 考直
+
+- **The local proxies of the WireGuard profiles carry traffic again** (0.5.9+001). Upstream’s new engine no longer connects a proxy server to the profile of the same name by itself, so in 0.5.9+000 every connection through them was refused with “403 Forbidden” — the speed check, Compare, the proxy test, and apps that use a profile’s proxy. The app now connects each server to its profile before the server starts.
+- **Global WireGuard goes back only to a nearer profile** (0.5.9+001). After a failover it used to return to the earlier profile wherever that was: in Prague it left Praha for Wien. It now returns only when the earlier profile is nearer than the one in use.
+- **Global WireGuard finds its way to the nearest profile** (0.5.9+001). With no location held, a profile that is not the nearest is left for the nearest one while the screen is off and the phone is quiet, after a test that it responds; a notification says so. A profile chosen with “use ›” or from the notification stays until the place changes or it stops responding.
+- **The Global WireGuard card marks a profile picked with “use ›”** as “chosen” after its name, as a held one is marked “held” (0.5.9+004).
+- **The Speed card folds and clears** (0.5.9+001). A tap on its heading folds it to one line, with the last rates in it; “Clear” removes the last result. Its pills wrap onto a second line where they do not fit.
+- **The speed check and Compare say what the test server answered** (0.5.9+002, +003): “the test server asks for a browser check (403)”, “refused this address (403)”, “too many requests from this address (429)”, or the answer itself, instead of “the download did not come”. The trace keeps the status line and the headers that say why.
+- **A profile the usual test server turns away is measured from a second one** (0.5.9+003). Cloudflare asks some VPN addresses (Wien, for one) for a browser check, which a speed check cannot pass; that profile is then measured from `cachefly.cachefly.net`, and its line says so. Such a rate is not given as a percentage of the direct line, which was measured elsewhere. For ten minutes further samples of that profile go to the second server at once.
+- All new texts are in Japanese too.
+
 ## 0.5.9+000 — 2026-12-26
 
 ### 白い熊 考直
