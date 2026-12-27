@@ -18,7 +18,8 @@ import kotlinx.coroutines.withContext
 /**
  * Run by hand only (白い熊, 2026-12-13: "just so we can check by hand the current speed"). One run
  * at a time, owned by the process like [com.celzero.bravedns.customui.KojikiWgCompare]: it goes on
- * when the home screen is left, and the card shows the last result until the process ends.
+ * when the home screen is left, and the card shows the last result until it is cleared ([clear]) or
+ * the process ends.
  *
  * **Interleaved samples, medians and the spread** — one download each says nothing on a line
  * that gave 14 and 1.4 Mbit/s minutes apart (hotel Wi-Fi, 2026-12-13). A round measures every
@@ -46,6 +47,8 @@ object KojikiSpeedCheck {
         val mbit = ArrayList<Double>()
         val connectMs = ArrayList<Long>()
         var error = ""
+        /** measured from the second test server, and why; not compared with the direct side then */
+        var note = ""
         fun median(): Double? = mbit.sorted().let { if (it.isEmpty()) null else it[it.size / 2] }
         fun low(): Double? = mbit.minOrNull()
         fun high(): Double? = mbit.maxOrNull()
@@ -125,6 +128,7 @@ object KojikiSpeedCheck {
                         if (m.error.isEmpty()) {
                             s.mbit.add(m.mbit)
                             s.connectMs.add(m.connectMs)
+                            if (m.note.isNotEmpty()) s.note = m.note
                         } else {
                             s.error = m.error
                         }
@@ -147,6 +151,17 @@ object KojikiSpeedCheck {
                     try { onDone?.invoke(run) } catch (_: Exception) {}
                 }
             }
+    }
+
+    /** Forget the last result; nothing happens while a run goes on. */
+    fun clear() {
+        if (run.running) return
+        run.sides = emptyList()
+        run.nearby = false
+        run.done = 0
+        run.total = 0
+        run.at = 0L
+        listener?.invoke()
     }
 
     /** Stop after the download that is under way. */

@@ -63,6 +63,7 @@ object KojikiWgProxy {
     const val SPEED_HOST = "speed.cloudflare.com"
     private const val SPEED_BYTES = 3_000_000
     private const val SPEED_MAX_MS = 6_000L
+    private const val HEAD_KEEP = 8 * 1024 // enough for the headers of an answer
 
     @Volatile private var onIds: Set<Int> = emptySet()
     // profiles whose server runs only for a measurement ([measure]), switch off
@@ -282,8 +283,14 @@ object KojikiWgProxy {
         return body.lines().lastOrNull { it.isNotBlank() }?.trim()?.take(60).orEmpty()
     }
 
-    /** [connectMs]: until the encrypted connection to the test host stood; [mbit]: download rate. */
-    class Measure(val connectMs: Long, val mbit: Double, val error: String)
+    /**
+     * [connectMs]: until the encrypted connection to the test host stood; [mbit]: download rate.
+     * [note]: measured from the second server, and why. [refused]: the server gave a refusal
+     * instead of the download — the string that says so when another server measures; 0 = it did not.
+     */
+    class Measure(
+        val connectMs: Long, val mbit: Double, val error: String, val note: String = "", internal val refused: Int = 0
+    )
 
     /**
      * Measure profile [id] once, for "Compare" (the order of an app's profiles): the time to an
@@ -312,62 +319,7 @@ object KojikiWgProxy {
             }
         }
         try {
-            val t0 = android.os.SystemClock.elapsedRealtime()
-            val raw = Socket()
-            raw.soTimeout = 10_000
-            raw.connect(InetSocketAddress(HOST, port(context, id)), 4_000)
-            val auth =
-                Base64.encodeToString("${user(context, id)}:${password(context, id)}".toByteArray(), Base64.NO_WRAP)
-            raw.getOutputStream().apply {
-                write(
-                    ("CONNECT $SPEED_HOST:443 HTTP/1.1\r\nHost: $SPEED_HOST:443\r\n" +
-                        "Proxy-Authorization: Basic $auth\r\n\r\n").toByteArray())
-                flush()
-            }
-            val status = readHead(raw).lineSequence().firstOrNull().orEmpty().trim()
-            if (!status.contains(" 200")) {
-                raw.close()
-                trace("$label $name: refused — ${status.ifEmpty { "connection closed" }}")
-                return Measure(
-                    0, 0.0,
-                    if (status.isEmpty()) context.getString(R.string.kojiki_wgproxy_err_closed)
-                    else context.getString(R.string.kojiki_wgproxy_err_status, status.take(80)))
-            }
-            val factory = SSLSocketFactory.getDefault() as SSLSocketFactory
-            (factory.createSocket(raw, SPEED_HOST, 443, true) as SSLSocket).use { tls ->
-                tls.soTimeout = 10_000
-                tls.startHandshake()
-                val connectMs = android.os.SystemClock.elapsedRealtime() - t0
-                tls.getOutputStream().apply {
-                    write(
-                        ("GET /__down?bytes=$bytes HTTP/1.1\r\nHost: $SPEED_HOST\r\n" +
-                            "User-Agent: curl/8\r\nConnection: close\r\n\r\n").toByteArray())
-                    flush()
-                }
-                val input = tls.getInputStream()
-                val buf = ByteArray(32 * 1024)
-                var total = 0L
-                var first = 0L
-                var last = 0L
-                while (true) {
-                    val n = try { input.read(buf) } catch (e: java.net.SocketTimeoutException) { -1 }
-                    if (n < 0) break
-                    val now = android.os.SystemClock.elapsedRealtime()
-                    if (first == 0L) first = now
-                    last = now
-                    total += n
-                    if (now - first > maxMs) break
-                }
-                val ms = (last - first).coerceAtLeast(1)
-                // a few bytes are an error page, not a download
-                if (total < 50_000) {
-                    trace("$label $name: connected in $connectMs ms, but only $total bytes came")
-                    return Measure(connectMs, 0.0, context.getString(R.string.kojiki_wgorder_no_download))
-                }
-                val mbit = total * 8.0 / ms / 1000.0
-                trace("$label $name: connected in $connectMs ms, $total bytes in $ms ms = ${"%.1f".format(mbit)} Mbit/s")
-                return Measure(connectMs, mbit, "")
-            }
+            return withFallback(context, id, "$label $name") { server -> viaProxy(context, id, server, bytes, maxMs, "$label $name") }
         } catch (e: Exception) {
             trace("$label $name: failed — ${e.javaClass.simpleName}: ${e.message.orEmpty()}")
             return Measure(0, 0.0, plain(context, e))
@@ -388,48 +340,167 @@ object KojikiWgProxy {
      */
     fun measureDirect(context: Context, bytes: Int, maxMs: Long): Measure {
         try {
-            val t0 = android.os.SystemClock.elapsedRealtime()
-            val raw = Socket()
-            raw.soTimeout = 10_000
-            raw.connect(InetSocketAddress(SPEED_HOST, 443), 6_000)
-            val factory = SSLSocketFactory.getDefault() as SSLSocketFactory
-            (factory.createSocket(raw, SPEED_HOST, 443, true) as SSLSocket).use { tls ->
-                tls.soTimeout = 10_000
-                tls.startHandshake()
-                val connectMs = android.os.SystemClock.elapsedRealtime() - t0
-                tls.getOutputStream().apply {
-                    write(
-                        ("GET /__down?bytes=$bytes HTTP/1.1\r\nHost: $SPEED_HOST\r\n" +
-                            "User-Agent: curl/8\r\nConnection: close\r\n\r\n").toByteArray())
-                    flush()
-                }
-                val input = tls.getInputStream()
-                val buf = ByteArray(32 * 1024)
-                var total = 0L
-                var first = 0L
-                var last = 0L
-                while (true) {
-                    val n = try { input.read(buf) } catch (e: java.net.SocketTimeoutException) { -1 }
-                    if (n < 0) break
-                    val now = android.os.SystemClock.elapsedRealtime()
-                    if (first == 0L) first = now
-                    last = now
-                    total += n
-                    if (now - first > maxMs) break
-                }
-                val ms = (last - first).coerceAtLeast(1)
-                if (total < 50_000) {
-                    trace("speed check direct: connected in $connectMs ms, but only $total bytes came")
-                    return Measure(connectMs, 0.0, context.getString(R.string.kojiki_wgorder_no_download))
-                }
-                val mbit = total * 8.0 / ms / 1000.0
-                trace("speed check direct: connected in $connectMs ms, $total bytes in $ms ms = ${"%.1f".format(mbit)} Mbit/s")
-                return Measure(connectMs, mbit, "")
-            }
+            return withFallback(context, DIRECT, "speed check direct") { server -> viaLine(context, server, bytes, maxMs) }
         } catch (e: Exception) {
             trace("speed check direct: failed — ${e.javaClass.simpleName}: ${e.message.orEmpty()}")
             return Measure(0, 0.0, plain(context, e))
         }
+    }
+
+    /** A server the rates are measured from: [path] is given the wanted number of bytes. */
+    private class Server(val host: String, val ranged: Boolean, val path: (Int) -> String)
+
+    private const val DIRECT = -1
+    private const val REFUSED_KEEP_MS = 10 * 60_000L
+    private val firstServer = Server(SPEED_HOST, false) { "/__down?bytes=$it" }
+    // a network of its own with servers in every part of the world, and no browser check
+    private val secondServer = Server("cachefly.cachefly.net", true) { "/50mb.test" }
+
+    private class Refusal(val atMs: Long, val note: String)
+
+    // profile (or DIRECT) → the first server refused it: the next samples go to the second at once
+    private val refusals = ConcurrentHashMap<Int, Refusal>()
+
+    /**
+     * Measure from the usual server; when it answers with a browser check or a refusal instead of
+     * the download (Cloudflare, for some VPN exits' addresses; 白い熊, 2026-12-27), measure from
+     * the second one, and say so in the result's note. When that fails too, the first server's
+     * answer is the result.
+     */
+    private fun withFallback(context: Context, id: Int, label: String, run: (Server) -> Measure): Measure {
+        val known = refusals[id]?.takeIf { android.os.SystemClock.elapsedRealtime() - it.atMs < REFUSED_KEEP_MS }
+        var first: Measure? = null
+        var note = known?.note.orEmpty()
+        if (known == null) {
+            refusals.remove(id)
+            val m = run(firstServer)
+            if (m.refused == 0) return m
+            first = m
+            note = context.getString(m.refused, secondServer.host)
+            refusals[id] = Refusal(android.os.SystemClock.elapsedRealtime(), note)
+        }
+        val second =
+            try {
+                run(secondServer)
+            } catch (e: Exception) {
+                trace("$label: ${secondServer.host} failed — ${e.javaClass.simpleName}: ${e.message.orEmpty()}")
+                if (first != null) return first
+                throw e
+            }
+        if (second.error.isNotEmpty()) return first ?: second
+        return Measure(second.connectMs, second.mbit, "", note)
+    }
+
+    /** One sample through the local proxy of profile [id]. */
+    private fun viaProxy(context: Context, id: Int, server: Server, bytes: Int, maxMs: Long, label: String): Measure {
+        val t0 = android.os.SystemClock.elapsedRealtime()
+        val raw = Socket()
+        raw.soTimeout = 10_000
+        raw.connect(InetSocketAddress(HOST, port(context, id)), 4_000)
+        val auth =
+            Base64.encodeToString("${user(context, id)}:${password(context, id)}".toByteArray(), Base64.NO_WRAP)
+        raw.getOutputStream().apply {
+            write(
+                ("CONNECT ${server.host}:443 HTTP/1.1\r\nHost: ${server.host}:443\r\n" +
+                    "Proxy-Authorization: Basic $auth\r\n\r\n").toByteArray())
+            flush()
+        }
+        val status = readHead(raw).lineSequence().firstOrNull().orEmpty().trim()
+        if (!status.contains(" 200")) {
+            raw.close()
+            trace("$label: refused — ${status.ifEmpty { "connection closed" }}")
+            return Measure(
+                0, 0.0,
+                if (status.isEmpty()) context.getString(R.string.kojiki_wgproxy_err_closed)
+                else context.getString(R.string.kojiki_wgproxy_err_status, status.take(80)))
+        }
+        val factory = SSLSocketFactory.getDefault() as SSLSocketFactory
+        (factory.createSocket(raw, server.host, 443, true) as SSLSocket).use { tls ->
+            tls.soTimeout = 10_000
+            tls.startHandshake()
+            val connectMs = android.os.SystemClock.elapsedRealtime() - t0
+            return download(context, server, tls, bytes, maxMs, connectMs, "$label")
+        }
+    }
+
+    /** One sample on kojiki's own socket: the line itself. */
+    private fun viaLine(context: Context, server: Server, bytes: Int, maxMs: Long): Measure {
+        val t0 = android.os.SystemClock.elapsedRealtime()
+        val raw = Socket()
+        raw.soTimeout = 10_000
+        raw.connect(InetSocketAddress(server.host, 443), 6_000)
+        val factory = SSLSocketFactory.getDefault() as SSLSocketFactory
+        (factory.createSocket(raw, server.host, 443, true) as SSLSocket).use { tls ->
+            tls.soTimeout = 10_000
+            tls.startHandshake()
+            val connectMs = android.os.SystemClock.elapsedRealtime() - t0
+            return download(context, server, tls, bytes, maxMs, connectMs, "speed check direct")
+        }
+    }
+
+    /**
+     * Ask [server] for [bytes] over the open connection [tls] and time them. An answer that is
+     * not the download — Cloudflare refuses some VPN exits' addresses — is told in words, and its
+     * status line and the headers that say why go to the trace.
+     */
+    private fun download(
+        context: Context, server: Server, tls: SSLSocket, bytes: Int, maxMs: Long, connectMs: Long, label: String
+    ): Measure {
+        tls.getOutputStream().apply {
+            write(
+                ("GET ${server.path(bytes)} HTTP/1.1\r\nHost: ${server.host}\r\n" +
+                    (if (server.ranged) "Range: bytes=0-${bytes - 1}\r\n" else "") +
+                    "User-Agent: curl/8\r\nConnection: close\r\n\r\n").toByteArray())
+            flush()
+        }
+        val input = tls.getInputStream()
+        val buf = ByteArray(32 * 1024)
+        val start = java.io.ByteArrayOutputStream()
+        var total = 0L
+        var first = 0L
+        var last = 0L
+        while (true) {
+            val n = try { input.read(buf) } catch (e: java.net.SocketTimeoutException) { -1 }
+            if (n < 0) break
+            val now = android.os.SystemClock.elapsedRealtime()
+            if (first == 0L) first = now
+            last = now
+            if (start.size() < HEAD_KEEP) start.write(buf, 0, minOf(n, HEAD_KEEP - start.size()))
+            total += n
+            if (now - first > maxMs) break
+        }
+        val ms = (last - first).coerceAtLeast(1)
+        val head = start.toString("ISO-8859-1").substringBefore("\r\n\r\n").lines().map { it.trim() }
+        val status = head.first().take(80)
+        val code = if (status.startsWith("HTTP/")) status.split(' ').getOrNull(1)?.toIntOrNull() else null
+        // a few bytes are an error page, not a download
+        if ((code != 200 && code != 206) || total < 50_000) {
+            val why =
+                head.drop(1).filter { h ->
+                    listOf("server:", "cf-mitigated:", "retry-after:", "cf-ray:").any { h.startsWith(it, ignoreCase = true) }
+                }
+            trace(
+                "$label: connected in $connectMs ms, but only $total bytes came — " +
+                    (listOf(status.ifEmpty { "no answer" }) + why).joinToString("; ").take(300))
+            val check = code == 403 && head.any { it.equals("cf-mitigated: challenge", ignoreCase = true) }
+            return Measure(
+                connectMs, 0.0,
+                when (code) {
+                    null, 200, 206 -> context.getString(R.string.kojiki_wgorder_no_download)
+                    403 -> context.getString(if (check) R.string.kojiki_wgorder_test_check else R.string.kojiki_wgorder_test_refused)
+                    429 -> context.getString(R.string.kojiki_wgorder_test_too_many)
+                    else -> context.getString(R.string.kojiki_wgorder_test_status, status)
+                },
+                refused =
+                    when {
+                        check -> R.string.kojiki_wgorder_second_check
+                        code == 403 || code == 429 -> R.string.kojiki_wgorder_second_refused
+                        else -> 0
+                    })
+        }
+        val mbit = total * 8.0 / ms / 1000.0
+        trace("$label: ${if (server === secondServer) "from ${server.host}: " else ""}connected in $connectMs ms, $total bytes in $ms ms = ${"%.1f".format(mbit)} Mbit/s")
+        return Measure(connectMs, mbit, "")
     }
 
     /** What went wrong, in words for the dialog; the trace keeps the exception itself. */

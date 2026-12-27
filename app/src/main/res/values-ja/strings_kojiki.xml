@@ -531,6 +531,12 @@
     <string name="kojiki_wgorder_result_connect">接続まで %1$d ms</string>
     <string name="kojiki_wgorder_profile_off">設定が無効です</string>
     <string name="kojiki_wgorder_no_download">ダウンロードが届きませんでした</string>
+    <string name="kojiki_wgorder_test_check">測定サーバーがブラウザの確認を求めています（403）</string>
+    <string name="kojiki_wgorder_second_check">%1$s から測定（通常の測定サーバーがブラウザの確認を求めたため）</string>
+    <string name="kojiki_wgorder_second_refused">%1$s から測定（通常の測定サーバーがこのアドレスを拒否したため）</string>
+    <string name="kojiki_wgorder_test_refused">測定サーバーがこのアドレスを拒否しました（403）</string>
+    <string name="kojiki_wgorder_test_too_many">測定サーバーが一時的に拒否しました。このアドレスからの要求が多すぎます（429）</string>
+    <string name="kojiki_wgorder_test_status">測定サーバーの応答: %1$s</string>
     <string name="kojiki_wgproxy_row">端末内プロキシ · %1$s</string>
     <string name="kojiki_wgproxy_off">無効</string>
     <string name="kojiki_wgproxy_up">待ち受け中 — 接続はこの設定を通って出ます</string>
@@ -567,6 +573,7 @@
     <string name="kojiki_wgapps_profile_off_global">設定が無効です — 全体の設定を通ります</string>
     <string name="kojiki_gw_title">全体 WireGuard</string>
     <string name="kojiki_gw_held">保持中</string>
+    <string name="kojiki_gw_chosen">選択中</string>
     <string name="kojiki_gw_state_off">無効 — 独自の設定のないアプリは直接出ていきます</string>
     <string name="kojiki_gw_state_protected">保護中 — すべての通信がこの設定を通ります</string>
     <string name="kojiki_gw_state_blocked">遮断中 — この設定が無効です。何も外へ出ません</string>
@@ -636,9 +643,14 @@
     <string name="kojiki_speed_nearby">近くの設定 ›</string>
     <string name="kojiki_speed_nearby_title">近くの設定を測定</string>
     <string name="kojiki_speed_nearby_help">回線、使用中の設定、最寄りのほか 3 つを、それぞれ 3 回測定します。切の設定は測定の間だけ入にして、また切にします。最大 %1$d MB を受信します。</string>
+    <string name="kojiki_speed_clear">消去</string>
+    <string name="kojiki_speed_fold_cd">速度: 1 行に畳む</string>
+    <string name="kojiki_speed_unfold_cd">速度: 開く</string>
+    <string name="kojiki_gwh_clear">前回の結果をこの枠から消します。ほかには何も変わりません。見出しを押すと、結果を残したまま枠を 1 行に畳みます。</string>
+    <string name="kojiki_gw_n_moved_nearer_text">最寄りの設定で、応答しています。以前の %1$s は、より遠い設定でした。</string>
     <string name="kojiki_speed_use">使う ›</string>
     <string name="kojiki_gwh_switch">入: トンネル内のすべてのアプリが 1 つの WireGuard 設定を経由し、直接には何も出ません。その設定が応答しなくなると次に近い設定に切り替わり、どれも使えないときは「直接出す」を選ぶまですべて遮断します。\n\n切: これまでどおり、アプリはそれぞれの規則に従って出ます。\n\n除外にしたアプリと、同じネットワーク内のアドレスは、どちらの場合も対象外です。</string>
-    <string name="kojiki_gwh_hold">すべての通信が経由する設定を選び、そのまま保ちます。保持した設定からは自動では離れません。応答しなくなったときは、ほかの国へ移らずにすべて遮断します。\n\n「保持なし」は最寄りの設定を使い、それが使えないときは次に近い設定へ移ります。</string>
+    <string name="kojiki_gwh_hold">すべての通信が経由する設定を選び、そのまま保ちます。保持した設定からは自動では離れません。応答しなくなったときは、ほかの国へ移らずにすべて遮断します。\n\n「保持なし」は最寄りの設定を使います。それが使えないときは次に近い設定へ移り、画面が消えていて通信がほとんどない間に最寄りへ戻ります。</string>
     <string name="kojiki_gwh_apps">全体の設定とは別に、独自の WireGuard 設定を持つアプリです。たとえば SSH hub を使う Termux や、別の国から接続させたいアプリ。\n\nこうしたアプリはまず独自の設定を使い、それが応答しないときは全体の設定を使います。ここで一覧を見て、解除や追加ができます。追加はアプリを選び、次に設定を選びます。</string>
     <string name="kojiki_gwh_retry">遮断中の設定を今すぐもう一度試し、まだ応答しなければ近くのほかの設定を試します。押さなくても、1 分、2 分、5 分後、その後は 15 分ごとに自動で再試行します。</string>
     <string name="kojiki_gwh_turn_on">全体の設定を入に戻します。切になっているため、すべて遮断されています。</string>
@@ -647,7 +659,7 @@
     <string name="kojiki_gwh_measure">回線そのものと WireGuard の設定で、小さな受信を交互に 3 巡行い、それぞれの中央値を表示します。最大 14 MB、従量制のネットワークでは 7 MB。設定は何も変わりません。</string>
     <string name="kojiki_gwh_stop">実行中の受信が終わったところで測定を止めます。測定済みの結果はそのまま残ります。</string>
     <string name="kojiki_gwh_nearby">最寄りのほか 3 つの設定も測定し、より速いものがあるかを調べます。最大 30 MB。切の設定は測定の間だけ入にして、また切にします。</string>
-    <string name="kojiki_gwh_use">以後この設定を使います。すべてがこの設定を経由し、全体 WireGuard が切なら入にします。保持はしません。応答しなくなれば、ほかの設定へ移ります。保持中の場所は解除します。</string>
+    <string name="kojiki_gwh_use">以後この設定を使います。すべてがこの設定を経由し、全体 WireGuard が切なら入にします。保持はしません。応答しなくなったときや、移動して別の設定が最寄りになったときは、ほかの設定へ移ります。保持中の場所は解除します。</string>
     <string name="kojiki_gwh_release">アプリをこの設定から外します。以後は全体の設定を経由し、全体 WireGuard が切のときはアプリの規則に従います。</string>
     <string name="kojiki_home_dns">DNS</string>
     <string name="kojiki_homeh_dns">端末の名前解決に答えるリゾルバ、その接続状態、応答にかかる時間を表示します。押すと DNS の設定を開きます。</string>

@@ -19,6 +19,8 @@ import com.celzero.bravedns.R
 import com.celzero.bravedns.service.KojikiSpeedCheck
 import com.celzero.bravedns.service.KojikiWgGlobal
 import com.celzero.bravedns.util.UIUtils
+import com.google.android.flexbox.FlexWrap
+import com.google.android.flexbox.FlexboxLayout
 import java.util.Date
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -27,10 +29,16 @@ import kotlinx.coroutines.withContext
 /**
  * A second box in the host of [KojikiHomeWgCard], under it: the last speed check — per side the
  * median rate, the lowest and highest sample and the median time to connect — a verdict line,
- * and the pills that start one. Nothing runs by itself.
+ * and the pills that start one. Nothing runs by itself. A tap on the heading folds the box to that
+ * one line, with the medians in it, and unfolds it again (kept); "Clear" drops the result.
  */
 object KojikiHomeSpeedCard {
     private fun dp(context: Context, v: Float): Int = (v * context.resources.displayMetrics.density + 0.5f).toInt()
+
+    private const val PREFS = "kojiki_ui"
+    private const val KEY_FOLDED = "speed_card_folded"
+
+    private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     private fun dimColor(context: Context) =
         if (CustomUi.customThemeActive) CustomUiConfig(context).noteColor
@@ -74,6 +82,7 @@ object KojikiHomeSpeedCard {
         val accent = KojikiDialog.accentOf(context)
         val dim = dimColor(context)
         val run = KojikiSpeedCheck.run
+        val folded = prefs(context).getBoolean(KEY_FOLDED, false)
         box.removeAllViews()
 
         val head = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
@@ -84,6 +93,25 @@ object KojikiHomeSpeedCard {
                 textSize = 16f
                 typeface = Typeface.DEFAULT_BOLD
                 setTextColor(accent)
+            })
+        // folded: the medians stand in the heading's own line
+        head.addView(
+            TextView(context).apply {
+                textSize = 12f
+                maxLines = 1
+                ellipsize = TextUtils.TruncateAt.END
+                setTextColor(dim)
+                setPaddingRelative(dp(context, 10f), 0, dp(context, 8f), 0)
+                if (folded && !run.running) {
+                    text =
+                        run.sides.mapNotNull { s ->
+                            s.median()?.let {
+                                context.getString(
+                                    R.string.kojiki_speed_row,
+                                    s.name.ifEmpty { context.getString(R.string.kojiki_speed_direct) }, it)
+                            }
+                        }.joinToString("  ")
+                }
             },
             LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         head.addView(
@@ -98,7 +126,24 @@ object KojikiHomeSpeedCard {
                         else -> ""
                     }
             })
+        head.addView(
+            TextView(context).apply {
+                text = if (folded) "▶" else "▼"
+                textSize = 14f
+                gravity = Gravity.CENTER
+                setTextColor(accent)
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            },
+            LinearLayout.LayoutParams(dp(context, 36f), ViewGroup.LayoutParams.WRAP_CONTENT))
+        head.minimumHeight = dp(context, 40f)
+        head.contentDescription =
+            context.getString(if (folded) R.string.kojiki_speed_unfold_cd else R.string.kojiki_speed_fold_cd)
+        head.setOnClickListener {
+            prefs(context).edit().putBoolean(KEY_FOLDED, !folded).apply()
+            paint(box, host, owner)
+        }
         box.addView(head)
+        if (folded) return
 
         if (run.sides.isEmpty() && !run.running) {
             box.addView(
@@ -109,6 +154,7 @@ object KojikiHomeSpeedCard {
                 })
         }
         val direct = run.sides.firstOrNull { it.id == KojikiSpeedCheck.DIRECT }?.median()
+        val directNote = run.sides.firstOrNull { it.id == KojikiSpeedCheck.DIRECT }?.note.orEmpty()
         val unstable = KojikiSpeedCheck.unstable(run)
         val top = run.sides.mapNotNull { it.median() }.maxOrNull() ?: 0.0
         for (s in run.sides) {
@@ -134,7 +180,7 @@ object KojikiHomeSpeedCard {
             texts.addView(
                 TextView(context).apply {
                     textSize = 12f
-                    maxLines = 2
+                    maxLines = 4
                     setTextColor(dim)
                     text =
                         when {
@@ -142,9 +188,10 @@ object KojikiHomeSpeedCard {
                                 val parts = ArrayList<String>()
                                 parts.add(context.getString(R.string.kojiki_speed_spread, s.low(), s.high(), s.mbit.size))
                                 s.connect()?.let { parts.add(context.getString(R.string.kojiki_speed_connect, it.toInt())) }
-                                if (s.id != KojikiSpeedCheck.DIRECT && direct != null && direct > 0 && !unstable && !run.running) {
+                                if (s.id != KojikiSpeedCheck.DIRECT && s.note.isEmpty() && directNote.isEmpty() && direct != null && direct > 0 && !unstable && !run.running) {
                                     parts.add(context.getString(R.string.kojiki_speed_of_direct, (median * 100 / direct).toInt()))
                                 }
+                                if (s.note.isNotEmpty()) parts.add(s.note)
                                 parts.joinToString(" · ")
                             }
                             s.error.isNotEmpty() -> s.error
@@ -197,16 +244,16 @@ object KojikiHomeSpeedCard {
         }
 
         val pills =
-            LinearLayout(context).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                setPaddingRelative(0, dp(context, 10f), 0, 0)
+            // wraps: three pills do not fit beside each other on the folded phone
+            FlexboxLayout(context).apply {
+                flexWrap = FlexWrap.WRAP
+                setPaddingRelative(0, dp(context, 4f), 0, 0)
             }
         fun add(view: View) =
             pills.addView(
                 view,
-                LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-                    .apply { marginEnd = dp(context, 8f) })
+                FlexboxLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                    .apply { marginEnd = dp(context, 8f); topMargin = dp(context, 6f) })
         if (run.running) {
             add(KojikiHomeWgCard.pill(context, context.getString(R.string.kojiki_speed_stop), main = true, help = context.getString(R.string.kojiki_gwh_stop), icon = R.drawable.ic_stop, iconRole = "section_warning") { KojikiSpeedCheck.stop() })
         } else {
@@ -231,6 +278,12 @@ object KojikiHomeSpeedCard {
                                 context.getString(R.string.kojiki_speed_nearby_help, KojikiSpeedCheck.capMb(context, true))))
                     }
                 })
+            if (run.sides.isNotEmpty()) {
+                add(
+                    KojikiHomeWgCard.pill(context, context.getString(R.string.kojiki_speed_clear), main = false, help = context.getString(R.string.kojiki_gwh_clear), icon = R.drawable.ic_kojiki_ff_cross, iconRole = "section_warning") {
+                        KojikiSpeedCheck.clear()
+                    })
+            }
         }
         box.addView(pills)
     }

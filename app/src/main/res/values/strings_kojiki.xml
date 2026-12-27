@@ -603,6 +603,12 @@
     <string name="kojiki_wgorder_result_connect">%1$d ms to connect</string>
     <string name="kojiki_wgorder_profile_off">the profile is off</string>
     <string name="kojiki_wgorder_no_download">the download did not come</string>
+    <string name="kojiki_wgorder_test_check">the test server asks for a browser check (403)</string>
+    <string name="kojiki_wgorder_second_check">measured from %1$s: the usual test server asks for a browser check</string>
+    <string name="kojiki_wgorder_second_refused">measured from %1$s: the usual test server refused this address</string>
+    <string name="kojiki_wgorder_test_refused">the test server refused this address (403)</string>
+    <string name="kojiki_wgorder_test_too_many">the test server refused for now: too many requests from this address (429)</string>
+    <string name="kojiki_wgorder_test_status">the test server answered: %1$s</string>
     <string name="kojiki_wgproxy_row">Local proxy · %1$s</string>
     <string name="kojiki_wgproxy_off">off</string>
     <string name="kojiki_wgproxy_up">listening — its connections leave through this profile</string>
@@ -640,6 +646,7 @@
     <string name="kojiki_wgapps_profile_off_global">the profile is off — goes through the global profile</string>
     <string name="kojiki_gw_title">Global WireGuard</string>
     <string name="kojiki_gw_held">held</string>
+    <string name="kojiki_gw_chosen">chosen</string>
     <string name="kojiki_gw_state_off">Off — an app without a profile of its own goes out directly</string>
     <string name="kojiki_gw_state_protected">Protected — everything leaves through this profile</string>
     <string name="kojiki_gw_state_blocked">Blocked — this profile is off; nothing gets out</string>
@@ -711,10 +718,15 @@
     <string name="kojiki_speed_nearby">Nearby profiles ›</string>
     <string name="kojiki_speed_nearby_title">Measure nearby profiles</string>
     <string name="kojiki_speed_nearby_help">Measures the line, the profile in use and the three nearest others, three times each. Profiles that are off are turned on for it and off again. Downloads at most %1$d MB.</string>
+    <string name="kojiki_speed_clear">Clear</string>
+    <string name="kojiki_speed_fold_cd">Speed: fold to one line</string>
+    <string name="kojiki_speed_unfold_cd">Speed: unfold</string>
+    <string name="kojiki_gwh_clear">Removes the last result from the card. Nothing else is changed. A tap on the heading folds the card to one line and keeps the result.</string>
+    <string name="kojiki_gw_n_moved_nearer_text">It is the nearest profile and responds. Before: %1$s, which is farther away.</string>
     <string name="kojiki_speed_use">use ›</string>
     <!-- Home cards: what each pill does, on a long tap -->
     <string name="kojiki_gwh_switch">On: every app in the tunnel leaves through one WireGuard profile, and nothing leaves directly. If that profile stops responding, the next-nearest one takes over; if none works, everything is blocked until you choose “Go direct”.\n\nOff: apps leave as their own rules say, as before.\n\nApps set to Exclude, and addresses on the local network, are outside in both cases.</string>
-    <string name="kojiki_gwh_hold">Choose the profile everything leaves through, and keep it. A held profile is never left by itself: if it stops responding, everything is blocked rather than moved to another country.\n\n“No hold” takes the nearest profile and lets the app move to the next-nearest one when it fails.</string>
+    <string name="kojiki_gwh_hold">Choose the profile everything leaves through, and keep it. A held profile is never left by itself: if it stops responding, everything is blocked rather than moved to another country.\n\n“No hold” uses the nearest profile: when it fails the app moves to the next-nearest one, and it goes back to the nearest while the screen is off and the phone is quiet.</string>
     <string name="kojiki_gwh_apps">The apps that have a WireGuard profile of their own, apart from the global one — for example Termux on the SSH hub, or one app that should appear in another country.\n\nSuch an app uses its own profile first, and the global profile when its own does not respond. Here you see them all, release one, or add one: pick the apps, then the profile.</string>
     <string name="kojiki_gwh_retry">Tests the blocked profile again now, and if it still does not respond, tries the nearest other profiles. Without this the app retries by itself after 1, 2 and 5 minutes, then every 15.</string>
     <string name="kojiki_gwh_turn_on">Turns the global profile back on. It is off, so everything is blocked.</string>
@@ -723,7 +735,7 @@
     <string name="kojiki_gwh_measure">Downloads a small sample over the line itself and over the WireGuard profile in turn, three rounds, and shows the median of each. At most 14 MB, 7 MB on a metered network. Nothing is changed by it.</string>
     <string name="kojiki_gwh_stop">Ends the run after the download that is under way. What was measured stays on the card.</string>
     <string name="kojiki_gwh_nearby">Also measures the three nearest other profiles, to see whether one of them is faster. At most 30 MB. Profiles that are off are turned on for the run and off again.</string>
-    <string name="kojiki_gwh_use">Uses this profile from now on: everything leaves through it, and global WireGuard is turned on if it was off. It is not held — if it stops responding, the app still moves to another. A held location is released.</string>
+    <string name="kojiki_gwh_use">Uses this profile from now on: everything leaves through it, and global WireGuard is turned on if it was off. It is not held — if it stops responding, or you travel and another becomes the nearest, the app still moves to another. A held location is released.</string>
     <string name="kojiki_gwh_release">Unbinds the app from this profile. It then leaves through the global profile, or as its own rules say when global WireGuard is off.</string>
     <!-- Home screen: upstream's cards explained on a long tap; Configure rows; About -->
     <string name="kojiki_home_dns">DNS</string>

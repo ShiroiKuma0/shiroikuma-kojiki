@@ -3821,8 +3821,9 @@ class GoVpnAdapter : KoinComponent {
     /**
      * Fork (白い熊 考直): start the engine's HTTP proxy server [sid] at [url] ("http://user:pwd@
      * 127.0.0.1:port"), or remove it when [url] is null. Returns null, or what went wrong.
-     * [sid] is a WireGuard proxy id: the engine bridges a new server to the proxy of the same
-     * name, so its connections leave through that profile. See KojikiWgProxy.
+     * [sid] is a WireGuard proxy id: the server is bridged to the proxy of the same name before it
+     * starts, so its connections leave through that profile (the engine of v0.5.8 did that by
+     * itself in addServer; since v0.5.9 it must be asked). See KojikiWgProxy.
      */
     suspend fun kojikiProxyServer(sid: String, url: String?): String? {
         if (!tunnel.isConnected) return "no tunnel"
@@ -3831,6 +3832,7 @@ class GoVpnAdapter : KoinComponent {
             services.removeServer(sid)
             if (url == null) return null
             val server = services.addServer(Backend.SVCHTTP, sid, url) ?: return "no server"
+            services.bridge(sid, sid)
             server.start()
             // listening starts on its own goroutine; a port that is taken shows as "stopped" here
             kotlinx.coroutines.delay(300)

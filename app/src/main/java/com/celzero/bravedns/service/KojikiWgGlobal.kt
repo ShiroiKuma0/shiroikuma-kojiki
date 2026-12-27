@@ -54,6 +54,9 @@ object KojikiWgGlobal {
     @Volatile private var dead = false
     // the profile 白い熊 or the nearest-rule chose, while a failover has put another in its place
     @Volatile private var preferred = NONE
+    // the profile 白い熊 chose without holding it ("use ›"): not left for a nearer one while the
+    // place stays the same. Any other profile in use may be.
+    @Volatile private var picked = NONE
     @Volatile private var sinceMs = 0L
     @Volatile private var reason = ""
 
@@ -71,6 +74,7 @@ object KojikiWgGlobal {
         current = p.getInt("current", NONE)
         ours = p.getBoolean("ours", false)
         preferred = p.getInt("preferred", NONE)
+        picked = p.getInt("picked", NONE)
         sinceMs = p.getLong("since", 0L)
         reason = p.getString("reason", "").orEmpty()
     }
@@ -81,7 +85,7 @@ object KojikiWgGlobal {
         prefs(context).edit()
             .putBoolean("enabled", enabled).putBoolean("direct", direct)
             .putInt("hold", hold).putInt("current", current).putBoolean("ours", ours)
-            .putInt("preferred", preferred)
+            .putInt("preferred", preferred).putInt("picked", picked)
             .putLong("since", sinceMs).putString("reason", why)
             .apply()
     }
@@ -119,6 +123,16 @@ object KojikiWgGlobal {
 
     /** Blocked because the profile in use does not respond (not because it is off). */
     fun dead(): Boolean = dead && on()
+
+    /** The profile in use was chosen by hand, without a hold, since the place last changed. */
+    fun pickedByHand(): Boolean = picked != NONE && picked == current
+
+    /** The place changed: a choice made for the old place no longer counts. */
+    fun unpick(context: Context) {
+        if (picked == NONE) return
+        picked = NONE
+        prefs(context).edit().putInt("picked", NONE).apply()
+    }
 
     /** The profile a failover moved away from, to return to; null when none did. */
     fun preferredId(): Int? = preferred.takeIf { it != NONE && it != current }
@@ -237,6 +251,7 @@ object KojikiWgGlobal {
             val app = context.applicationContext
             if (id != null && !exists(id)) return@withLock "no such profile"
             hold = id ?: NONE
+            picked = NONE
             if (id == null || !enabled) {
                 save(app, if (id == null) "hold released $by" else "hold on ${nameOf(id)} $by")
                 trace(if (id == null) "hold released $by" else "hold on ${nameOf(id)} (wg$id) $by")
@@ -251,9 +266,12 @@ object KojikiWgGlobal {
      * Use profile [id] from now on **without holding it**: global routing is turned on if it was
      * off, a hold on another profile is released, and failover stays free to move on from it.
      * From the speed card's "use ›", the "you are in another country" notification, and the move
-     * to the nearest profile after a change of country ([turnedOn]: the caller turned it on).
+     * to the nearest profile ([turnedOn]: the caller turned it on; [byHand] false: not a choice
+     * of 白い熊's, so a nearer profile may replace it later).
      */
-    suspend fun use(context: Context, id: Int, by: String, turnedOn: Boolean = false): String? =
+    suspend fun use(
+        context: Context, id: Int, by: String, turnedOn: Boolean = false, byHand: Boolean = true
+    ): String? =
         lock.withLock {
             val app = context.applicationContext
             if (!exists(id)) return@withLock "no such profile"
@@ -261,6 +279,7 @@ object KojikiWgGlobal {
             direct = false
             hold = NONE
             preferred = NONE
+            picked = if (byHand) id else NONE
             take(app, id, "use ${nameOf(id)} $by", turnedOn)
         }
 
@@ -300,6 +319,7 @@ object KojikiWgGlobal {
         if (hold != id && current != id && preferred != id) return
         if (hold == id) hold = NONE
         if (preferred == id) preferred = NONE
+        if (picked == id) picked = NONE
         if (current == id) {
             current = NONE
             ours = false
@@ -332,6 +352,7 @@ object KojikiWgGlobal {
         direct = o.optBoolean("direct", false)
         hold = mapped("hold")
         current = mapped("current")
+        picked = NONE
         // the imported profile comes with its own on/off state: nothing here turned it on
         ours = false
         save(context.applicationContext, "imported")

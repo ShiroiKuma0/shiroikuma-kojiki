@@ -56,7 +56,13 @@ import kotlinx.coroutines.sync.withLock
  * and breaks every open connection (白い熊, 2026-12-13: on failure only).
  *
  * **Return**: the profile a failover moved away from is tried again once its penalty is over,
- * only with the screen off and next to no traffic, so that nothing in use is cut.
+ * only with the screen off and next to no traffic, so that nothing in use is cut — and only when
+ * it is nearer than the one in use (白い熊, 2026-12-27: in Prague the phone went back from Praha
+ * to Wien after a failover, and stayed there).
+ *
+ * **Nearest**: with no location held and none chosen by hand ("use ›"), a profile in use that is
+ * not the nearest is left for the nearest one, under the same quiet conditions, whatever put it
+ * there ([maybeMove]).
  *
  * When the country changes (the time zone says so) a notification names the profile now nearest
  * and offers it; with no location held the move is made by itself once the phone is quiet.
@@ -407,6 +413,7 @@ object KojikiWgGlobalProbe {
         if (!idleMinute) return
         val pm = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
         if (pm?.isInteractive != false) return
+        if (!nearer(context, pref, KojikiWgGlobal.currentId() ?: return)) return
         if (tryProfile(pref)) {
             val err = KojikiWgGlobal.returnTo(context, pref, "${nameOf(pref)} answers again; back to it", leftOn)
             if (err == null) {
@@ -420,6 +427,18 @@ object KojikiWgGlobalProbe {
         } else {
             penalise(pref)
         }
+    }
+
+    /**
+     * Is the server of profile [a] nearer than that of [b]? A profile without a known place is the
+     * farthest; when neither has one, or "here" is unknown, distance says nothing and it is true.
+     */
+    private fun nearer(context: Context, a: Int, b: Int): Boolean {
+        val from = KojikiWgGeo.origin(context) ?: return true
+        val ka = KojikiWgGeo.km(from, nameOf(a))
+        val kb = KojikiWgGeo.km(from, nameOf(b))
+        if (ka == null && kb == null) return true
+        return (ka ?: Double.MAX_VALUE) < (kb ?: Double.MAX_VALUE)
     }
 
     private fun penalise(id: Int) {
@@ -471,7 +490,9 @@ object KojikiWgGlobalProbe {
         val was = prefs.getString("place_nearest", "").orEmpty()
         if (was == key) return
         prefs.edit().putString("place_nearest", key).apply()
-        if (was.isEmpty() || !KojikiWgGlobal.enabled()) return
+        if (was.isEmpty()) return
+        KojikiWgGlobal.unpick(context)
+        if (!KojikiWgGlobal.enabled()) return
         if (nearest == KojikiWgGlobal.currentId()) return
         val held = KojikiWgGlobal.holdId() != null
         prefs.edit().putBoolean("move", !held).apply()
@@ -487,15 +508,26 @@ object KojikiWgGlobalProbe {
             actions = false, placeFor = nearest)
     }
 
-    /** After a change of country: move to the nearest profile, unseen. True when it tried. */
+    /**
+     * Move to the nearest profile, unseen: after a change of place, and whenever the profile in
+     * use is neither held nor chosen by hand and a nearer one exists. True when it tried.
+     */
     private suspend fun maybeMove(context: Context, t: Long): Boolean {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        if (!prefs.getBoolean("move", false)) return false
+        val placeChanged = prefs.getBoolean("move", false)
         fun done() = prefs.edit().putBoolean("move", false).apply()
+        if (!placeChanged) {
+            // the cheap tests first: this runs on every quiet tick
+            if (!idleMinute || KojikiWgGlobal.holdId() != null || KojikiWgGlobal.pickedByHand()) return false
+        }
         val nearest = KojikiWgGlobal.nearest(context)
         // settled by hand meanwhile, or nothing to move to
-        if (nearest == null || KojikiWgGlobal.holdId() != null || nearest == KojikiWgGlobal.currentId()) {
-            done()
+        val current = KojikiWgGlobal.currentId()
+        if (nearest == null || current == null || KojikiWgGlobal.holdId() != null || KojikiWgGlobal.pickedByHand() ||
+            // another server of the same city is no reason to change the address
+            !nearer(context, nearest, current)
+        ) {
+            if (placeChanged) done()
             return false
         }
         if (t - lastMoveAt < RETURN_EVERY_MS) return false
@@ -506,13 +538,17 @@ object KojikiWgGlobalProbe {
         lastMoveAt = t
         val was = KojikiWgGlobal.currentName()
         if (tryProfile(nearest)) {
-            val err = KojikiWgGlobal.use(context, nearest, "after a change of country", leftOn)
+            val err = KojikiWgGlobal.use(
+                context, nearest,
+                if (placeChanged) "after a change of country" else "as the nearest; ${was.ifEmpty { "none" }} was farther",
+                leftOn, byHand = false)
             if (err == null) {
                 done()
                 notify(
                     context,
                     context.getString(R.string.kojiki_gw_n_moved_title, nameOf(nearest)),
-                    context.getString(R.string.kojiki_gw_n_moved_text, was),
+                    context.getString(
+                        if (placeChanged) R.string.kojiki_gw_n_moved_text else R.string.kojiki_gw_n_moved_nearer_text, was),
                     actions = false)
             } else {
                 trace("move to ${nameOf(nearest)} refused: $err")

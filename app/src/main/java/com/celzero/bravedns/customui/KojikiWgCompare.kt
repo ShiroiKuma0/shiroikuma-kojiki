@@ -89,7 +89,8 @@ object KojikiWgCompare {
                             m.error.isNotEmpty() && m.connectMs > 0 ->
                                 app.getString(R.string.kojiki_wgorder_result_connect, m.connectMs) + " · " + m.error
                             m.error.isNotEmpty() -> m.error
-                            else -> app.getString(R.string.kojiki_wgorder_result, m.connectMs, m.mbit)
+                            else -> app.getString(R.string.kojiki_wgorder_result, m.connectMs, m.mbit) +
+                                if (m.note.isEmpty()) "" else " · " + m.note
                         }
                     run.done++
                     run.at = System.currentTimeMillis()

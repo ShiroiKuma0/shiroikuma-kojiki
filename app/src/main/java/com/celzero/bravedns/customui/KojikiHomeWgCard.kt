@@ -58,6 +58,8 @@ object KojikiHomeWgCard {
         val profile: String,
         val place: String,
         val held: Boolean,
+        // picked with "use ›" and not held
+        val chosen: Boolean,
         val hasProfile: Boolean,
         val vpn: Boolean,
         val directApps: Int,
@@ -167,6 +169,7 @@ object KojikiHomeWgCard {
                         cfg?.name.orEmpty(),
                         if (cfg == null) "" else KojikiWgTree.pathOf(context, cfg.id).lastOrNull().orEmpty(),
                         id != null && KojikiWgGlobal.holdId() == id,
+                        KojikiWgGlobal.pickedByHand(),
                         cfg != null,
                         VpnController.hasTunnel(),
                         directApps,
@@ -209,6 +212,7 @@ object KojikiHomeWgCard {
                 if (s.place.isNotEmpty()) append(s.place).append(" · ")
                 append(s.profile)
                 if (s.held) append(" · ").append(context.getString(R.string.kojiki_gw_held))
+                else if (s.chosen) append(" · ").append(context.getString(R.string.kojiki_gw_chosen))
             }
 
         v.state.setTextColor(if (alarm) warn else dimColor(context))
