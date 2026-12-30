@@ -776,6 +776,8 @@ class AppListActivity :
     // the share bar of the five exclusive states, 族, the tokens of what is on, the fold-under.
 
     private var filterHead: KojikiFilterHead? = null
+    private var pullRefresh: androidx.swiperefreshlayout.widget.SwipeRefreshLayout? = null
+    private var refreshingByHand = false
     /** Every row of the app list, for the counts — the FirewallManager cache, kept current. */
     private var allApps: Collection<com.celzero.bravedns.database.AppInfo> = emptyList()
     private var categories: List<String> = emptyList()
@@ -977,11 +979,7 @@ class AppListActivity :
 
                 override fun onMenu(id: Int) {
                     when (id) {
-                        MENU_REFRESH -> {
-                            refreshDatabase()
-                            Utilities.showToastUiCentered(
-                                this@AppListActivity, getString(R.string.refresh_complete), Toast.LENGTH_SHORT)
-                        }
+                        MENU_REFRESH -> refreshByHand()
                         MENU_BASE -> com.celzero.bravedns.customui.KojikiBaseSet.show(this@AppListActivity)
                     }
                 }
@@ -991,6 +989,7 @@ class AppListActivity :
         (b.ffaAppList.layoutParams as android.widget.RelativeLayout.LayoutParams)
             .addRule(android.widget.RelativeLayout.BELOW, R.id.ffa_search_view_top)
         filterHead = KojikiFilterHead.install(this, spec, b.ffaSearchViewTop, b.ffaAppList)
+        pullRefresh = filterHead?.pullToRefresh(b.ffaAppList) { refreshByHand() }
         FirewallManager.getApplistObserver().observe(this) {
             allApps = it
             recount()
@@ -1538,6 +1537,34 @@ class AppListActivity :
 
     private fun refreshDatabase() {
         io { refreshDatabase.refresh(RefreshDatabase.ACTION_REFRESH_INTERACTIVE) }
+    }
+
+    /**
+     * Fork (白い熊 考直): the list pulled down, or "Refresh the app list" in the menu. Forced, since
+     * the interactive refresh does nothing within a minute of the last one; the disc turns until the
+     * refresh is really over, and only then is it called complete.
+     */
+    private fun refreshByHand() {
+        if (refreshingByHand) return
+        refreshingByHand = true
+        permBannerDismissed = false
+        pullRefresh?.isRefreshing = true
+        io {
+            refreshDatabase.refresh(RefreshDatabase.ACTION_REFRESH_FORCE) {
+                KojikiFrozenApps.refresh(this@AppListActivity)
+                withContext(Dispatchers.Main) {
+                    refreshingByHand = false
+                    if (isFinishing || isDestroyed) return@withContext
+                    pullRefresh?.isRefreshing = false
+                    refreshGroupPills()
+                    // a filter on hidden / frozen apps is applied against the new set
+                    filters.value?.let { if (it.frozenOnly) filters.value = it }
+                    updateInstalledAppsPermBanner()
+                    Utilities.showToastUiCentered(
+                        this@AppListActivity, getString(R.string.refresh_complete), Toast.LENGTH_SHORT)
+                }
+            }
+        }
     }
 
     private fun refreshDatabaseForce() {

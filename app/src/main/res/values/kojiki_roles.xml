@@ -150,6 +150,8 @@
     <color name="kj_filter_badge_text">#FF000000</color>
     <color name="kj_filter_panel_frame">#FFFFFF00</color>
     <color name="kj_filter_help">#FFC8C800</color>
+    <color name="kj_filter_pull">#FFFFFF00</color>
+    <color name="kj_filter_pull_ground">#FF000000</color>
     <color name="kj_fw_norule_label">#FFC5E1A5</color>
     <color name="kj_fw_norule_ground">#FF33691E</color>
     <color name="kj_fw_block_label">#FFC51162</color>

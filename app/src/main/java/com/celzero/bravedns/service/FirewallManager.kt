@@ -751,11 +751,19 @@ object FirewallManager : KoinComponent {
         var mutatedAi: AppInfo? = null
         var originalTombstoneTs = 0L
         mutex.withLock {
+            // Fork (白い熊 考直): the package may already have a row under its new uid. The database
+            // then keeps that row and deletes the old one (AppInfoRepository.updateUid); moving the
+            // old entry over would leave two entries of one uid here, with two different rules.
+            val alreadyThere = oldUid != newUid && appInfos.get(newUid).any { it.packageName == pkg }
             val iter = appInfos.get(oldUid).iterator()
             while (iter.hasNext()) {
                 val ai = iter.next()
                 if (ai.packageName == pkg) {
                     iter.remove() // safe removal while iterating
+                    if (alreadyThere) {
+                        cacheok = true
+                        break
+                    }
                     originalTombstoneTs = ai.tombstoneTs
                     ai.uid = newUid
                     ai.tombstoneTs = 0

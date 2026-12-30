@@ -197,6 +197,8 @@ object KojikiRoleTable {
         KojikiRole("filter_badge_text", R.color.kj_filter_badge_text, KojikiArea.FILTERS, "Filters: the number in the badge", R.string.kojiki_role_label_filter_badge_text) { s -> s.bg },
         KojikiRole("filter_panel_frame", R.color.kj_filter_panel_frame, KojikiArea.FILTERS, "Filters: the frame of the fold-under", R.string.kojiki_role_label_filter_panel_frame) { s -> s.ac },
         KojikiRole("filter_help", R.color.kj_filter_help, KojikiArea.FILTERS, "Filters: the line of help in the fold-under", R.string.kojiki_role_label_filter_help) { s -> s.note },
+        KojikiRole("filter_pull", R.color.kj_filter_pull, KojikiArea.FILTERS, "Pull down to refresh: the turning arc", R.string.kojiki_role_label_filter_pull) { s -> s.ac },
+        KojikiRole("filter_pull_ground", R.color.kj_filter_pull_ground, KojikiArea.FILTERS, "Pull down to refresh: the ground of the disc", R.string.kojiki_role_label_filter_pull_ground) { s -> s.bg },
         KojikiRole("fw_norule_label", R.color.kj_fw_norule_label, KojikiArea.FIREWALL, "No rule — label", R.string.kojiki_role_label_fw_norule_label) { s -> 0xFFC5E1A5.toInt() },
         KojikiRole("fw_norule_ground", R.color.kj_fw_norule_ground, KojikiArea.FIREWALL, "No rule — ground", R.string.kojiki_role_label_fw_norule_ground) { s -> 0xFF33691E.toInt() },
         KojikiRole("fw_block_label", R.color.kj_fw_block_label, KojikiArea.FIREWALL, "Block — label", R.string.kojiki_role_label_fw_block_label) { s -> 0xFFC51162.toInt() },

@@ -163,6 +163,8 @@
     <string name="kojiki_role_label_filter_badge_text">Filters: the number in the badge</string>
     <string name="kojiki_role_label_filter_panel_frame">Filters: the frame of the fold-under</string>
     <string name="kojiki_role_label_filter_help">Filters: the line of help in the fold-under</string>
+    <string name="kojiki_role_label_filter_pull">Pull down to refresh: the turning arc</string>
+    <string name="kojiki_role_label_filter_pull_ground">Pull down to refresh: the ground of the disc</string>
     <string name="kojiki_role_label_fw_norule_label">No rule — label</string>
     <string name="kojiki_role_label_fw_norule_ground">No rule — ground</string>
     <string name="kojiki_role_label_fw_block_label">Block — label</string>

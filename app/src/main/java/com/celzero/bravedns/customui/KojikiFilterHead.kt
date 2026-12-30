@@ -50,6 +50,7 @@ import android.widget.PopupWindow
 import android.widget.TextView
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.coordinatorlayout.widget.CoordinatorLayout
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import com.celzero.bravedns.R
 import com.celzero.bravedns.ui.activity.KojikiUiActivity
 import com.google.android.flexbox.FlexWrap
@@ -1218,6 +1219,32 @@ class KojikiFilterHead private constructor(
         coord.setOnDragListener(anywhereDrag)
         appBar = ab
         panelHost = coord
+    }
+
+    /**
+     * Pulling [list] down at its top runs [onPull]; the caller ends the turning disc by setting
+     * `isRefreshing = false`. Call after [install] was given the same list. The disc sits between
+     * the list and the [CoordinatorLayout] and passes the nested scroll on, so a pull first brings
+     * the fold-under back and only then draws the disc.
+     */
+    fun pullToRefresh(list: View, onPull: () -> Unit): SwipeRefreshLayout {
+        val parent = list.parent as ViewGroup
+        val idx = parent.indexOfChild(list)
+        val lp = list.layoutParams
+        parent.removeViewAt(idx)
+        val pull = SwipeRefreshLayout(ctx)
+        // the base theme gives every view fitsSystemWindows: the bars' heights would become padding
+        pull.fitsSystemWindows = false
+        for (i in 0 until pull.childCount) {
+            pull.getChildAt(i).fitsSystemWindows = false
+            pull.getChildAt(i).tag = CustomUi.NO_RESTYLE_TAG
+        }
+        pull.setColorSchemeColors(c("filter_pull"))
+        pull.setProgressBackgroundColorSchemeColor(c("filter_pull_ground"))
+        pull.addView(list, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        parent.addView(pull, idx, lp)
+        pull.setOnRefreshListener { onPull() }
+        return pull
     }
 
     /** A hint known only later (an app's name, read off the database). */

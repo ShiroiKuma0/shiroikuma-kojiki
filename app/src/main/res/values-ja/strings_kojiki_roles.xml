@@ -163,6 +163,8 @@
     <string name="kojiki_role_label_filter_badge_text">絞り込み：印の中の数</string>
     <string name="kojiki_role_label_filter_panel_frame">絞り込み：折り畳み部の枠</string>
     <string name="kojiki_role_label_filter_help">絞り込み：折り畳み部の説明の行</string>
+    <string name="kojiki_role_label_filter_pull">引き下げて更新：回る弧</string>
+    <string name="kojiki_role_label_filter_pull_ground">引き下げて更新：円の地</string>
     <string name="kojiki_role_label_fw_norule_label">規則なし — 文字</string>
     <string name="kojiki_role_label_fw_norule_ground">規則なし — 地</string>
     <string name="kojiki_role_label_fw_block_label">遮断 — 文字</string>
