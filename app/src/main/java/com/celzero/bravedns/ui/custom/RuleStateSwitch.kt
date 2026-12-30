@@ -84,9 +84,14 @@ class RuleStateSwitch @JvmOverloads constructor(
         thumbColor = fetchColor(context, R.attr.invertedPrimaryTextColor)
     }
 
+    /** Fork (白い熊 考直): told of every state set, also an unchanged one (KojikiRuleChoice). */
+    var onRuleState: ((SwitchState) -> Unit)? = null
+
     fun setRuleState(state: SwitchState) {
-        if (switchState == state) return
+        val same = switchState == state
         switchState = state
+        onRuleState?.invoke(state)
+        if (same) return
         contentDescription = contentDescriptionFor(state)
         invalidate()
     }

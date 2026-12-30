@@ -184,6 +184,20 @@ class DnsBlocklistBottomSheet : BaseBottomSheetDialogFragment() {
         // Set up app-specific domain rule option (visible only if an app is associated)
         setupAppSpecificDomainRule()
 
+        // Fork (白い熊 考直): facts as a table, the rule as three choices, the raw line folded
+        com.celzero.bravedns.customui.KojikiSheetLook.dns(
+            b,
+            app = { choice ->
+                log?.let {
+                    b.bsdlRuleRowApp.isEnabled = false
+                    applyAppRuleStatus(statusOf(choice), it.uid)
+                }
+            },
+            everyone = { choice ->
+                b.bsdlRuleRowGlobal.isEnabled = false
+                applyDnsRuleStatus(statusOf(choice))
+            })
+
         // Defer heavy operations to prevent ANR
         // This allows the UI to render immediately while heavy operations run after first frame
         view.post {
@@ -404,6 +418,13 @@ class DnsBlocklistBottomSheet : BaseBottomSheetDialogFragment() {
         b.bsdlRuleRowGlobal.isEnabled = false
         applyDnsRuleStatus(next)
     }
+
+    private fun statusOf(choice: Int): DomainRulesManager.Status =
+        when (choice) {
+            com.celzero.bravedns.customui.KojikiRuleChoice.BLOCK -> DomainRulesManager.Status.BLOCK
+            com.celzero.bravedns.customui.KojikiRuleChoice.TRUST -> DomainRulesManager.Status.TRUST
+            else -> DomainRulesManager.Status.NONE
+        }
 
     private fun nextDomainRuleStatus(current: DomainRulesManager.Status): DomainRulesManager.Status {
         return when (current) {

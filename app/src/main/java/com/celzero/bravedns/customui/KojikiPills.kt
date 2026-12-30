@@ -275,6 +275,7 @@ object KojikiPills {
     fun icon(context: Context, res: Int, role: String, dp: Int = 18): Drawable? {
         val d = AppCompatResources.getDrawable(context, res)?.mutate() ?: return null
         val s = px(context, dp.toFloat())
+        d.alpha = 255 // some of upstream's vectors are half-transparent
         d.setTint(KojikiRoles.color(context, role))
         d.setBounds(0, 0, s, s)
         return d

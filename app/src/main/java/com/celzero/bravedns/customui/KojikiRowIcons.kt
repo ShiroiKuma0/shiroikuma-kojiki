@@ -56,10 +56,7 @@ object KojikiRowIcons {
         "tasker_wg_rl" to Spec(R.drawable.ic_tasker, "icon_connect"),
         "brbs_proc_info_layout" to Spec(R.drawable.ic_proc, "icon_view"),
         "brbs_select_all_layout" to Spec(R.drawable.ic_tick, "icon_view"),
-        "bs_conn_rule_row_ip" to Spec(R.drawable.ic_ip_address, "icon_block"),
-        "bs_conn_rule_row_domain" to Spec(R.drawable.ic_website, "icon_block"),
-        "bsdl_rule_row_app" to Spec(R.drawable.ic_app_info, "icon_contact"),
-        "bsdl_rule_row_global" to Spec(R.drawable.ic_website, "icon_view"),
+        // (the rule rows of the two log sheets carry theirs in the title: KojikiRuleChoice)
         "lockdown_check_disable_row" to Spec(R.drawable.ic_global_lockdown, "icon_block"),
     )
 

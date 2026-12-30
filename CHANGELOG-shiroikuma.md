@@ -2,6 +2,28 @@
 
 Everything built on top of stock [RethinkDNS](https://github.com/celzero/rethink-app). Current base: the **`v0.5.9`** upstream tag with its pinned firestack engine (`390ee9e6a7`) plus the fork’s DoH idle-pool, ALG stale-mapping, orphaned-ALG, IPv4-fallback, DoT-refusal, DNS64-question, proxy-credentials and real-address patches, and a Go runtime that counts the time the phone slept.
 
+## 0.5.9+007 — 2026-12-30
+
+### 白い熊 考直
+
+- **Configure begins with a section “白い熊 考直”**, whose one row opens the 白い熊 考直 UI page.
+
+## 0.5.9+006 — 2026-12-30
+
+### 白い熊 考直
+
+**The pages that still showed upstream’s design are redrawn in black and yellow.**
+
+- **One tab bar everywhere**: a line that wraps the active tab, with coloured icons, never filled — on the logs, the DNS settings, the rules, WireGuard, the blocklists, the statistics and the automation page.
+- **The page of an app has three tabs** below a head that stays in view: **Rules**, **Logs** and **Statistics**; it opens on the tab used last. Networks and rules are small pills: the active ones have a thick frame, and each icon keeps its colour. A tap on “No rule” takes a rule off and leaves the blocks of the single networks. The app’s log is now inside its page. Each block of the statistics has its own colour and icon.
+- **Sheets have a frame** and stand a little off the screen’s edges. In the sheets of a DNS query and of a connection the facts stand in two columns, and a rule is chosen directly: No rule, Block or Trust. The engine’s raw line is behind “Technical details”.
+- **WireGuard**: a profile’s head takes two lines, with its switch in one column with those of its apps; the number in brackets and the second count of the apps are gone. “Add ›” beside “Select ›” opens the menu Create, Scan QR code, Import, Delete all, in the place of the floating button.
+- **Configure** has three groups — Protection & Routing, Activity, System — with tighter rows and a coloured icon on each. Apps and Logs are no longer repeated there; they are in the bottom bar.
+- **Logs**: the day of the first row in sight is a small badge beside the fold button, no longer a pill over the rows; “allowed” is green. The console log is a round button.
+- **Emoji are drawn as coloured line icons**; a long tap on them in a log row says what they mean. Country flags stay.
+- **Icons show at full strength**, arrows are yellow, and descriptions are dim gold.
+- 25 new colours on the 白い熊 考直 UI page. All new texts are in Japanese too, including “Allow for 15 minutes”, which had none.
+
 ## 0.5.9+005 — 2026-12-30
 
 ### 白い熊 考直

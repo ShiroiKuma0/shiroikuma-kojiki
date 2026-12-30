@@ -171,6 +171,11 @@ class OneWgConfigAdapter(private val context: Context, private val listener: Dns
     inner class WgInterfaceViewHolder(private val b: ListItemWgOneInterfaceBinding) :
         RecyclerView.ViewHolder(b.root) {
 
+        init {
+            // Fork (白い熊 考直): the head in two lines, as on the Advanced cards
+            com.celzero.bravedns.customui.KojikiWgCard.arrange(b.interfaceDetailCard, b.configTitleLayout)
+        }
+
         private var boundConfig: WgConfigFiles? = null
 
         fun update(config: WgConfigFiles) {
@@ -379,7 +384,12 @@ class OneWgConfigAdapter(private val context: Context, private val listener: Dns
         }
 
         private fun disableInterface() {
-            b.interfaceDetailCard.strokeWidth = 0
+            // Fork (白い熊 考直): a thin dim frame, as on the Advanced cards
+            b.interfaceDetailCard.strokeColor =
+                com.celzero.bravedns.customui.KojikiDialog.withAlpha(
+                    com.celzero.bravedns.customui.KojikiDialog.accentOf(context), 0.45f)
+            b.interfaceDetailCard.strokeWidth =
+                (1.25f * context.resources.displayMetrics.density + 0.5f).toInt().coerceAtLeast(1)
             b.protocolInfoChipGroup.visibility = View.GONE
             b.interfaceAppsCount.visibility = View.GONE
             b.oneWgCheck.isChecked = false

@@ -294,6 +294,10 @@ object CustomUi {
         // Opt-out: leave this view (and its subtree) exactly as set by its owner — e.g. the
         // 白い熊 考直 UI preview widgets, which drive their own pill/status size.
         if (v.tag == NO_RESTYLE_TAG) return
+        // the house tab bar in the place of a TabLayout or a page's toggle group (KojikiTabBar)
+        if (v is KojikiTabBar.Host) { v.sync(); return }
+        if (KojikiTabBar.over(v) != null) return
+        if (v is TextView) KojikiGlyphs.apply(v)
         // the leading icon of a row upstream left without one (KojikiRowIcons)
         if (v is ViewGroup) KojikiRowIcons.apply(v)
         when (v) {
@@ -402,7 +406,13 @@ object CustomUi {
                 // setBackgroundResource).
                 R.id.fhs_dns_on_off_btn -> styleHomeButton(context, v, cfg, global)
                 else ->
-                    styleText(context, v, global, global)
+                    if (v.getTag(R.id.kojiki_text_level) == KojikiTextLevel.NOTE) {
+                        // a description: smaller, in the Explanations colour
+                        val small = smallStyle(global, global)
+                        styleText(context, v, small.copy(color = cfg.noteColor), small)
+                    } else if (v.getTag(R.id.kojiki_text_level) == KojikiTextLevel.TITLE) {
+                        styleText(context, v, global.copy(weight = 700), global)
+                    } else styleText(context, v, global, global)
             }
             // Main "+" FAB: background-coloured fill + accent ring (foreground) + accent "+".
             is FloatingActionButton -> styleAccentFab(context, v, cfg)
@@ -434,7 +444,14 @@ object CustomUi {
                             d.javaClass.simpleName.contains("Vector", ignoreCase = true) &&
                             v.width <= iconMaxPx && v.height <= iconMaxPx
                     // an icon is coloured by what its row does (KojikiPills.roleForName)
-                    if (smallVector) v.setColorFilter(KojikiPills.iconColor(v)) else v.clearColorFilter()
+                    if (smallVector) {
+                        // upstream draws many of its icons at half strength; tinting keeps that, and
+                        // a coloured icon came out muddy
+                        if (d.alpha != 255) d.mutate().alpha = 255
+                        v.setColorFilter(
+                            if (v.getTag(R.id.kojiki_arrow) == true) KojikiRoles.color(context, "icon_view")
+                            else KojikiPills.iconColor(v))
+                    } else v.clearColorFilter()
                 }
             }
         }
@@ -600,6 +617,8 @@ object CustomUi {
     // from the activity's select/unselect helpers when the Custom theme is active, so it survives taps
     // (the tree-walk skips these two buttons). Public so the activity can reach it.
     fun styleToggleButton(button: MaterialButton, selected: Boolean) {
+        button.setTag(R.id.kojiki_tab_selected, selected) // read by the house bar over the group
+        button.parent?.requestLayout()
         val c = button.context
         val acc = KojikiRoles.color(c, "toggle_on_ground")
         val on = KojikiRoles.color(c, "toggle_on_label")
@@ -871,6 +890,8 @@ object CustomUi {
         styleText(context, b.connectionDataUsage, dim, dim)
         styleText(context, b.connectionDuration, dim, dim)
         styleText(context, b.connectionDelay, small, small)
+        for (v in listOf(b.connectionDelay, b.connectionDuration, b.connectionDataUsage)) KojikiGlyphs.watch(v)
+        KojikiGlyphs.explainOnLongTap(b.connectionDelay)
         styleLogBadge(context, b.connLatencyTxt, cfg, g)
         applyIconSizeRoundness(context, b.connectionAppIcon, cfg.connLogIconSize, cfg.connLogIconRoundness)
         val density = context.resources.displayMetrics.density
@@ -899,6 +920,8 @@ object CustomUi {
         styleText(context, b.dnsIps, dim, dim)
         styleText(context, b.dnsLatency, dim, dim)
         styleText(context, b.dnsUnicodeHint, small, small)
+        KojikiGlyphs.watch(b.dnsUnicodeHint)
+        KojikiGlyphs.explainOnLongTap(b.dnsUnicodeHint)
         styleLogBadge(context, b.dnsTypeName, cfg, g)
         applyIconSizeRoundness(context, b.dnsAppIcon, cfg.dnsLogIconSize, cfg.dnsLogIconRoundness)
         val density = context.resources.displayMetrics.density
@@ -1078,7 +1101,14 @@ object CustomUi {
                 LogStatus.ALLOWED -> R.string.snoop_state_allowed
             }
             tag.text = context.getString(labelRes).uppercase()
-            tag.setTextColor(if (color != 0) color else g.color)
+            // no colour chosen: the tag still says allowed in green and blocked in red
+            tag.setTextColor(
+                if (color != 0) color
+                else when (status) {
+                    LogStatus.ALLOWED -> KojikiRoles.color(context, "log_allowed")
+                    LogStatus.BLOCKED -> KojikiRoles.color(context, "log_blocked")
+                    LogStatus.MAYBE_BLOCKED -> g.color
+                })
             tag.typeface = typefaceFor(context, g.family, g.weight, g.italic)
             val sp = if (cfg.logTagSize > 0) cfg.logTagSize else DEFAULT_LOG_TAG_SP
             tag.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp.toFloat())
@@ -1471,22 +1501,37 @@ object CustomUi {
         }
     }
 
-    /** Give a BottomSheetDialog's panel the custom look: an accent border + black fill, top-rounded.
-     *  Call from the sheet's onStart (after the panel exists). No-op off the Custom theme. */
+    /**
+     * Give a BottomSheetDialog's panel the custom look: the dialog's frame along the top and both
+     * sides, rounded at the top, on a flat ground. The sheet is kept off the screen's edges
+     * ([SHEET_SIDE_DP], see BaseBottomSheetDialogFragment), so the side lines show on the folded
+     * screen too. The line is the foreground: nothing inside can paint over it. Call from the
+     * sheet's onStart (after the panel exists). No-op off the Custom theme.
+     */
     fun themeBottomSheet(dialog: android.app.Dialog) {
         if (!customThemeActive) return
         val sheet =
             dialog.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet) ?: return
-        val cfg = CustomUiConfig(dialog.context)
-        val d = dialog.context.resources.displayMetrics.density
-        val r = 16 * d
-        // Plain black, top-rounded panel — NO stroke here. A full-width panel's side strokes land at the
-        // screen edge (clipped/invisible), so the caller draws the visible border on an INSET content box
-        // instead (see ExportImportBottomSheet). This just kills the Material grey/elevation behind it.
+        val context = dialog.context
+        val d = context.resources.displayMetrics.density
+        val r = DIALOG_BOX_RADIUS_DP * d
+        val corners = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
         sheet.background = GradientDrawable().apply {
-            cornerRadii = floatArrayOf(r, r, r, r, 0f, 0f, 0f, 0f)
-            setColor(KojikiRoles.color(dialog.context, "sheet_ground"))
+            cornerRadii = corners
+            setColor(KojikiRoles.color(context, "sheet_ground"))
         }
+        val stroke = maxOf(2, (DIALOG_BOX_STROKE_DP * d).toInt())
+        val line = GradientDrawable().apply {
+            cornerRadii = corners
+            setColor(android.graphics.Color.TRANSPARENT)
+            setStroke(stroke, KojikiRoles.color(context, "dialog_frame"))
+        }
+        // the bottom line stays below the panel's edge: the sheet stands on the screen's bottom
+        sheet.foreground = LayerDrawable(arrayOf(line)).apply { setLayerInset(0, 0, 0, 0, -2 * stroke) }
+        sheet.clipToOutline = true
         sheet.invalidate()
     }
+
+    /** What a sheet leaves free at each side of the screen. */
+    const val SHEET_SIDE_DP = 8
 }

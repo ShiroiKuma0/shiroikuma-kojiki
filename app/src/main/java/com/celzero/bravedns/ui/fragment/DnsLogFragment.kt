@@ -234,6 +234,7 @@ class DnsLogFragment : Fragment(R.layout.fragment_dns_logs), SearchView.OnQueryT
                 }
             }
         filterHead = KojikiFilterHead.install(requireActivity(), spec, b.queryListCardViewTop, b.recyclerQuery)
+        filterHead?.dateBadge(b.queryListRecyclerScrollHeader)
         dnsLogRepository.logsCount().observe(viewLifecycleOwner) {
             totalCount = it.toInt()
             recountStates()

@@ -62,7 +62,7 @@ class ConfigureFragment : Fragment(R.layout.fragment_configure) {
         super.onViewCreated(view, savedInstanceState)
         initView()
         setupClickListeners()
-        com.celzero.bravedns.customui.KojikiConfigureRows.add(this, b.fsAdvancedCard) // fork: Statistics, About
+        com.celzero.bravedns.customui.KojikiConfigureLook.apply(this, b) // fork: the whole page
     }
 
     private fun initView() {

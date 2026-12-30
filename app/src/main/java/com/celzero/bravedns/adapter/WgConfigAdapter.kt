@@ -180,6 +180,11 @@ class WgConfigAdapter(private val context: Context, private val listener: DnsSta
     inner class WgInterfaceViewHolder(private val b: ListItemWgGeneralInterfaceBinding) :
         RecyclerView.ViewHolder(b.root) {
 
+        init {
+            // Fork (白い熊 考直): the head in two lines (KojikiWgCard), before the app list is hung below
+            com.celzero.bravedns.customui.KojikiWgCard.arrange(b.interfaceDetailCard, b.configTitleLayout)
+        }
+
         private var boundConfig: WgConfigFiles? = null
 
         // Fork (白い熊 考直): set by KojikiWgTreeAdapter while the card is on screen; null = not hosted
@@ -689,8 +694,8 @@ class WgConfigAdapter(private val context: Context, private val listener: DnsSta
             // ticks the profile, a second long tap opens the menu — and carries the tick.
             val batch = com.celzero.bravedns.customui.KojikiWgBatch
             b.interfaceDetailCard.setOnClickListener { launchConfigDetail(config.id) }
-            b.interfaceDetailCard.setOnLongClickListener { batch.onLongTap(config.id, b.interfaceIdText); true }
-            batch.bindCover(kojikiCover, config.id, b.interfaceIdText)
+            b.interfaceDetailCard.setOnLongClickListener { batch.onLongTap(config.id, b.interfaceNameText); true }
+            batch.bindCover(kojikiCover, config.id, b.interfaceNameText)
 
             b.interfaceSwitch.setOnCheckedChangeListener(null)
             b.interfaceSwitch.setOnClickListener {

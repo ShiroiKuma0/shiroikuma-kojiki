@@ -218,6 +218,13 @@ class WgMainActivity :
                 com.celzero.bravedns.customui.KojikiWgBatch.attachEntry(this, root, R.id.wg_wireguard_disclaimer) {
                     kojikiTree?.refreshAll()
                 }
+            // Fork: "Add ›" beside it in the place of the floating button (KojikiWgCard)
+            val card = com.celzero.bravedns.customui.KojikiWgCard
+            card.head(
+                root, b.wgWireguardDisclaimer, kojikiBatchEntry, R.id.wg_list_toggle_group, b.wgAddFab,
+                mapOf(
+                    card.CREATE to b.createFab, card.SCAN to b.qrCodeFab,
+                    card.IMPORT to b.importFab, card.DELETE_ALL to b.deleteAllFab))
         }
         setAdapter()
         collapseFab()

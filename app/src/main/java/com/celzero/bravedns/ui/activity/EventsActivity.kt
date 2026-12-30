@@ -263,6 +263,7 @@ class EventsActivity : BaseActivity(R.layout.activity_events), SearchView.OnQuer
                 }
             }
         filterHead = KojikiFilterHead.install(this, spec, b.eventsCardViewTop, b.eventsRecyclerView)
+        filterHead?.dateBadge(b.eventsListScrollHeader)
         b.eventsRecyclerView.adapter?.let { a ->
             filterHead?.watch(a)
             a.registerAdapterDataObserver(object : RecyclerView.AdapterDataObserver() {

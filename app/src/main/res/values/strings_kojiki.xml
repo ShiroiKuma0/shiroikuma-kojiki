@@ -880,4 +880,55 @@
     <string name="kojiki_realaddr_add_name_ok">Add</string>
     <string name="kojiki_realaddr_add_any">Apps, for every name ›</string>
     <string name="kojiki_realaddr_add_any_help">Pick the apps that get real addresses for every name they look up.</string>
+
+    <!-- 0.5.9+006: the redesigned pages (house tabs, app page, sheets, WireGuard, Configure) -->
+    <string name="kojiki_app_all">All ›</string>
+    <string name="kojiki_app_counted" translatable="false">%1$s %2$s ›</string>
+    <string name="kojiki_app_id" translatable="false">%1$s · %2$d</string>
+    <string name="kojiki_app_more">More</string>
+    <string name="kojiki_app_networks">Networks</string>
+    <string name="kojiki_app_networks_hint">each on its own</string>
+    <string name="kojiki_app_no_stats">Nothing has been recorded for this app yet.</string>
+    <string name="kojiki_app_own_rules">Own rules of this app</string>
+    <string name="kojiki_app_rule">Rule</string>
+    <string name="kojiki_app_rule_hint">exactly one</string>
+    <string name="kojiki_app_state_allowed">Allowed</string>
+    <string name="kojiki_app_state_blocked">Blocked</string>
+    <string name="kojiki_app_state_excluded">Excluded</string>
+    <string name="kojiki_app_state_isolated">Isolated</string>
+    <string name="kojiki_app_state_no_data">Mobile data blocked</string>
+    <string name="kojiki_app_state_no_wifi">Wi-Fi blocked</string>
+    <string name="kojiki_app_tab_logs">Logs</string>
+    <string name="kojiki_app_tab_rules">Rules</string>
+    <string name="kojiki_app_tab_stats">Statistics</string>
+    <string name="kojiki_cfg_ui_desc">App language, colours, fonts, export, diagnostics</string>
+    <string name="kojiki_cfg_activity">Activity</string>
+    <string name="kojiki_console_log">Console log</string>
+    <string name="kojiki_rule_none">No rule</string>
+    <string name="kojiki_rule_block">Block</string>
+    <string name="kojiki_rule_trust">Trust</string>
+    <string name="kojiki_sheet_rule">Rule for this domain</string>
+    <string name="kojiki_sheet_technical">Technical details</string>
+    <string name="kojiki_tab_charts">Charts</string>
+    <string name="kojiki_tab_lists">Lists</string>
+    <string name="kojiki_temp_allow_active">Active until %1$s</string>
+    <string name="kojiki_temp_allow_desc">Allows this app for a while and takes it back after 15 minutes.</string>
+    <string name="kojiki_temp_allow_label">Allow for 15 minutes</string>
+    <string name="kojiki_wg_scan">Scan QR code</string>
+    <string name="kojiki_glyph_title">What the signs mean</string>
+    <string name="kojiki_glyph_fast">Fast</string>
+    <string name="kojiki_glyph_slow">Slow</string>
+    <string name="kojiki_glyph_all">All apps</string>
+    <string name="kojiki_glyph_many">Several addresses</string>
+    <string name="kojiki_glyph_proxied">Through a proxy</string>
+    <string name="kojiki_glyph_relay">Through a relay</string>
+    <string name="kojiki_glyph_lock">Secured</string>
+    <string name="kojiki_glyph_unlock">Not secured</string>
+    <string name="kojiki_glyph_ech">Encrypted Client Hello</string>
+    <string name="kojiki_glyph_system">System</string>
+    <string name="kojiki_glyph_default">Default</string>
+    <string name="kojiki_glyph_metered">Metered network</string>
+    <string name="kojiki_glyph_unmetered">Unmetered network</string>
+    <string name="kojiki_glyph_mobile_only">On mobile data only</string>
+    <string name="kojiki_glyph_ssid">On chosen Wi-Fi networks only</string>
 </resources>

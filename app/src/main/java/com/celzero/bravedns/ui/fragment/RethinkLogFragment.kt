@@ -147,6 +147,7 @@ class RethinkLogFragment :
                 }
             }
         filterHead = KojikiFilterHead.install(requireActivity(), spec, b.connectionCardViewTop, b.recyclerConnection)
+        filterHead?.dateBadge(b.connectionListScrollHeader)
         recyclerAdapter.addLoadStateListener { st ->
             if (st.refresh is androidx.paging.LoadState.NotLoading && foundCount != recyclerAdapter.itemCount) {
                 foundCount = recyclerAdapter.itemCount

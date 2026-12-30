@@ -112,6 +112,7 @@ import com.google.android.material.button.MaterialButtonToggleGroup
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import dev.androidbroadcast.vbpd.viewBinding
 import com.celzero.bravedns.customui.KojikiAlertDialogBuilder
+import com.celzero.bravedns.customui.KojikiAppPage
 import com.celzero.bravedns.customui.KojikiFirewallHelp
 import com.celzero.bravedns.customui.KojikiSharedUid
 import com.celzero.bravedns.customui.KojikiToggleBadge
@@ -276,6 +277,9 @@ class AppInfoActivity : BaseActivity(R.layout.activity_app_details) {
         }
     }
 
+    /** Fork (白い熊 考直): the arranged page, told of every change of state. */
+    private var kojikiPage: KojikiAppPage? = null
+
     private fun proceedWithInit() {
         isWarningAcknowledged = true
         b.aadRethinkWarningContainer.visibility = View.GONE
@@ -285,6 +289,12 @@ class AppInfoActivity : BaseActivity(R.layout.activity_app_details) {
         ipRulesViewModel.setUid(uid)
         domainRulesViewModel.setUid(uid)
         networkLogsViewModel.setUid(uid)
+        // Fork (白い熊 考直): head, three tabs, pills (KojikiAppPage); null off the Custom theme
+        kojikiPage = KojikiAppPage.build(this, b, uid) {
+            if (::appInfo.isInitialized) {
+                updateFirewallStatus(FirewallManager.FirewallStatus.NONE, connStatus, connStatus)
+            }
+        }
         initStatsViewMode()
         init()
         observeAppRules()
@@ -298,6 +308,7 @@ class AppInfoActivity : BaseActivity(R.layout.activity_app_details) {
                 isNotesSaveInFlight = false
                 if (::appInfo.isInitialized) {
                     appInfo.notes = savedNotes
+                    kojikiPage?.noted(savedNotes)
                     notesDraft = ""
                     if (notesDialog?.isShowing == true) {
                         notesEditText?.setText(savedNotes)
@@ -377,6 +388,7 @@ class AppInfoActivity : BaseActivity(R.layout.activity_app_details) {
 
                 b.aadAppDetailName.text = appName(packages.count())
                 b.aadPkgName.text = getString(R.string.app_id_package, appInfo.uid, appInfo.packageName)
+                kojikiPage?.loaded(appInfo)
                 b.excludeProxySwitch.isChecked = appInfo.isProxyExcluded
                 
                 // Set temporary allow toggle state
@@ -420,6 +432,8 @@ class AppInfoActivity : BaseActivity(R.layout.activity_app_details) {
                     b.aadAppSettingsExclude.alpha = 1.0f
                     b.aadAppSettingsExclude.isEnabled = true
                 }
+
+                kojikiPage?.excludable(b.aadAppSettingsExclude.isEnabled)
 
                 restoreNotesDialogIfNeeded()
 
@@ -613,7 +627,10 @@ class AppInfoActivity : BaseActivity(R.layout.activity_app_details) {
             b.aadBlockedDomainsRl,
             b.aadMostContactedIpsRl,
             b.aadBlockedIpsRl
-        ).any { it.visibility == View.VISIBLE }
+        ).any { it.visibility == View.VISIBLE } ||
+            // fork: in the charts view the lists above are never laid out to their end
+            insightsSnapshots.values.any { it.isNotEmpty() }
+        kojikiPage?.empty(!anySectionVisible)
         b.aadViewModeToggleGroup.visibility =
             if (anySectionVisible) View.VISIBLE else View.GONE
     }
@@ -705,6 +722,7 @@ class AppInfoActivity : BaseActivity(R.layout.activity_app_details) {
         val observer = object : RecyclerView.AdapterDataObserver() {
             private fun cacheAndRender() {
                 insightsSnapshots[section] = adapter.snapshot().items
+                if (!isFinishing && !isDestroyed) refreshLogToggleVisibility()
                 if (statsViewMode == StatsViewMode.INSIGHTS && !isFinishing && !isDestroyed) {
                     renderInsightsSection(section)
                 }
@@ -752,6 +770,10 @@ class AppInfoActivity : BaseActivity(R.layout.activity_app_details) {
         return IpRulesManager.getMostSpecificRuleMatch(UID_EVERYBODY, ip)
     }
 
+    /** Fork (白い熊 考直): the colour of the block where no rule colours the entry. */
+    private fun kojikiBase(section: AppInsightsSection): Int =
+        if (kojikiPage != null) KojikiAppPage.blockColor(this, section.name) else subtleColor
+
     private fun resolveRuleColor(section: AppInsightsSection, item: AppConnection): Int {
         return if (section == AppInsightsSection.DOMAINS ||
             section == AppInsightsSection.BLOCKED_DOMAINS
@@ -759,14 +781,14 @@ class AppInfoActivity : BaseActivity(R.layout.activity_app_details) {
             when (resolveDomainRuleStatus(item.appOrDnsName)) {
                 DomainRulesManager.Status.BLOCK -> blockedColor
                 DomainRulesManager.Status.TRUST -> allowedColor
-                DomainRulesManager.Status.NONE -> subtleColor
+                DomainRulesManager.Status.NONE -> kojikiBase(section)
             }
         } else {
             when (resolveIpRuleStatus(item.ipAddress, item.uid)) {
                 IpRulesManager.IpRuleStatus.BLOCK -> blockedColor
                 IpRulesManager.IpRuleStatus.TRUST,
                 IpRulesManager.IpRuleStatus.BYPASS_UNIVERSAL -> allowedColor
-                IpRulesManager.IpRuleStatus.NONE -> subtleColor
+                IpRulesManager.IpRuleStatus.NONE -> kojikiBase(section)
             }
         }
     }
@@ -901,7 +923,7 @@ class AppInfoActivity : BaseActivity(R.layout.activity_app_details) {
             rowBinding.irBar.max = PERCENTAGE_MULTIPLIER
             rowBinding.irBar.progress = (fractions[index] * PERCENTAGE_MULTIPLIER).toInt()
             rowBinding.irBar.setIndicatorColor(
-                if (ruleAware) resolveRuleColor(section, item) else subtleColor
+                if (ruleAware) resolveRuleColor(section, item) else kojikiBase(section)
             )
             rowBinding.root.contentDescription = getString(R.string.ci_desc, label, metric)
             rowsContainer.addView(rowBinding.root)
@@ -918,7 +940,7 @@ class AppInfoActivity : BaseActivity(R.layout.activity_app_details) {
         val ruleAware = isRuleAddressableSection(section)
         val top = minOf(TOP_SLICES, fractions.size)
         val slices = (0 until top).map { i ->
-            val color = if (ruleAware) resolveRuleColor(section, items[i]) else subtleColor
+            val color = if (ruleAware) resolveRuleColor(section, items[i]) else kojikiBase(section)
             DonutChartView.Slice(fractions[i], ColorUtils.setAlphaComponent(color, SLICE_ALPHAS[i]))
         }
         donut.setData(slices)
@@ -1019,6 +1041,7 @@ class AppInfoActivity : BaseActivity(R.layout.activity_app_details) {
             } else {
                 getFirewallText(firewallStatus, connectionStatus)
             }
+        var kojikiSince: CharSequence? = null
         val statusWithTime = if (::appInfo.isInitialized && appInfo.modifiedTs > 0) {
             val now = System.currentTimeMillis()
             val uptime = now - appInfo.modifiedTs
@@ -1028,6 +1051,7 @@ class AppInfoActivity : BaseActivity(R.layout.activity_app_details) {
                 DateUtils.MINUTE_IN_MILLIS,
                 DateUtils.FORMAT_ABBREV_RELATIVE
             )
+            kojikiSince = relativeTime
             "$statusText $relativeTime"
         } else {
             statusText
@@ -1074,6 +1098,7 @@ class AppInfoActivity : BaseActivity(R.layout.activity_app_details) {
         if (KojikiToggleBadge.dataOff(firewallStatus, connectionStatus)) {
             setDrawable(R.drawable.ic_firewall_data_off, b.aadAppSettingsBlockMd)
         }
+        kojikiPage?.paint(firewallStatus, connectionStatus, kojikiSince)
         updateRoamingUi()
     }
 
@@ -1091,6 +1116,8 @@ class AppInfoActivity : BaseActivity(R.layout.activity_app_details) {
                         this, dataOff || KojikiRoaming.isBlocked(this, appInfo.packageName)),
                     b.aadAppSettingsBlockRoaming)
                 b.aadAppSettingsBlockRoaming.alpha = if (dataOff) 0.45f else 1f
+                kojikiPage?.roaming(
+                    dataOff || KojikiRoaming.isBlocked(this, appInfo.packageName), dataOff)
             }
         }
     }
@@ -1444,7 +1471,8 @@ class AppInfoActivity : BaseActivity(R.layout.activity_app_details) {
             DateUtils.MINUTE_IN_MILLIS,
             DateUtils.FORMAT_ABBREV_RELATIVE
         )
-        b.tempAllowDesc.text = getString(R.string.temp_allow_active, relativeTime)
+        b.tempAllowTxt.text = getString(R.string.kojiki_temp_allow_label)
+        b.tempAllowDesc.text = getString(R.string.kojiki_temp_allow_active, relativeTime)
     }
 
     private fun onTempAllowExpiredOrDisabled() {
@@ -1454,7 +1482,8 @@ class AppInfoActivity : BaseActivity(R.layout.activity_app_details) {
             suppressTempAllowListener = true
             b.tempAllowSwitch.isChecked = false
         }
-        b.tempAllowDesc.text = getString(R.string.temp_allow_desc)
+        b.tempAllowTxt.text = getString(R.string.kojiki_temp_allow_label)
+        b.tempAllowDesc.text = getString(R.string.kojiki_temp_allow_desc)
     }
 
     // ticks only while resumed (cancelled in onPause); refreshes the countdown label

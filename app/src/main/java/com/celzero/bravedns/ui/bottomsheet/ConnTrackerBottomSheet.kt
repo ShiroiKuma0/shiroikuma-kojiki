@@ -152,6 +152,11 @@ class ConnTrackerBottomSheet : BaseBottomSheetDialogFragment(), KoinComponent {
         info?.let { updateIpRulesUi(it.uid, it.ipAddress) }
         // updates the value from dns request cache if available
         updateDnsIfAvailable()
+        // Fork (白い熊 考直): facts as a table, the rules as three choices, the raw line folded
+        com.celzero.bravedns.customui.KojikiSheetLook.connection(
+            b,
+            ip = { cycleIpRule(if (it == 1) IpRulesManager.IpRuleStatus.BLOCK else if (it == 2) IpRulesManager.IpRuleStatus.TRUST else IpRulesManager.IpRuleStatus.NONE) },
+            domain = { cycleDomainRule(if (it == 1) DomainRulesManager.Status.BLOCK else if (it == 2) DomainRulesManager.Status.TRUST else DomainRulesManager.Status.NONE) })
     }
 
     override fun onResume() {
@@ -701,7 +706,7 @@ class ConnTrackerBottomSheet : BaseBottomSheetDialogFragment(), KoinComponent {
      * Bypass-universal is managed from the ip rules screen, so it is left
      * untouched rather than overwritten by the cycle.
      */
-    private fun cycleIpRule() {
+    private fun cycleIpRule(chosen: IpRulesManager.IpRuleStatus? = null) {
         val currentInfo = info ?: return
         // gate the row for the duration of the pending read-modify-write so a
         // second tap cannot read a stale rule; every exit path re-enables it
@@ -713,9 +718,9 @@ class ConnTrackerBottomSheet : BaseBottomSheetDialogFragment(), KoinComponent {
                     IpRulesManager.getMostSpecificRuleMatch(currentInfo.uid, currentInfo.ipAddress)
                 val next =
                     when (current) {
-                        IpRulesManager.IpRuleStatus.NONE -> IpRulesManager.IpRuleStatus.BLOCK
-                        IpRulesManager.IpRuleStatus.BLOCK -> IpRulesManager.IpRuleStatus.TRUST
-                        IpRulesManager.IpRuleStatus.TRUST -> IpRulesManager.IpRuleStatus.NONE
+                        IpRulesManager.IpRuleStatus.NONE -> chosen ?: IpRulesManager.IpRuleStatus.BLOCK
+                        IpRulesManager.IpRuleStatus.BLOCK -> chosen ?: IpRulesManager.IpRuleStatus.TRUST
+                        IpRulesManager.IpRuleStatus.TRUST -> chosen ?: IpRulesManager.IpRuleStatus.NONE
                         // read-only here; cycling would silently drop the bypass rule
                         IpRulesManager.IpRuleStatus.BYPASS_UNIVERSAL -> return@io
                     }
@@ -728,7 +733,7 @@ class ConnTrackerBottomSheet : BaseBottomSheetDialogFragment(), KoinComponent {
     }
 
     /** Tap-to-cycle for the domain rule scope: no rule → block → trust → no rule. */
-    private fun cycleDomainRule() {
+    private fun cycleDomainRule(chosen: DomainRulesManager.Status? = null) {
         val currentInfo = info ?: return
         val dnsQuery = currentInfo.dnsQuery ?: return
         // gate the row for the duration of the pending read-modify-write; the
@@ -738,7 +743,7 @@ class ConnTrackerBottomSheet : BaseBottomSheetDialogFragment(), KoinComponent {
             try {
                 val current = DomainRulesManager.getDomainRule(dnsQuery, currentInfo.uid)
                 val next =
-                    when (current) {
+                    chosen ?: when (current) {
                         DomainRulesManager.Status.NONE -> DomainRulesManager.Status.BLOCK
                         DomainRulesManager.Status.BLOCK -> DomainRulesManager.Status.TRUST
                         DomainRulesManager.Status.TRUST -> DomainRulesManager.Status.NONE

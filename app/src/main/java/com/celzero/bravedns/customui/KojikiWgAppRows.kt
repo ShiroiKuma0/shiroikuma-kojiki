@@ -90,13 +90,13 @@ object KojikiWgAppRows {
         // The card's own lines each carry 5 dp above and below and its switch 15 dp: with tens of
         // profiles the page was mostly air (白い熊, 2026-12-07). Tightened here, at run time —
         // upstream's layout stays as it is.
-        title.setPaddingRelative(title.paddingStart, dp(context, 6f), title.paddingEnd, dp(context, 2f))
-        for (id in intArrayOf(
+        if (!CustomUi.customThemeActive) title.setPaddingRelative(title.paddingStart, dp(context, 6f), title.paddingEnd, dp(context, 2f))
+        if (!CustomUi.customThemeActive) for (id in intArrayOf(
             R.id.interface_status, R.id.interface_apps_count, R.id.interface_active_uptime,
             R.id.interface_active_rx_tx, R.id.interface_name_text, R.id.interface_id_text)) {
             card.findViewById<View>(id)?.let { it.setPaddingRelative(it.paddingStart, dp(context, 1f), it.paddingEnd, dp(context, 1f)) }
         }
-        card.findViewById<View>(R.id.interface_switch)?.let {
+        if (!CustomUi.customThemeActive) card.findViewById<View>(R.id.interface_switch)?.let {
             it.setPaddingRelative(it.paddingStart, dp(context, 2f), it.paddingEnd, dp(context, 2f))
         }
         val column = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Fork (白い熊 考直): Home · Apps · Logs · WireGuard · Configure (白い熊, 2026-12-13). Upstream had
      Home · Stats · RPN · Configure · About; Stats and About are rows of Configure now
-     (KojikiConfigureRows). Apps, Logs and WireGuard are screens of their own: KojikiBottomBar
+     (KojikiConfigureLook). Apps, Logs and WireGuard are screens of their own: KojikiBottomBar
      opens them. On a rebase keep ours. -->
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
     <item

@@ -51,6 +51,12 @@ abstract class BaseBottomSheetDialogFragment : BottomSheetDialogFragment() {
         val dialog = super.onCreateDialog(savedInstanceState) as BottomSheetDialog
         val density = resources.displayMetrics.density
         dialog.behavior.maxWidth = (MAX_WIDTH_DP * density).toInt()
+        // Fork (白い熊 考直): the framed sheet keeps off the screen's edges, or its side lines are cut
+        if (com.celzero.bravedns.customui.CustomUi.customThemeActive) {
+            val side = (com.celzero.bravedns.customui.CustomUi.SHEET_SIDE_DP * density).toInt()
+            dialog.behavior.maxWidth =
+                minOf(dialog.behavior.maxWidth, resources.displayMetrics.widthPixels - 2 * side)
+        }
         return dialog
     }
 

@@ -283,6 +283,7 @@ class ConnectionTrackerFragment :
                 }
             }
         filterHead = KojikiFilterHead.install(requireActivity(), spec, b.connectionCardViewTop, b.recyclerConnection)
+        filterHead?.dateBadge(b.connectionListScrollHeader)
         connectionTrackerRepository.logsCount().observe(viewLifecycleOwner) { recountStates() }
         if (MERGE_RETHINK_LOGS) rethinkLogRepository.logsCount().observe(viewLifecycleOwner) { recountStates() }
     }

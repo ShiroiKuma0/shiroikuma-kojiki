@@ -113,6 +113,7 @@ object KojikiBottomBar {
                     gravity = Gravity.CENTER_VERTICAL
                     setTextColor(KojikiDialog.accentOf(context))
                     AppCompatResources.getDrawable(context, item.icon)?.mutate()?.let { icon ->
+                        icon.alpha = 255 // upstream's vectors carry an alpha of their own; a tint keeps it
                         icon.setTint(KojikiRoles.color(context, item.role))
                         val s = dp(18f)
                         icon.setBounds(0, 0, s, s)

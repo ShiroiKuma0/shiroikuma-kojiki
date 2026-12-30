@@ -143,6 +143,8 @@ class NetworkLogsActivity : BaseActivity(R.layout.activity_network_logs) {
 
         observeAppState()
 
+        com.celzero.bravedns.customui.KojikiLook.roundButton(b.appLogs, R.drawable.ic_stack_trace, "icon_view")
+        b.appLogs.contentDescription = getString(R.string.kojiki_console_log)
         b.appLogs.setOnClickListener {
             openConsoleLogActivity()
         }

@@ -451,8 +451,35 @@ class KojikiFilterHead private constructor(
         foldBtn.setPaddingRelative(dp(10) + pad.toInt(), dp(10) + pad.toInt(), dp(10) + pad.toInt(), dp(10) + pad.toInt())
         foldBtn.setOnClickListener { openPanel(!open) }
         foldBtn.setOnLongClickListener { help(ctx.getString(R.string.kojiki_ff_fold), ctx.getString(R.string.kojiki_ff_fold_help)); true }
+        row.addView(dateHost, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         row.addView(fold)
         return row
+    }
+
+    private val dateHost = FrameLayout(ctx)
+
+    /**
+     * The day of the first row in sight, which upstream shows as a wide pill over the rows while
+     * the list scrolls: a small badge beside the fold button instead, off the rows.
+     */
+    fun dateBadge(header: TextView) {
+        if (!hasFilters || !CustomUi.customThemeActive) return
+        KojikiLook.free(header)
+        header.tag = CustomUi.NO_RESTYLE_TAG
+        header.background =
+            android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = dp(100).toFloat()
+                setColor(KojikiRoles.color(ctx, "background"))
+                setStroke(dp(1), KojikiLook.lineColor(ctx))
+            }
+        header.setTextColor(KojikiLook.note(ctx))
+        header.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+        header.typeface = typeface(false)
+        header.includeFontPadding = false
+        header.maxLines = 1
+        header.setPaddingRelative(dp(8), dp(3), dp(8), dp(3))
+        dateHost.removeAllViews()
+        dateHost.addView(header, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
     }
 
     private fun openPanel(v: Boolean) {

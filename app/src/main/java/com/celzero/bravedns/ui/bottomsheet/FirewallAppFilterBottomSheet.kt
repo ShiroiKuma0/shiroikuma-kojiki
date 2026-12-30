@@ -378,7 +378,6 @@ class FirewallAppFilterBottomSheet : BaseBottomSheetDialogFragment() {
         b.fsContentBox.background = GradientDrawable().apply {
             cornerRadius = 16 * d
             setColor(cfg.backgroundColor)
-            setStroke((2f * d).toInt(), cfg.accentColor)
         }
         // Section headings + the manage action lead in the accent colour; the tree pass above paints
         // every TextView the body colour, so these have to be re-set after it, not before.

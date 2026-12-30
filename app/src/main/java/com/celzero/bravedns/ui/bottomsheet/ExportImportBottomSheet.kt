@@ -125,6 +125,9 @@ class ExportImportBottomSheet : BottomSheetDialogFragment() {
         val sheet = dialog?.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
         if (sheet != null) {
             BottomSheetBehavior.from(sheet).apply {
+                val m = resources.displayMetrics
+                maxWidth =
+                    minOf((600 * m.density).toInt(), m.widthPixels - (2 * CustomUi.SHEET_SIDE_DP * m.density).toInt())
                 isFitToContents = true
                 skipCollapsed = true
                 state = BottomSheetBehavior.STATE_EXPANDED
@@ -146,10 +149,11 @@ class ExportImportBottomSheet : BottomSheetDialogFragment() {
             background = GradientDrawable().apply {
                 cornerRadius = 16 * d
                 setColor(cfg.backgroundColor)
-                setStroke((2f * d).toInt(), cfg.accentColor)
+                // the frame is the sheet's own now (CustomUi.themeBottomSheet), under the Custom theme
+                if (!CustomUi.customThemeActive) setStroke((2f * d).toInt(), cfg.accentColor)
             }
             // padding after the background, as start/end: a background set later drops it on Android 16
-            setPaddingRelative(dp(20), dp(16), dp(20), dp(20))
+            setPaddingRelative(dp(12), dp(8), dp(12), dp(12))
         }
 
         root.addView(text(ctx, getString(R.string.kojiki_eim_title), 18f, cfg.accentColor, bold = true).apply {

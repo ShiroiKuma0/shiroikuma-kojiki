@@ -9,4 +9,10 @@
     <item name="kojiki_wg_batch" type="id" />
     <item name="kojiki_keep_stroke" type="id" />
     <item name="kojiki_home_icon" type="id" />
+    <item name="kojiki_tab_selected" type="id" />
+    <item name="kojiki_glyphs" type="id" />
+    <item name="kojiki_text_level" type="id" />
+    <item name="kojiki_arrow" type="id" />
+    <item name="kojiki_page" type="id" />
+    <item name="kojiki_app_logs" type="id" />
 </resources>
