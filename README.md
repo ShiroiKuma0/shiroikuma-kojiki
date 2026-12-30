@@ -10,7 +10,7 @@ A fork of [RethinkDNS](https://github.com/celzero/rethink-app) with **major addi
 
 Installs **side-by-side** with RethinkDNS (app id `shiroikuma.kojiki`).
 
-**📥 Latest release: [`0.5.9+005`](https://github.com/ShiroiKuma0/shiroikuma-kojiki/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-kojiki/releases)
+**📥 Latest release: [`0.5.9+007`](https://github.com/ShiroiKuma0/shiroikuma-kojiki/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-kojiki/releases)
 
 </div>
 
@@ -145,6 +145,11 @@ Every app has a third toggle beside WiFi and mobile data: **Roaming**. Off means
 
 ## 🎨 白い熊 考直 UI
 A **default “Custom” theme** with every colour user-configurable via full-ARGB pickers (background, accent, text) plus a **global font** — family, weight, and size — applied app-wide at runtime: dialogs, bottom sheets, toasts, the start button, log tables, everything. Ships seeded with 白い熊’s black `#000000` / pure-yellow `#FFFF00` look, matching the black-and-yellow launcher icon. Every colour is a **role** — 144 of them in 16 areas, each with its own swatch — laid over the whole app at run time, so upstream’s screens follow them too. Buttons are outlined pills, switches outlined with a dot, menus rows of pills with icons coloured by what they do, and the UI page folds into sections with a draggable chip index.
+
+---
+
+## 🗂️ Pages you can find your way in
+One tab bar on every screen that has tabs: a line that wraps the active one, with coloured icons, never a filled slab. The page of an app has three of them — **Rules**, **Logs**, **Statistics** — under a head that stays in view, so an app's own log is one tap away instead of on another screen, and the page opens where you left it. The sheet of a DNS query or a connection sets its facts in two columns and lets you choose **No rule**, **Block** or **Trust** directly instead of cycling through them.
 
 ---
 
