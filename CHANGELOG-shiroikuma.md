@@ -2,6 +2,15 @@
 
 Everything built on top of stock [RethinkDNS](https://github.com/celzero/rethink-app). Current base: the **`v0.5.9`** upstream tag with its pinned firestack engine (`390ee9e6a7`) plus the fork’s DoH idle-pool, ALG stale-mapping, orphaned-ALG, IPv4-fallback, DoT-refusal, DNS64-question, proxy-credentials and real-address patches, and a Go runtime that counts the time the phone slept.
 
+## 0.5.9+005 — 2026-12-30
+
+### 白い熊 考直
+
+- **Pull the apps list down to refresh it.** The disc turns until the refresh is really over, and only then does the app say that the list is re-synced. When the filter panel is unfolded but scrolled away, the pull brings it back first.
+- **“Refresh the app list” in the ⋮ menu does a full refresh.** It did nothing when the list had been refreshed within the last minute, and said “complete” at once either way; it now does the same as the pull.
+- **An app listed twice under two uids keeps one rule.** When a refresh dropped the row of the old uid, its rule stayed in memory beside the right one until the next reload. The row that remains keeps its own rule.
+- Two new colours on the 白い熊 考直 UI page, under “Filters”: the turning arc and the ground of the disc. Their labels are in Japanese too.
+
 ## 0.5.9+004 — 2026-12-27
 
 ### 白い熊 考直
