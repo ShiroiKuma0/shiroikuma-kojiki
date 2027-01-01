@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fork (白い熊 考直): the file dialog. A mask: the white is tinted from a role where it is used. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="@android:color/white"
+        android:fillType="evenOdd"
+        android:pathData="M3,4h8.2v16H3zM5,6v12h4.2V6zM12.8,4H21v16h-8.2zM14.8,6v12H19V6z" />
+</vector>

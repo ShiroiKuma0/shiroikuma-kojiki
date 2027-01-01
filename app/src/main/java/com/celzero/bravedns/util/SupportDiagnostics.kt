@@ -21,6 +21,7 @@ import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
 import androidx.core.content.FileProvider
+import com.celzero.bravedns.customui.KojikiShare
 import com.celzero.bravedns.R
 import com.celzero.bravedns.database.ConsoleLogRepository
 import com.celzero.bravedns.database.RpnLogRepository
@@ -415,9 +416,8 @@ object SupportDiagnostics {
                 }
             }
 
-            ctx.startActivity(
-                Intent.createChooser(intent, ctx.getString(R.string.support_email_chooser_title))
-            )
+            // Fork (白い熊 考直): our own share dialog
+            KojikiShare.show(ctx, intent, ctx.getString(R.string.support_email_chooser_title))
         } catch (e: Exception) {
             Logger.e(Logger.LOG_TAG_UI, "$TAG launchEmailIntent error: ${e.message}", e)
             Toast.makeText(ctx, ctx.getString(R.string.support_error_email), Toast.LENGTH_LONG).show()

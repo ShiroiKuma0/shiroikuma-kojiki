@@ -260,6 +260,7 @@ class HomeScreenActivity : BaseActivity(R.layout.activity_home_screen) {
             i.getBooleanExtra(KojikiLastScreen.EXTRA_RESTORE_LAST, false) ||
                     i.hasCategory(Intent.CATEGORY_LAUNCHER)
         if (!fromLauncher) return
+        com.celzero.bravedns.customui.KojikiFileAccess.started()
         if (!KojikiLastScreen.restoreIfAny(this)) com.celzero.bravedns.customui.KojikiBottomBar.restoreHomeTab(this)
     }
 
@@ -733,6 +734,8 @@ class HomeScreenActivity : BaseActivity(R.layout.activity_home_screen) {
     }
 
     private fun launchOnboardActivity() {
+        // fork: asked for on the home screen, right after the first-run pages
+        if (intent?.data == null) com.celzero.bravedns.customui.KojikiFileAccess.started()
         val onboardIntent = Intent(this, WelcomeActivity::class.java)
         intent?.data?.let { uri ->
             onboardIntent.setDataAndType(uri, intent?.type)

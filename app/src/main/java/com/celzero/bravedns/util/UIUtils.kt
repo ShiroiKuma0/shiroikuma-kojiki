@@ -15,6 +15,7 @@
  */
 package com.celzero.bravedns.util
 
+import com.celzero.bravedns.customui.KojikiShare
 import com.celzero.bravedns.util.Logger.LOG_TAG_UI
 import android.content.ActivityNotFoundException
 import android.content.ClipData
@@ -358,12 +359,8 @@ object UIUtils {
                 putExtra(Intent.EXTRA_EMAIL, arrayOf(context.getString(R.string.about_mail_to)))
                 putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.about_mail_subject))
             }
-        context.startActivity(
-            Intent.createChooser(
-                intent,
-                context.getString(R.string.about_mail_bugreport_share_title)
-            )
-        )
+        // Fork (白い熊 考直): our own share dialog
+        KojikiShare.show(context, intent, context.getString(R.string.about_mail_bugreport_share_title))
     }
 
     fun openAndroidAppInfo(context: Context, packageName: String?) {

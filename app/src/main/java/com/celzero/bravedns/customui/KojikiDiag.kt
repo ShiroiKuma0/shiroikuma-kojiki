@@ -17,7 +17,6 @@ package com.celzero.bravedns.customui
 
 import android.content.Context
 import android.net.Uri
-import androidx.documentfile.provider.DocumentFile
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -255,14 +254,14 @@ object KojikiDiag {
      * returns its name and the count. Off the main thread; throws when nothing could be written.
      */
     fun export(context: Context, tree: Uri): Pair<String, Int> {
-        val root = DocumentFile.fromTreeUri(context, tree)
+        val root = KojikiFiles.directoryOf(context, tree)
         check(root != null && root.canWrite()) { "the chosen directory is not writable" }
         val name = SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.ROOT).format(Date()) + "_kojiki-diag"
         val sub = root.createDirectory(name) ?: error("cannot create $name")
         val files = files()
         for (f in files) {
             // octet-stream, so the provider keeps the name's own extension
-            val out = sub.createFile("application/octet-stream", f.name) ?: error("cannot create ${f.name}")
+            val out = KojikiFiles.createIn(sub, "application/octet-stream", f.name) ?: error("cannot create ${f.name}")
             context.contentResolver.openOutputStream(out.uri).use { os ->
                 checkNotNull(os) { f.name }
                 f.inputStream().use { it.copyTo(os) }

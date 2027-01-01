@@ -24,11 +24,11 @@ import android.os.Bundle
 import android.view.View
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.celzero.bravedns.customui.KojikiFileAsk
 import com.celzero.bravedns.R
 import com.celzero.bravedns.adapter.OneWgConfigAdapter
 import com.celzero.bravedns.adapter.WgConfigAdapter
@@ -81,14 +81,14 @@ class WgMainActivity :
     private val wgConfigViewModel: WgConfigViewModel by viewModel()
 
     companion object {
-        private val IMPORT_LAUNCH_INPUT = arrayOf("*/*")
+        // Fork (白い熊 考直): a profile, a ZIP of profiles, or a picture with a QR code
+        private val IMPORT_ENDINGS = listOf("conf", "zip", "png", "jpg", "jpeg", "webp", "bmp", "gif", "heic", "heif")
     }
 
-    private val tunnelFileImportResultLauncher =
-        registerForActivityResult(ActivityResultContracts.OpenDocument()) { data ->
-            if (data == null) return@registerForActivityResult
-            val contentResolver = contentResolver ?: return@registerForActivityResult
-            try {
+    private val tunnelFileImportAsk =
+        KojikiFileAsk.open(this, "wg_import", R.string.kojiki_fd_for_wg_import, listOf("*/*"), IMPORT_ENDINGS) { data ->
+            val contentResolver = contentResolver ?: return@open
+            if (data.scheme == "content") try {
                 contentResolver.takePersistableUriPermission(
                     data,
                     Intent.FLAG_GRANT_READ_URI_PERMISSION
@@ -381,7 +381,7 @@ class WgMainActivity :
         }
         b.importFab.setOnClickListener {
             try {
-                tunnelFileImportResultLauncher.launch(IMPORT_LAUNCH_INPUT)
+                tunnelFileImportAsk.launch()
             } catch (e: ActivityNotFoundException) {
                 Logger.e(LOG_TAG_PROXY, "err; anf; while launching file import: ${e.message}", e)
                 Utilities.showToastUiCentered(this, getString(R.string.blocklist_update_check_failure), Toast.LENGTH_SHORT)

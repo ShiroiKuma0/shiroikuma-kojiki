@@ -26,6 +26,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.paging.PagingData
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.celzero.bravedns.customui.KojikiShare
 import com.celzero.bravedns.R
 import com.celzero.bravedns.adapter.ConsoleLogAdapter
 import com.celzero.bravedns.database.ConnectionTrackerRepository
@@ -48,7 +49,6 @@ import com.celzero.bravedns.util.SupportDiagnostics
 import com.celzero.bravedns.util.Themes
 import com.celzero.bravedns.util.Utilities.isAtleastQ
 import com.celzero.bravedns.util.Utilities.showToastUiCentered
-import com.celzero.bravedns.util.disableFrostTemporarily
 import com.celzero.bravedns.util.handleFrostEffectIfNeeded
 import com.celzero.bravedns.util.restoreFrost
 import dev.androidbroadcast.vbpd.viewBinding
@@ -391,7 +391,8 @@ class ConnIdLogsActivity : BaseActivity(R.layout.activity_conn_id_logs) {
                     return@launch
                 }
 
-                disableFrostTemporarily()
+                // Fork (白い熊 考直): our own share dialog. It does not pause this screen, so the frost upstream
+                // took off here would not come back after a Cancel: it stays
                 val emailIntent = Intent(Intent.ACTION_SEND).apply {
                     type = "message/rfc822"
                     putExtra(Intent.EXTRA_EMAIL, arrayOf(getString(R.string.about_mail_to)))
@@ -409,12 +410,7 @@ class ConnIdLogsActivity : BaseActivity(R.layout.activity_conn_id_logs) {
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
                 try {
-                    startActivity(
-                        Intent.createChooser(
-                            emailIntent,
-                            getString(R.string.about_mail_bugreport_share_title),
-                        ),
-                    )
+                    KojikiShare.show(this@ConnIdLogsActivity, emailIntent, getString(R.string.about_mail_bugreport_share_title))
                 } catch (e: Exception) {
                     restoreFrost(Themes.getCurrentTheme(isDarkThemeOn(), persistentState.theme))
                     Logger.e(LOG_TAG_UI, "err starting conn-id email chooser: ${e.message}", e)

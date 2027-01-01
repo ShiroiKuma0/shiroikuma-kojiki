@@ -15,7 +15,6 @@
  */
 package com.celzero.bravedns.ui.bottomsheet
 
-import android.content.ActivityNotFoundException
 import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.net.Uri
@@ -25,7 +24,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.accessibility.AccessibilityEvent
 import android.widget.RadioButton
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.widget.AppCompatTextView
 import androidx.core.net.toUri
 import androidx.core.view.AccessibilityDelegateCompat
@@ -34,6 +32,7 @@ import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import com.celzero.bravedns.customui.KojikiFileAsk
 import com.celzero.bravedns.R
 import com.celzero.bravedns.database.EventSource
 import com.celzero.bravedns.database.EventType
@@ -92,15 +91,8 @@ class RulesImportBottomSheet : BaseBottomSheetDialogFragment() {
         COMPLETED
     }
 
-    private val filePickerLauncher = registerForActivityResult(
-        ActivityResultContracts.OpenDocument(),
-    ) { uri: Uri? ->
-        if (uri != null && (_binding != null)) {
-            selectedUri = uri
-            completedSummaryText = null
-            handleSelectedUri(uri)
-        }
-    }
+    // Fork (白い熊 考直): the one file dialog
+    private lateinit var fileAsk: KojikiFileAsk
 
     companion object {
         const val TAG = "RulesImportBtmSht"
@@ -150,6 +142,17 @@ class RulesImportBottomSheet : BaseBottomSheetDialogFragment() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // text/* and octet-stream: .txt, .hosts, .list, .conf and files without an ending can be taken
+        fileAsk =
+            KojikiFileAsk.open(
+                this, "rules_import", R.string.kojiki_fd_for_rules, listOf("text/*", "application/octet-stream"), emptyList()
+            ) { uri ->
+                if (_binding != null) {
+                    selectedUri = uri
+                    completedSummaryText = null
+                    handleSelectedUri(uri)
+                }
+            }
         val typeName = arguments?.getString(ARG_IMPORT_TYPE)
         importType = typeName?.let {
             runCatching { ImportType.valueOf(it) }.getOrNull()
@@ -392,17 +395,7 @@ class RulesImportBottomSheet : BaseBottomSheetDialogFragment() {
             showErrorBanner(getString(R.string.processing_dialog_desc))
             return
         }
-        try {
-            // Accept text/* and application/octet-stream so .txt, .hosts, .list, .conf, and
-            // extensionless /etc/hosts files are selectable across Android document providers.
-            filePickerLauncher.launch(arrayOf("text/*", "application/octet-stream"))
-        } catch (_: ActivityNotFoundException) {
-            try {
-                filePickerLauncher.launch(arrayOf("*/*"))
-            } catch (e: Exception) {
-                Logger.w(LOG_TAG_UI, "$TAG: no document picker available: ${e.message}")
-            }
-        }
+        fileAsk.launch()
     }
 
     private fun refreshQuotaCount() {

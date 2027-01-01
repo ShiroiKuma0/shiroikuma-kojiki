@@ -66,12 +66,11 @@ import kotlin.math.min
  * "Filters — one look for every list that is narrowed" (settled 2026-12-15; reference pictures in
  * `~/git/shiroikuma-claude-code/reference/filters-*_2026-12-15.png`).
  *
- * From the top: **the search field** (the count "found / total" inside it at the right, a small ✕
- * that clears every filter while one is on, the ⋮ of the screen's other actions); **the share bar**
+ * From the top: **the search field** (the count "found / total" inside it at the right, the ⋮ of the screen's other actions); **the share bar**
  * where the items fall into exclusive states (a tap chooses a state, a tap on the chosen one goes
  * back to "All", held it shows the state's name and count); **the filter row** (族 at the left on a
  * screen that lists apps, only what is on as tokens with ✕ — the pinned filters as thin chips when
- * nothing is on — and the fold button with the number of things that are on); **the fold-under**,
+ * nothing is on —, "✕ All" from two filters on, and the fold button with the number of things that are on); **the fold-under**,
  * in place under the row, one line per group, "All" / "Less", "Clear", open until folded.
  *
  * A screen describes its filters with a [Spec]; parts it has no meaning for are left out (no
@@ -97,7 +96,9 @@ class KojikiFilterHead private constructor(
         val icon: Int,
         val role: String,
         val count: Int? = null,
-        val help: String? = null
+        val help: String? = null,
+        /** The key of the chip of the same group that is this one's opposite: a tap on the lit one switches to it. */
+        val opposite: String? = null
     )
 
     enum class Mode {
@@ -180,7 +181,7 @@ class KojikiFilterHead private constructor(
     private var search: EditText? = null
     private var fieldClear: ImageView? = null
     private var countTv: TextView? = null
-    private var clearAll: ImageView? = null
+    private var clearAll: View? = null
     private var bar: ShareBar? = null
     private var sisterBtn: TextView? = null
     private val middle = LinearLayout(ctx).apply {
@@ -191,6 +192,7 @@ class KojikiFilterHead private constructor(
         isHorizontalScrollBarEnabled = false
         isFillViewport = true
         addView(middle, ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        KojikiLook.clipSideways(this)
     }
     private val foldBtn = ImageView(ctx)
     private val badge = TextView(ctx)
@@ -286,8 +288,20 @@ class KojikiFilterHead private constructor(
 
     private fun onCount(): Int = tokens().size + if (spec.hasSisters && spec.sisters()) 1 else 0
 
+    /** The opposite of a chip that is on; opposites are never on together (白い熊, 2026-12-20). */
+    private fun partner(g: Group, chip: Chip): Chip? = chip.opposite?.let { k -> g.chips.firstOrNull { it.key == k } }
+
+    private fun clearEverything() {
+        if (spec.hasSisters) spec.setSisters(false)
+        spec.clearAll()
+        refresh()
+    }
+
     private fun tap(g: Group, chip: Chip) {
-        if (g.key == STATE) {
+        val other = if (isOn(g, chip)) partner(g, chip) else null
+        if (other != null) {
+            if (g.key == STATE) spec.chooseState(other.key) else spec.tap(g, other)
+        } else if (g.key == STATE) {
             val st = spec.states() ?: return
             spec.chooseState(if (spec.chosenState() == chip.key) st.first().key else chip.key)
         } else {
@@ -394,19 +408,6 @@ class KojikiFilterHead private constructor(
             }
         countTv = count
         row.addView(count)
-        val ca =
-            tinted(R.drawable.ic_kojiki_ff_cross, c("filter_base"), 26).apply {
-                setPaddingRelative(dp(5), dp(5), dp(5), dp(5))
-                contentDescription = ctx.getString(R.string.kojiki_ff_clear_all)
-                setOnClickListener {
-                    if (spec.hasSisters) spec.setSisters(false)
-                    spec.clearAll()
-                    refresh()
-                }
-                setOnLongClickListener { help(ctx.getString(R.string.kojiki_ff_clear_all), ctx.getString(R.string.kojiki_ff_clear_all_help)); true }
-            }
-        clearAll = ca
-        row.addView(ca)
         if (spec.menu().isNotEmpty()) {
             row.addView(
                 tinted(R.drawable.ic_kojiki_ff_more, c("filter_base"), 34).apply {
@@ -452,6 +453,13 @@ class KojikiFilterHead private constructor(
         foldBtn.setOnClickListener { openPanel(!open) }
         foldBtn.setOnLongClickListener { help(ctx.getString(R.string.kojiki_ff_fold), ctx.getString(R.string.kojiki_ff_fold_help)); true }
         row.addView(dateHost, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        // fixed there, it does not scroll with the tokens; one filter alone has its own ✕
+        val all = footPill(ctx.getString(R.string.kojiki_ff_all), R.drawable.ic_kojiki_ff_cross) { clearEverything() }
+        all.contentDescription = ctx.getString(R.string.kojiki_ff_clear_all)
+        all.setOnLongClickListener { help(ctx.getString(R.string.kojiki_ff_clear_all), ctx.getString(R.string.kojiki_ff_clear_all_help)); true }
+        all.visibility = View.GONE
+        clearAll = all
+        row.addView(all, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(4) })
         row.addView(fold)
         return row
     }
@@ -482,9 +490,14 @@ class KojikiFilterHead private constructor(
         dateHost.addView(header, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
     }
 
+    /** Whether the fold-under is open, and who wants to know when that changes. */
+    val isOpen: Boolean get() = hasFilters && open
+    var onFold: (() -> Unit)? = null
+
     private fun openPanel(v: Boolean) {
         open = v
         refresh()
+        onFold?.invoke()
         if (v) appBar?.setExpanded(true, true)
     }
 
@@ -530,7 +543,7 @@ class KojikiFilterHead private constructor(
                 setOnClickListener { off(g, chip) }
             })
         }
-        v.setOnClickListener { if (token) openPanel(true) else tap(g, chip) }
+        v.setOnClickListener { if (token && partner(g, chip) == null) openPanel(true) else tap(g, chip) }
         armDrag(v, DragInfo(chip.key, g.key, fromRow = token || g.key == PINNED_ROW, isGroup = false, label = chip.label, help = helpOf(g, chip)))
         return v
     }
@@ -544,6 +557,11 @@ class KojikiFilterHead private constructor(
                     g.mode == Mode.SINGLE -> ctx.getString(R.string.kojiki_ff_help_single, chip.label, g.label)
                     else -> ctx.getString(R.string.kojiki_ff_help_multi, chip.label)
                 }
+        val other = partner(g, chip)
+        if (other != null) {
+            return (chip.help?.let { it + "\n\n" } ?: "") + ctx.getString(R.string.kojiki_ff_help_pair, chip.label, other.label) +
+                "\n\n" + ctx.getString(R.string.kojiki_ff_help_drag)
+        }
         return base + "\n\n" + ctx.getString(R.string.kojiki_ff_help_drag)
     }
 
@@ -652,6 +670,7 @@ class KojikiFilterHead private constructor(
                 HorizontalScrollView(ctx).apply {
                     isHorizontalScrollBarEnabled = false
                     addView(chips)
+                    KojikiLook.clipSideways(this)
                 }
             line.addView(hs, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             // on opening, each line scrolls to its chosen chip
@@ -683,11 +702,7 @@ class KojikiFilterHead private constructor(
             setPaddingRelative(dp(8), 0, dp(8), 0)
         }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         val clear =
-            footPill(ctx.getString(R.string.kojiki_ff_clear), R.drawable.ic_kojiki_ff_cross) {
-                if (spec.hasSisters) spec.setSisters(false)
-                spec.clearAll()
-                refresh()
-            }
+            footPill(ctx.getString(R.string.kojiki_ff_clear), R.drawable.ic_kojiki_ff_cross) { clearEverything() }
         clear.setOnLongClickListener { help(ctx.getString(R.string.kojiki_ff_clear), ctx.getString(R.string.kojiki_ff_clear_all_help)); true }
         row.addView(clear)
         return row
@@ -732,13 +747,15 @@ class KojikiFilterHead private constructor(
                 tv.text = sb
             }
         }
-        clearAll?.visibility = if (n > 0) View.VISIBLE else View.GONE
+        clearAll?.visibility = if (n > 1) View.VISIBLE else View.GONE
         sisterBtn?.let { s ->
             val on = spec.sisters()
             s.background = KojikiFilterLook.Frame(if (on) onFrame else offFrame, c("filter_base"), if (on) glow else 0f, pad)
             s.setTextColor(c("filter_base"))
             s.typeface = typeface(on)
         }
+        // 族 alone needs nothing to fold out
+        foldBtn.visibility = if (spec.states() == null && spec.groups().isEmpty()) View.GONE else View.VISIBLE
         foldBtn.setImageDrawable(
             AppCompatResources.getDrawable(ctx, if (open) R.drawable.ic_kojiki_ff_up_chevron else R.drawable.ic_kojiki_qf_fold)
                 ?.mutate()?.also { it.setTint(c("filter_base")) })
@@ -1177,7 +1194,7 @@ class KojikiFilterHead private constructor(
         }
 
         /** A state of a log screen ("All", allowed, maybe blocked, blocked): its chip with colour and icon. */
-        fun stateChip(context: Context, key: String, kind: String, label: String, count: Int?): Chip {
+        fun stateChip(context: Context, key: String, kind: String, label: String, count: Int?, opposite: String? = null): Chip {
             val (icon, role) =
                 when (kind) {
                     "allowed" -> R.drawable.ic_kojiki_qf_allowed to "filter_allowed"
@@ -1188,7 +1205,7 @@ class KojikiFilterHead private constructor(
                     "warning" -> R.drawable.ic_kojiki_ff_warning to "filter_blocked"
                     else -> R.drawable.ic_kojiki_qf_all to "filter_base"
                 }
-            return Chip(key, label, icon, role, count)
+            return Chip(key, label, icon, role, count, opposite = opposite)
         }
 
         /** "Reset filter order" on the UI page: every screen's chip and group order and its pins. */

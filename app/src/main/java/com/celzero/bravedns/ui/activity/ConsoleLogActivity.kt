@@ -38,6 +38,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
+import com.celzero.bravedns.customui.KojikiShare
 import com.celzero.bravedns.R
 import com.celzero.bravedns.customui.KojikiFilterHead
 import com.celzero.bravedns.RethinkDnsApplication.Companion.DEBUG
@@ -698,7 +699,8 @@ class ConsoleLogActivity : BaseActivity(R.layout.activity_console_log), SearchVi
 
             // start the email app
             try {
-                startActivity(Intent.createChooser(intent, "Send email..."))
+                // Fork (白い熊 考直): our own share dialog
+                KojikiShare.show(this@ConsoleLogActivity, intent)
             } catch (e: Exception) {
                 Logger.e(LOG_TAG_BUG_REPORT, "err(shareZip) starting share intent: ${e.message}", e)
                 showToastUiCentered(

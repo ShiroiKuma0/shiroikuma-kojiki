@@ -31,12 +31,12 @@ import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.AppCompatImageView
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.celzero.bravedns.customui.KojikiFileAsk
 import com.celzero.bravedns.R
 import com.celzero.bravedns.adapter.WgPeersAdapter
 import com.celzero.bravedns.customdownloader.IpInfoDownloader
@@ -116,17 +116,17 @@ class WgConfigDetailActivity : BaseActivity(R.layout.activity_wg_detail) {
     /** Coroutine that polls VpnController every [STATS_POLL_MS] ms. */
     private var statsJob: Job? = null
 
-    // Fork (白い熊 考直): per-tunnel export. The wg-quick text (incl. PrivateKey) is staged here while the
-    // system file picker is open, then written to the user-chosen Uri on result. Re-importing the file
+    // Fork (白い熊 考直): per-tunnel export. The wg-quick text (incl. PrivateKey) is written to the
+    // file chosen in the file dialog; it is read from the profile when the answer comes, so a fold or a
+    // turn of the screen meanwhile loses nothing. Re-importing the file
     // (existing import flow → TunnelImporter → addConfig) re-creates a fresh, locally-encrypted, valid
     // tunnel on any install/keystore, which is what makes WG portable across reinstalls.
-    private var pendingExportConf: String? = null
-    private val exportTunnelLauncher =
-        registerForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
-            val text = pendingExportConf
-            pendingExportConf = null
-            if (uri == null || text == null) return@registerForActivityResult
-            io {
+    private val exportTunnelAsk =
+        KojikiFileAsk.save(this, "wg_export", R.string.kojiki_fd_for_wg_export, "application/octet-stream") { uri ->
+            val text = WireguardManager.getConfigById(configId)?.toWgQuickString()
+            if (text == null) {
+                Utilities.showToastUiCentered(this, getString(R.string.wg_export_failure), Toast.LENGTH_LONG)
+            } else io {
                 val ok =
                     try {
                         contentResolver.openOutputStream(uri)?.use {
@@ -1208,16 +1208,9 @@ class WgConfigDetailActivity : BaseActivity(R.layout.activity_wg_detail) {
         builder.setMessage(getString(R.string.wg_export_warning))
         builder.setCancelable(true)
         builder.setPositiveButton(getString(R.string.wg_export_title)) { _, _ ->
-            pendingExportConf = config.toWgQuickString()
             val base =
                 config.getName().ifEmpty { "wg$configId" }.replace(Regex("[^A-Za-z0-9_-]"), "_")
-            try {
-                exportTunnelLauncher.launch("$base.conf")
-            } catch (e: Exception) {
-                pendingExportConf = null
-                Logger.e(LOG_TAG_PROXY, "export: launch err ${e.message}", e)
-                Utilities.showToastUiCentered(this, getString(R.string.wg_export_failure), Toast.LENGTH_LONG)
-            }
+            exportTunnelAsk.launch(name = "$base.conf")
         }
         builder.setNegativeButton(getString(R.string.lbl_cancel)) { _, _ -> }
         builder.create().show()

@@ -15,6 +15,7 @@
  */
 package com.celzero.bravedns.ui.bottomsheet
 
+import com.celzero.bravedns.customui.KojikiShare
 import com.celzero.bravedns.util.Logger
 import com.celzero.bravedns.util.Logger.LOG_TAG_UI
 import android.content.Context
@@ -393,12 +394,8 @@ class BugReportFilesBottomSheet : BaseBottomSheetDialogFragment() {
                         putExtra(Intent.EXTRA_STREAM, attachmentUri)
                         flags = Intent.FLAG_GRANT_READ_URI_PERMISSION
                     }
-                    startActivity(
-                        Intent.createChooser(
-                            emailIntent,
-                            currentCtx.getString(R.string.about_mail_bugreport_share_title)
-                        )
-                    )
+                    // Fork (白い熊 考直): our own share dialog; it stands on the activity, not on this sheet
+                    KojikiShare.show(requireActivity(), emailIntent, currentCtx.getString(R.string.about_mail_bugreport_share_title))
                     dismissAllowingStateLoss()
                 } else {
                     showToastUiCentered(

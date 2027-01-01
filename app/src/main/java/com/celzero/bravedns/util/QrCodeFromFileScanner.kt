@@ -121,6 +121,10 @@ class QrCodeFromFileScanner(
          * @return true if the file can be parsed, false if not
          */
         fun validContentType(contentResolver: ContentResolver, data: Uri): Boolean {
+            // Fork (白い熊 考直): the resolver knows no type for a file: address (the file dialog's answer)
+            if (data.scheme == "file") {
+                return com.celzero.bravedns.customui.KojikiFiles.mimeOf(data.lastPathSegment.orEmpty())?.startsWith("image/") == true
+            }
             return contentResolver.getType(data)?.startsWith("image/") == true
         }
     }

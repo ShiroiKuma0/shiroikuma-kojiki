@@ -1071,8 +1071,8 @@ class AppListActivity :
 
     private fun appsGroups(): List<KojikiFilterHead.Group> {
         val f = filters.value
-        fun chip(key: String, label: Int, icon: Int, role: String, help: Int? = null) =
-            KojikiFilterHead.Chip(key, getString(label), icon, role, chipCounts[key], help?.let { getString(it) })
+        fun chip(key: String, label: Int, icon: Int, role: String, help: Int? = null, opposite: String? = null) =
+            KojikiFilterHead.Chip(key, getString(label), icon, role, chipCounts[key], help?.let { getString(it) }, opposite)
         val out = mutableListOf<KojikiFilterHead.Group>()
         out.add(
             KojikiFilterHead.Group(
@@ -1089,8 +1089,8 @@ class AppListActivity :
                 "kind", getString(R.string.kojiki_ff_kind), R.drawable.ic_kojiki_ff_type, "section_words",
                 KojikiFilterHead.Mode.SINGLE,
                 listOf(
-                    chip("kind:installed", R.string.fapps_filter_parent_installed, R.drawable.ic_kojiki_qf_installed, "filter_note"),
-                    chip("kind:system", R.string.fapps_filter_parent_system, R.drawable.ic_kojiki_qf_system, "filter_note"),
+                    chip("kind:installed", R.string.fapps_filter_parent_installed, R.drawable.ic_kojiki_qf_installed, "filter_note", opposite = "kind:system"),
+                    chip("kind:system", R.string.fapps_filter_parent_system, R.drawable.ic_kojiki_qf_system, "filter_note", opposite = "kind:installed"),
                     chip("kind:nonapp", R.string.kojiki_filter_non_app, R.drawable.ic_kojiki_qf_nonapp, "filter_note"))))
         val groups = KojikiAppGroups.groups(this)
         if (groups.isNotEmpty()) {

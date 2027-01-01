@@ -110,7 +110,7 @@ object KojikiExport : KoinComponent {
         name != null && name.endsWith(".zip") &&
             (name.startsWith(EXPORT_PREFIX) || name.startsWith(LEGACY_EXPORT_PREFIX))
 
-    // --- the configured export directory (a persisted SAF tree) ---
+    // --- the configured export directory (a file: address, or a persisted SAF tree) ---
     // Device-local by design: this prefs file is NOT part of any category, so the directory (and the
     // automation token) never travel in a backup ZIP.
     const val EXIMPORT_PREFS = "kojiki_eximport"
@@ -129,7 +129,7 @@ object KojikiExport : KoinComponent {
     /** The configured export directory, or null when unset / no longer reachable. */
     fun exportDir(context: Context): DocumentFile? =
         exportDirUri(context)
-            ?.let { runCatching { DocumentFile.fromTreeUri(context, it) }.getOrNull() }
+            ?.let { KojikiFiles.directoryOf(context, it) }
             ?.takeIf { it.isDirectory }
 
     private val appInfoRepo: AppInfoRepository by inject()

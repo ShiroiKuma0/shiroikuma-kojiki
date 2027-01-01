@@ -39,8 +39,6 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
-import androidx.activity.result.ActivityResultLauncher
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.widget.NestedScrollView
 import androidx.documentfile.provider.DocumentFile
 import androidx.lifecycle.lifecycleScope
@@ -49,6 +47,8 @@ import com.celzero.bravedns.customui.CustomUi
 import com.celzero.bravedns.customui.CustomUiConfig
 import com.celzero.bravedns.customui.KojikiAlertDialogBuilder
 import com.celzero.bravedns.customui.KojikiExport
+import com.celzero.bravedns.customui.KojikiFileAsk
+import com.celzero.bravedns.customui.KojikiFiles
 import com.celzero.bravedns.service.PersistentState
 import com.celzero.bravedns.util.Themes
 import com.celzero.bravedns.util.Utilities
@@ -80,12 +80,16 @@ class ExportImportBottomSheet : BottomSheetDialogFragment() {
     private var folderValueTv: TextView? = null
     private var statusTv: TextView? = null
 
-    private lateinit var exportLauncher: ActivityResultLauncher<String>
-    private lateinit var importLauncher: ActivityResultLauncher<Array<String>>
-    private lateinit var dirPickerLauncher: ActivityResultLauncher<Uri?>
+    // the one file dialog (KojikiFileDialog); Android's picker only without all-files access
+    private lateinit var exportAsk: KojikiFileAsk
+    private lateinit var importAsk: KojikiFileAsk
+    private lateinit var dirAsk: KojikiFileAsk
+    // what was ticked before a fold or a turn rebuilt the sheet under the open file dialog
+    private var ticked: List<String>? = null
 
     private companion object {
         const val WARN_COLOR = 0xFFFF5252.toInt()
+        const val KEY_TICKED = "ticked"
     }
 
     override fun getTheme(): Int =
@@ -97,18 +101,19 @@ class ExportImportBottomSheet : BottomSheetDialogFragment() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        exportLauncher =
-            registerForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
-                if (uri != null) exportToUri(uri)
-            }
-        importLauncher =
-            registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-                if (uri != null) doImport(uri)
-            }
-        dirPickerLauncher =
-            registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-                if (uri != null) onDirPicked(uri)
-            }
+        ticked = savedInstanceState?.getStringArrayList(KEY_TICKED)
+        exportAsk = KojikiFileAsk.save(this, "eim_export", R.string.kojiki_fd_for_export, "application/zip") { exportToUri(it) }
+        importAsk =
+            KojikiFileAsk.open(
+                this, "eim_import", R.string.kojiki_fd_for_import,
+                mimes = listOf("application/zip", "application/octet-stream", "*/*"), endings = listOf("zip")
+            ) { doImport(it) }
+        dirAsk = KojikiFileAsk.directory(this, "eim_directory", R.string.kojiki_fd_for_export_dir) { onDirPicked(it) }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        if (checks.isNotEmpty()) outState.putStringArrayList(KEY_TICKED, ArrayList(selected().map { it.name }))
     }
 
     override fun onCreateView(
@@ -176,7 +181,7 @@ class ExportImportBottomSheet : BottomSheetDialogFragment() {
             }
             // padding after the background, as start/end: a background set later drops it on Android 16
             setPaddingRelative(dp(12), dp(10), dp(12), dp(10))
-            setOnClickListener { dirPickerLauncher.launch(dirUri()) }
+            setOnClickListener { dirAsk.launch(start = KojikiFiles.pathOf(dirUri(), isTree = true).orEmpty()) }
         }
         dirBox.addView(text(ctx, getString(R.string.kojiki_eim_dir), 12f, cfg.accentColor))
         folderValueTv = text(ctx, "", 15f, cfg.textColor, bold = true)
@@ -194,11 +199,11 @@ class ExportImportBottomSheet : BottomSheetDialogFragment() {
         // Each row starts from the category's own default (KojikiExport.Cat.onByDefault), the same
         // answer the 保存復元 automation picker is seeded from — one statement of intent, two pickers.
         val selectAll = checkbox(ctx, getString(R.string.kojiki_eim_select_all), cfg, bold = true).apply {
-            isChecked = KojikiExport.Cat.entries.all { it.onByDefault }
+            isChecked = KojikiExport.Cat.entries.all { startsTicked(it) }
         }
         root.addView(selectAll)
         for (cat in KojikiExport.Cat.entries) {
-            val cb = checkbox(ctx, getString(cat.labelRes), cfg).apply { isChecked = cat.onByDefault }
+            val cb = checkbox(ctx, getString(cat.labelRes), cfg).apply { isChecked = startsTicked(cat) }
             checks[cat] = cb
             root.addView(cb)
         }
@@ -242,6 +247,8 @@ class ExportImportBottomSheet : BottomSheetDialogFragment() {
             )
         }
     }
+
+    private fun startsTicked(cat: KojikiExport.Cat): Boolean = ticked?.contains(cat.name) ?: cat.onByDefault
 
     private fun selected(): Set<KojikiExport.Cat> = checks.filterValues { it.isChecked }.keys
 
@@ -295,7 +302,7 @@ class ExportImportBottomSheet : BottomSheetDialogFragment() {
         if (selected().isEmpty()) { toast(getString(R.string.kojiki_eim_none_selected)); return }
         val dir = exportDir()
         if (dir == null) {
-            exportLauncher.launch(exportFileName()) // no folder set → save-as picker
+            exportAsk.launch(name = exportFileName()) // no directory set → the save dialog
         } else {
             exportToFolder(dir)
         }
@@ -309,7 +316,7 @@ class ExportImportBottomSheet : BottomSheetDialogFragment() {
             val result = withContext(Dispatchers.IO) {
                 runCatching {
                     val name = exportFileName()
-                    val file = dir.createFile("application/zip", name) ?: error("could not create file in folder")
+                    val file = KojikiFiles.createIn(dir, "application/zip", name) ?: error("could not create the file in the directory")
                     ctx.contentResolver.openOutputStream(file.uri)?.use { os ->
                         KojikiExport.export(ctx, cats, os)
                     } ?: error("no output stream")
@@ -348,7 +355,7 @@ class ExportImportBottomSheet : BottomSheetDialogFragment() {
 
     private fun onImportClicked() {
         if (selected().isEmpty()) { toast(getString(R.string.kojiki_eim_none_selected)); return }
-        importLauncher.launch(arrayOf("application/zip", "application/octet-stream", "*/*"))
+        importAsk.launch()
     }
 
     private fun doImport(uri: Uri) {

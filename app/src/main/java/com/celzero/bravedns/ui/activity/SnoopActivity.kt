@@ -256,9 +256,11 @@ class SnoopActivity : AppCompatActivity(R.layout.activity_snoop) {
                     return listOf(
                         KojikiFilterHead.stateChip(this@SnoopActivity, stateKey(SnoopViewModel.StateFilter.ALL), "all", getString(R.string.lbl_all), totalCount),
                         KojikiFilterHead.stateChip(this@SnoopActivity, stateKey(SnoopViewModel.StateFilter.ALLOWED), "allowed",
-                            getString(R.string.snoop_filter_state_allowed), (total - blockedCount).coerceAtLeast(0)),
+                            getString(R.string.snoop_filter_state_allowed), (total - blockedCount).coerceAtLeast(0),
+                            opposite = stateKey(SnoopViewModel.StateFilter.BLOCKED)),
                         KojikiFilterHead.stateChip(this@SnoopActivity, stateKey(SnoopViewModel.StateFilter.BLOCKED), "blocked",
-                            getString(R.string.snoop_filter_state_blocked), blockedCount))
+                            getString(R.string.snoop_filter_state_blocked), blockedCount,
+                            opposite = stateKey(SnoopViewModel.StateFilter.ALLOWED)))
                 }
 
                 override fun chosenState() = stateKey(viewModel.currentState())

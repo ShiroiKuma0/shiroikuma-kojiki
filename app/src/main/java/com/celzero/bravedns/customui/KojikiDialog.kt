@@ -64,6 +64,8 @@ object KojikiDialog {
         // (3 dp frame, bold); when no action is marked, the last right-hand one is the main one.
         // Before onClick, so a trailing lambda stays onClick.
         val main: Boolean = false,
+        /** Red whatever its label says, in every language: it deletes or writes over something. */
+        val danger: Boolean = false,
         val onClick: (() -> Unit)? = null
     )
 
@@ -198,7 +200,7 @@ object KojikiDialog {
     private fun actionButton(context: Context, a: Action, dialog: Dialog, main: Boolean): Button {
         return Button(context).apply {
             text = a.label
-            stylePill(this, main)
+            stylePill(this, main, a.danger)
             setOnClickListener {
                 dialog.dismiss()
                 a.onClick?.invoke()
@@ -213,12 +215,12 @@ object KojikiDialog {
      * 38 %. Works on a plain [Button] and on the [MaterialButton]s inside upstream's alerts
      * ([CustomUi.themeAlertSurface]), whose background must be set through their own API.
      */
-    fun stylePill(b: Button, main: Boolean) {
+    fun stylePill(b: Button, main: Boolean, red: Boolean = false) {
         val context = b.context
         val d = context.resources.displayMetrics.density
         val custom = CustomUi.customThemeActive
         // a main action that deletes lends its red to frame and label — still unfilled
-        val danger = custom && main && DANGER_LABEL.containsMatchIn(b.text?.toString().orEmpty())
+        val danger = custom && main && (red || DANGER_LABEL.containsMatchIn(b.text?.toString().orEmpty()))
         val accent = if (custom) KojikiPills.frameColor(context, main, danger) else accentOf(context)
         val bg = if (custom) KojikiRoles.color(context, "button_ground") else backgroundOf(context)
         val states = arrayOf(intArrayOf(-android.R.attr.state_enabled), intArrayOf())

@@ -232,8 +232,9 @@ class ConnectionTrackerFragment :
                     return listOf(
                         KojikiFilterHead.stateChip(ctx, stateKey(TopLevelFilter.ALL), "all", getString(R.string.lbl_all), totalCount),
                         KojikiFilterHead.stateChip(ctx, stateKey(TopLevelFilter.ALLOWED), "allowed", getString(R.string.lbl_allowed),
-                            (total - blockedCount).coerceAtLeast(0)),
-                        KojikiFilterHead.stateChip(ctx, stateKey(TopLevelFilter.BLOCKED), "blocked", getString(R.string.lbl_blocked), blockedCount))
+                            (total - blockedCount).coerceAtLeast(0), opposite = stateKey(TopLevelFilter.BLOCKED)),
+                        KojikiFilterHead.stateChip(ctx, stateKey(TopLevelFilter.BLOCKED), "blocked", getString(R.string.lbl_blocked), blockedCount,
+                            opposite = stateKey(TopLevelFilter.ALLOWED)))
                 }
 
                 override fun chosenState() = stateKey(filterType)

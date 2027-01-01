@@ -188,6 +188,17 @@ object KojikiLook {
             }
     }
 
+    /**
+     * What scrolls sideways is cut at its own left and right edge and never runs over what stands beside
+     * it; above and below there stays room for the glow (白い熊, 2026-12-31).
+     */
+    fun clipSideways(v: View) {
+        val more = dp(v.context, 24f)
+        fun cut(width: Int, height: Int) { v.clipBounds = android.graphics.Rect(0, -more, width, height + more) }
+        cut(v.width, v.height)
+        v.addOnLayoutChangeListener { _, l, t, r, b, _, _, _, _ -> cut(r - l, b - t) }
+    }
+
     /** The parent of [v] without [v] — for moving one of upstream's views to a new place. */
     fun <T : View> free(v: T): T {
         (v.parent as? ViewGroup)?.removeView(v)

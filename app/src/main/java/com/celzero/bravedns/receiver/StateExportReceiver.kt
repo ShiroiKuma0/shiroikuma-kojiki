@@ -27,6 +27,7 @@ import androidx.documentfile.provider.DocumentFile
 import com.celzero.bravedns.BuildConfig
 import com.celzero.bravedns.automation.AutomationWire
 import com.celzero.bravedns.customui.KojikiExport
+import com.celzero.bravedns.customui.KojikiFiles
 import com.celzero.bravedns.service.PersistentState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -212,7 +213,7 @@ class StateExportReceiver : BroadcastReceiver(), KoinComponent {
                         } else {
                             val dir = safDir
                                 ?: error("no-directory") // no path extra and no configured directory
-                            val doc = dir.createFile("application/zip", fileName)
+                            val doc = KojikiFiles.createIn(dir, "application/zip", fileName)
                                 ?: error("cannot create $fileName in the export directory")
                             safDoc = doc
                             app.contentResolver.openOutputStream(doc.uri)?.use { out ->
@@ -259,6 +260,7 @@ class StateExportReceiver : BroadcastReceiver(), KoinComponent {
      * primary-storage tree can be resolved this way; anything else returns null.
      */
     private fun absolutePathOf(dir: DocumentFile, doc: DocumentFile): String? {
+        if (doc.uri.scheme == "file") return doc.uri.path
         val treeUri: Uri = dir.uri
         if (treeUri.authority != EXTERNAL_STORAGE_AUTHORITY) return null
         val docId = runCatching { android.provider.DocumentsContract.getTreeDocumentId(treeUri) }

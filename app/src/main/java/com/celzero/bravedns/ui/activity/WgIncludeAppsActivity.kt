@@ -149,11 +149,13 @@ class WgIncludeAppsActivity : BaseActivity(R.layout.dialog_wg_apps),
                         KojikiFilterHead.Chip(
                             stateKey(ProxyAppsMappingViewModel.TopLevelFilter.SELECTED_APPS),
                             getString(ProxyAppsMappingViewModel.TopLevelFilter.SELECTED_APPS.getLabelId()),
-                            R.drawable.ic_kojiki_ff_selected, "filter_allowed", onProfile),
+                            R.drawable.ic_kojiki_ff_selected, "filter_allowed", onProfile,
+                            opposite = stateKey(ProxyAppsMappingViewModel.TopLevelFilter.UNSELECTED_APPS)),
                         KojikiFilterHead.Chip(
                             stateKey(ProxyAppsMappingViewModel.TopLevelFilter.UNSELECTED_APPS),
                             getString(ProxyAppsMappingViewModel.TopLevelFilter.UNSELECTED_APPS.getLabelId()),
-                            R.drawable.ic_kojiki_ff_unselected, "filter_note", (total - onProfile).coerceAtLeast(0)))
+                            R.drawable.ic_kojiki_ff_unselected, "filter_note", (total - onProfile).coerceAtLeast(0),
+                            opposite = stateKey(ProxyAppsMappingViewModel.TopLevelFilter.SELECTED_APPS)))
                 }
 
                 override fun chosenState() = stateKey(filterType)

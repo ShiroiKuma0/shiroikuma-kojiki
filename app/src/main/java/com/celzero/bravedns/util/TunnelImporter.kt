@@ -63,7 +63,9 @@ object TunnelImporter : KoinComponent {
                     if (lastPathSegment.isNullOrEmpty()) {
                         throw IllegalArgumentException(context.getString(R.string.illegal_filename_error, uri.toString()))
                     }
-                    name = Uri.decode(lastPathSegment)
+                    // Fork (白い熊 考直): the segment of a file: address (the file dialog's answer) is decoded
+                    // already; a second pass would break a name with a "%"
+                    name = if (uri.scheme == "file") lastPathSegment else Uri.decode(lastPathSegment)
                 }
                 if (name.isEmpty()) {
                     throw IllegalArgumentException(context.getString(R.string.illegal_filename_error, uri.toString()))

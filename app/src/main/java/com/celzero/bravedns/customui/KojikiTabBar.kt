@@ -170,6 +170,7 @@ class KojikiTabBar(context: Context, private val small: Boolean = false) : Frame
             isFillViewport = true
             overScrollMode = View.OVER_SCROLL_NEVER
             fitsSystemWindows = false
+            KojikiLook.clipSideways(this)
         }
 
         /** A bar wider than the screen keeps a sideways swipe from the pager around it. */

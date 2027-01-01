@@ -139,6 +139,12 @@ abstract class BaseActivity(@LayoutRes contentLayoutId: Int = 0) :
         com.celzero.bravedns.customui.KojikiBottomBar.attach(this) // fork: the bar on Apps, Logs, WireGuard
     }
 
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        // Fork (白い熊 考直): ask for the access to all files, once nothing else is in front
+        if (hasFocus) com.celzero.bravedns.customui.KojikiFileAccess.check(this)
+    }
+
     /** Hook invoked when a background restore finished and requires a process restart. */
     protected open fun onPendingRestoreRestart() {
         BackupHelper.isRestoreRestartScheduled = true

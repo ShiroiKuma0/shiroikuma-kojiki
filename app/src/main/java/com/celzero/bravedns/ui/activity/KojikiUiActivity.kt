@@ -40,7 +40,6 @@ import android.widget.LinearLayout
 import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.AppCompatImageView
@@ -56,6 +55,9 @@ import com.celzero.bravedns.customui.CustomUiConfig
 import com.celzero.bravedns.customui.KojikiDiag
 import com.celzero.bravedns.customui.KojikiThreadDump
 import com.celzero.bravedns.customui.KojikiArea
+import com.celzero.bravedns.customui.KojikiFileAsk
+import com.celzero.bravedns.customui.KojikiFileAccess
+import com.celzero.bravedns.customui.KojikiFiles
 import com.celzero.bravedns.util.Utilities
 import com.celzero.bravedns.customui.KojikiFilterHead
 import com.celzero.bravedns.customui.KojikiFilterLook
@@ -89,11 +91,22 @@ class KojikiUiActivity : AppCompatActivity(R.layout.activity_kojiki_ui) {
     private val persistentState by inject<PersistentState>()
     private lateinit var cfg: CustomUiConfig
 
-    private val fontImportLauncher =
-        registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> onFontImported(uri) }
+    private val fontImportAsk =
+        KojikiFileAsk.open(this, "font", R.string.kojiki_fd_for_font, listOf("*/*"), listOf("ttf", "otf")) { onFontImported(it) }
 
-    private val diagExportLauncher =
-        registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree -> onDiagExportDirChosen(tree) }
+    private val diagExportAsk =
+        KojikiFileAsk.directory(this, "diag_export", R.string.kojiki_fd_for_diag) { onDiagExportDirChosen(it) }
+
+    private val tagListAsk =
+        KojikiFileAsk.open(this, "tag_list", R.string.kojiki_fd_for_tag_list, listOf("*/*"), listOf("org")) { uri ->
+            val path = KojikiFiles.pathOf(uri, isTree = false)
+            if (path == null) {
+                Utilities.showToastUiCentered(this, getString(R.string.kojiki_fd_tag_list_no_path), Toast.LENGTH_LONG)
+            } else {
+                KojikiFiles.setTagListPath(this, path)
+                recreate()
+            }
+        }
 
     // All-Files-Access state the automation switch row was last drawn with; the grant happens in
     // system settings, so re-check on resume and repaint if it changed.
@@ -128,7 +141,8 @@ class KojikiUiActivity : AppCompatActivity(R.layout.activity_kojiki_ui) {
     override fun onResume() {
         super.onResume()
         // Returning from the system's All-files-access screen: repaint so the warning clears.
-        if (persistentState.automationExportEnabled && hasAllFilesAccess() != renderedAllFilesAccess) {
+        if (hasAllFilesAccess() != renderedAllFilesAccess) {
+            renderedAllFilesAccess = hasAllFilesAccess()
             buildRows()
         }
     }
@@ -388,6 +402,8 @@ class KojikiUiActivity : AppCompatActivity(R.layout.activity_kojiki_ui) {
         Section("role_" + KojikiArea.CHIPS.key, getString(KojikiArea.CHIPS.labelRes), R.drawable.ic_filter, "section_controls") { addRoleRows(KojikiArea.CHIPS) },
         Section("role_" + KojikiArea.STATUS.key, getString(KojikiArea.STATUS.labelRes), R.drawable.ic_shield_check, "section_base") { addRoleRows(KojikiArea.STATUS) },
         Section(SECTION_FILTERS, getString(KojikiArea.FILTERS.labelRes), R.drawable.ic_filter, "section_controls") { addFilterRows() },
+        Section("role_" + KojikiArea.FILES.key, getString(KojikiArea.FILES.labelRes), R.drawable.ic_kojiki_fd_directory, "section_reach") { addFileRows() },
+        Section("role_" + KojikiArea.SHARE.key, getString(KojikiArea.SHARE.labelRes), R.drawable.ic_share, "section_words") { addRoleRows(KojikiArea.SHARE) },
         Section("role_" + KojikiArea.FIREWALL.key, getString(KojikiArea.FIREWALL.labelRes), R.drawable.ic_firewall_shield, "section_controls") { addRoleRows(KojikiArea.FIREWALL) },
         Section("role_" + KojikiArea.HOME.key, getString(KojikiArea.HOME.labelRes), R.drawable.ic_home_black_24dp, "section_base") { addRoleRows(KojikiArea.HOME) },
         Section("role_" + KojikiArea.SERVERS.key, getString(KojikiArea.SERVERS.labelRes), R.drawable.ic_network, "section_frame") { addRoleRows(KojikiArea.SERVERS) },
@@ -582,6 +598,30 @@ class KojikiUiActivity : AppCompatActivity(R.layout.activity_kojiki_ui) {
         }
     }
 
+    /** The file dialog: the tag list its search reads, and its colours. */
+    private fun addFileRows() {
+        renderedAllFilesAccess = hasAllFilesAccess()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            addActionRow(
+                R.string.kojiki_access_title,
+                getString(if (renderedAllFilesAccess) R.string.kojiki_access_on else R.string.kojiki_access_off),
+                opens = true, icon = R.drawable.ic_kojiki_fd_storage, role = "icon_view"
+            ) { KojikiFileAccess.open(this) }
+        }
+        val path = KojikiFiles.tagListPath(this)
+        addActionRow(
+            R.string.kojiki_fd_tag_list, getString(R.string.kojiki_fd_tag_list_desc, path.ifEmpty { getString(R.string.kojiki_fd_tag_list_none) }),
+            opens = true, icon = R.drawable.ic_kojiki_fd_tag, role = "section_words"
+        ) { tagListAsk.launch(start = path.substringBeforeLast('/', "")) }
+        if (path.isNotEmpty()) {
+            addActionRow(R.string.kojiki_fd_tag_list_forget, null, icon = R.drawable.ic_kojiki_ff_cross) {
+                KojikiFiles.setTagListPath(this, "")
+                recreate()
+            }
+        }
+        addRoleRows(KojikiArea.FILES)
+    }
+
     private fun addMaintenanceRows() {
         addActionRow(
             R.string.kojiki_ff_reset_order, getString(R.string.kojiki_ff_reset_order_desc),
@@ -700,16 +740,7 @@ class KojikiUiActivity : AppCompatActivity(R.layout.activity_kojiki_ui) {
                 com.celzero.bravedns.util.Utilities.showToastUiCentered(this, getString(R.string.kojiki_diag_stored_none), Toast.LENGTH_SHORT)
                 return@addActionRow
             }
-            val tree = KojikiDiag.exportTree(this)
-            val initial =
-                if (tree != null) {
-                    android.provider.DocumentsContract.buildDocumentUriUsingTree(
-                        tree, android.provider.DocumentsContract.getTreeDocumentId(tree))
-                } else {
-                    android.provider.DocumentsContract.buildDocumentUri(
-                        "com.android.externalstorage.documents", "primary:tmp")
-                }
-            diagExportLauncher.launch(initial)
+            diagExportAsk.launch(start = KojikiFiles.pathOf(KojikiDiag.exportTree(this), isTree = true) ?: "/sdcard/tmp")
         }
         addActionRow(R.string.kojiki_diag_purge, getString(R.string.kojiki_diag_purge_desc), indentLevel = 2, icon = R.drawable.ic_delete, role = "icon_delete") {
             confirmDiagPurge()
@@ -719,8 +750,8 @@ class KojikiUiActivity : AppCompatActivity(R.layout.activity_kojiki_ui) {
     private fun onDiagExportDirChosen(tree: Uri?) {
         tree ?: return
         val c = applicationContext
-        // keep the grant, so the next export's picker can open on this directory
-        runCatching {
+        // keep the grant of Android's picker, so the next export can write to this directory
+        if (tree.scheme == "content") runCatching {
             contentResolver.takePersistableUriPermission(
                 tree, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
         }
@@ -813,7 +844,8 @@ class KojikiUiActivity : AppCompatActivity(R.layout.activity_kojiki_ui) {
 
     // "/sdcard/tmp" for a tree on the phone's own storage, else the tree's document id.
     private fun treeLabel(tree: Uri): String =
-        try {
+        if (tree.scheme == "file") tree.path.orEmpty()
+        else try {
             val id = android.provider.DocumentsContract.getTreeDocumentId(tree)
             if (id.startsWith("primary:")) "/sdcard/" + id.removePrefix("primary:") else id
         } catch (_: Exception) {
@@ -1294,7 +1326,7 @@ class KojikiUiActivity : AppCompatActivity(R.layout.activity_kojiki_ui) {
             background = selectableBackground()
             setPaddingRelative(0, dp(2), dp(16), dp(2))
             isClickable = true
-            setOnClickListener { ColorPickerDialog.show(this@KojikiUiActivity, color, onPick) }
+            setOnClickListener { ColorPickerDialog.show(this@KojikiUiActivity, color, onPicked = onPick) }
         }
         val label = AppCompatTextView(this).apply {
             setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyLarge)
@@ -1480,7 +1512,7 @@ class KojikiUiActivity : AppCompatActivity(R.layout.activity_kojiki_ui) {
         // Import adds a font to the shared list (then any item can select it); only the global row offers it.
         if (withImport) {
             builder.setNeutralButton(R.string.kojiki_ui_font_import) { _, _ ->
-                fontImportLauncher.launch(arrayOf("*/*"))
+                fontImportAsk.launch()
             }
         }
         builder.show()
@@ -1526,7 +1558,7 @@ class KojikiUiActivity : AppCompatActivity(R.layout.activity_kojiki_ui) {
             R.string.kojiki_auto_switch, on, 1,
             desc = getString(if (warn) R.string.kojiki_auto_no_storage else R.string.kojiki_auto_switch_desc),
             descColor = if (warn) WARN_COLOR else null,
-            onRowClick = if (warn) ({ openAllFilesAccess() }) else null
+            onRowClick = if (warn) ({ KojikiFileAccess.open(this) }) else null
         ) { checked ->
             persistentState.automationExportEnabled = checked
             if (checked && !hasAllFilesAccess()) askAllFilesAccess() else buildRows()
@@ -1580,22 +1612,10 @@ class KojikiUiActivity : AppCompatActivity(R.layout.activity_kojiki_ui) {
         KojikiAlertDialogBuilder(this, R.style.App_Dialog_NoDim)
             .setTitle(R.string.kojiki_auto_storage_title)
             .setMessage(R.string.kojiki_auto_storage_msg)
-            .setPositiveButton(R.string.kojiki_auto_storage_open) { _, _ -> openAllFilesAccess() }
+            .setPositiveButton(R.string.kojiki_auto_storage_open) { _, _ -> KojikiFileAccess.open(this) }
             .setNegativeButton(R.string.kojiki_auto_storage_skip, null)
             .setOnDismissListener { buildRows() } // repaint the switch row either way
             .show()
-    }
-
-    private fun openAllFilesAccess() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
-        val direct = Intent(
-            Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
-            Uri.parse("package:$packageName")
-        )
-        runCatching { startActivity(direct) }.onFailure {
-            // Some OEM builds refuse the per-app deep link; fall back to the full list.
-            runCatching { startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)) }
-        }
     }
 
     // Fork (白い熊 考直): the category Export/Import lives here at the top of the UI page

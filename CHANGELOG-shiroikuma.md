@@ -2,6 +2,51 @@
 
 Everything built on top of stock [RethinkDNS](https://github.com/celzero/rethink-app). Current base: the **`v0.5.9`** upstream tag with its pinned firestack engine (`390ee9e6a7`) plus the fork’s DoH idle-pool, ALG stale-mapping, orphaned-ALG, IPv4-fallback, DoT-refusal, DNS64-question, proxy-credentials and real-address patches, and a Go runtime that counts the time the phone slept.
 
+## 0.5.9+011 — 2026-12-31
+
+### 白い熊 考直
+
+- **The editor of a share pill** offers eight colours; violet is gone. A pill that has it keeps it.
+- **Direct targets show for every report**, with a file or with text only: the target gets the file or the text, never the mail address. Only the blank mail from the About page has none.
+
+## 0.5.9+010 — 2026-12-31
+
+### 白い熊 考直
+
+- **“✕ All” beside the fold button** clears every filter; it shows from two filters on and does not scroll with them. The ✕ in the search field now empties the text only, and nothing else stands there that clears filters.
+- **Opposite filters flip on a tap**: installed and system apps, allowed and blocked in the network log and the snooping panel, on this profile and not on it. A tap on the one that is on switches to the other; its ✕ or “All” switches it off.
+- **The access to all files is asked for when you open the app**, as long as it is missing: “Grant” opens Android’s page for it, “Not now” leaves it until the next start. The section “File dialog” of the 白い熊 考直 UI page shows whether it is granted.
+
+## 0.5.9+009 — 2026-12-31
+
+### 白い熊 考直
+
+**Our own share dialog in the place of Android’s sheet**, wherever the app shares something: the bug report, the console log, the log of a connection, the support mail.
+
+- Every app that takes what is shared is a pill with its icon and name; two columns on a wide screen.
+- **Hold and move** a pill to set the order; it is kept and travels in the export of the appearance. **Hold and let go** opens a menu: edit, to the top, to the bottom, reset the order, hide this app.
+- **Direct targets**: a destination inside another app of ours, such as a paired device of 白い熊 魔法絨毯, can stand in the list as a pill of its own, with the picture that app gives it, and be edited and removed. A mail that already has its receiver shows none. “Add…”, always the last pill, adds one and brings hidden apps back.
+- **Every pill can be edited**: its name, its icon (its own, one of 25 glyphs, the icon of any installed app or a picture of your own), its colour, and whether frame and text take the colour too; for a direct target also where it leads. A preview shows the pill as it will look, “Reset” puts it back. A protected contact is shown in the editor before anything of it is kept.
+- **The file dialog**: on a screen that is not fully unfolded, the head, the path and the storage bar make room while the filters of a search are open; “How to search” by name says what it finds in three sentences.
+- **Lines that scroll sideways** end at their own edge and no longer run over the buttons beside them.
+- **The colour picker** has swatches, sliders for red, green, blue and opacity with their values, and a hex field to type in, all following each other; in the editor of a pill the preview is the pill itself.
+- Thirteen new colours on the 白い熊 考直 UI page, section “Share dialog”. All new texts are in Japanese too.
+
+## 0.5.9+008 — 2026-12-31
+
+### 白い熊 考直
+
+**One file dialog for every disk operation.** Saving a file, opening one and choosing a directory no longer show Android’s picker: export, import and the export directory, the WireGuard profile’s export and import, the import of rules, a font, the export of the traces. Android’s picker remains only where the access to all files is missing.
+
+- **Nearly the whole screen**, in black and yellow: what is asked and what for, the path as steps that can be tapped, the storage with what is free, the list, and Cancel beside the operation. A long press on the path lets one be typed; its first step opens the storages and the directories used last.
+- **Five looks** (columns, list, compact, tiles, large tiles), four orders, hidden files on or off; all three are remembered.
+- **Search** in the open directory and everything below it: by words of the name, by tags, or by a regular expression, with “How to search” explaining each. What is found is narrowed by kind, code, year and tag in the usual filter look.
+- **Saving over a file asks first**, with a red “Replace”. A new directory can be made on the way.
+- On the 白い熊 考直 UI page a section “File dialog” holds its colours and the tag list, an Org file in which the search finds a tag by its other words.
+- Folding the phone while the dialog is open loses nothing: neither the choice, nor the ticked categories of an export, nor the profile being exported.
+- A WireGuard profile whose file name contains “%” is imported under its right name.
+- All new texts are in Japanese too.
+
 ## 0.5.9+007 — 2026-12-30
 
 ### 白い熊 考直
