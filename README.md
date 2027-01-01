@@ -10,7 +10,7 @@ A fork of [RethinkDNS](https://github.com/celzero/rethink-app) with **major addi
 
 Installs **side-by-side** with RethinkDNS (app id `shiroikuma.kojiki`).
 
-**📥 Latest release: [`0.5.9+007`](https://github.com/ShiroiKuma0/shiroikuma-kojiki/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-kojiki/releases)
+**📥 Latest release: [`0.5.9+011`](https://github.com/ShiroiKuma0/shiroikuma-kojiki/releases/latest)** — [all releases & APK downloads »](https://github.com/ShiroiKuma0/shiroikuma-kojiki/releases)
 
 </div>
 
@@ -124,7 +124,7 @@ Every app row carries four outlined icons above its Wi-Fi / data / roaming toggl
 ---
 
 ## 🔎 One way to narrow every list
-Every list that can be narrowed — the apps, the DNS and network logs, each app's own logs, custom rules, events, the snooping panel, the console log, a WireGuard profile's apps, the blocklists — has the same head: a search field that says **how many of how many** it shows, one cross that clears every filter, and a **share bar** of the list's exclusive states (allowed, blocked, bypassed, excluded, isolated…) whose segments are as wide as their counts — tap one to see only those. Below it one row says what is on; the fold-under holds the rest, group by group. Chips you use most can be dragged into the row and stay there, with a short buzz when a held chip comes loose. **族** shows only the 白い熊 sister apps. Every colour and size is a setting on the 白い熊 考直 UI page.
+Every list that can be narrowed — the apps, the DNS and network logs, each app's own logs, custom rules, events, the snooping panel, the console log, a WireGuard profile's apps, the blocklists — has the same head: a search field that says **how many of how many** it shows, a “✕ All” pill that clears every filter, and a **share bar** of the list's exclusive states (allowed, blocked, bypassed, excluded, isolated…) whose segments are as wide as their counts — tap one to see only those. Below it one row says what is on; the fold-under holds the rest, group by group. Chips you use most can be dragged into the row and stay there, with a short buzz when a held chip comes loose. **族** shows only the 白い熊 sister apps. Every colour and size is a setting on the 白い熊 考直 UI page.
 
 ---
 
@@ -150,6 +150,11 @@ A **default “Custom” theme** with every colour user-configurable via full-AR
 
 ## 🗂️ Pages you can find your way in
 One tab bar on every screen that has tabs: a line that wraps the active one, with coloured icons, never a filled slab. The page of an app has three of them — **Rules**, **Logs**, **Statistics** — under a head that stays in view, so an app's own log is one tap away instead of on another screen, and the page opens where you left it. The sheet of a DNS query or a connection sets its facts in two columns and lets you choose **No rule**, **Block** or **Trust** directly instead of cycling through them.
+
+---
+
+## 💾 Its own file and share dialogs
+Saving, opening and choosing a directory happen in **one black-and-yellow file dialog** that fills nearly the whole screen: a path you can tap or type, five looks, four orders, and a search by words, tags or regular expression, narrowed by kind, year and tag. Sharing has **its own dialog** too: the apps as pills you drag into your own order, rename, recolour or hide, and **direct targets** — one chat, one paired device — so a log lands where you want it in one tap. Android’s picker stays as the fallback where the access to all files is missing.
 
 ---
 
